@@ -57,7 +57,7 @@ A paranoid-level defensive Magisk module designed to neutralize forensic extract
 | Logical Extraction | ADB backup, content providers | **BLOCKED** |
 | Physical Extraction | Bootloader exploits, EDL mode | **BLOCKED** |
 | File System Extraction | Custom recovery | **BLOCKED** |
-| JTAG/Chip-off | Physical memory access | **MITIGATED** (key eviction) |
+| JTAG/Chip-off | Physical memory access | **MITIGATED** (BFU reboot drops keys from RAM) |
 
 **Why Cellebrite Fails**: Without USB data negotiation, UFED cannot establish any communication channel. The device appears as a "dumb charger" with no enumerable interfaces.
 
@@ -239,50 +239,52 @@ su -c 'sh /data/adb/modules/custos/common/failsafe_timer.sh disable --confirm-di
 
 ## Technical Details
 
+> **Compatibility note (Android 10+ / FBE).** On modern Android the USB gadget is
+> owned by the UsbGadget HAL and disk encryption is File-Based Encryption (FBE),
+> not the old Full-Disk Encryption (FDE). Two mechanisms were updated accordingly:
+> the USB lockdown now drives the framework (`svc usb setFunctions`) in front of the
+> ConfigFS detach, and key eviction is honest about what userspace can do (see below).
+> The legacy `/sys/class/android_usb` path only exists on pre-Android-10 devices.
+
 ### USB Defense Mechanism
 
-The module sabotages USB data negotiation at multiple levels:
+The module blocks USB data negotiation at multiple levels (preferred first):
 
-1. **Android USB Gadget** (`/sys/class/android_usb/android0`)
-   - Disables gadget enable
-   - Clears function list
-   - Removes device identifiers
+1. **Framework USB functions** (Android 10+) — `svc usb setFunctions none`
+   - Asks Android itself to switch to charge-only, so the UsbGadget HAL does not
+     immediately re-attach a data gadget.
+2. **ConfigFS Gadget** (`/config/usb_gadget/*`)
+   - Detaches from the UDC (`echo none > .../UDC`) to drop the data link
+   - Removes function symlinks (adb, mtp, ptp, rndis, ncm, …)
+   - Iterates every gadget, not just `g1`
+3. **Kernel hardening** (hardened/GKI kernels only)
+   - Sets `/proc/sys/kernel/deny_new_usb` when present
+4. **USB Role / Type-C** — forces device/sink role, no data
+5. **Legacy Android USB Gadget** (`/sys/class/android_usb/android0`, pre-Android 10)
+6. **System properties** — best-effort only; `sys.usb.*` is managed by init and is
+   largely ignored on Android 12+, so this is a backup layer, not the primary one.
 
-2. **ConfigFS Gadget** (`/config/usb_gadget/g1`)
-   - Detaches from UDC
-   - Removes function symlinks (adb, mtp, ptp)
-   - Clears configuration strings
-
-3. **USB Role Switch** (`/sys/class/usb_role/`)
-   - Forces device mode
-   - Disables data role
-
-4. **System Properties**
-   - `sys.usb.config=charging`
-   - `ro.debuggable=0`
-   - `ro.adb.secure=1`
+> A persistent monitor re-applies the lockdown, because on a **stock kernel** the HAL
+> can briefly re-bind the gadget on a port event; the module re-cuts it. A hardened
+> kernel with `deny_new_usb` closes that gap entirely.
 
 ### Key Eviction Process
 
-When hostile mode activates:
+**What is actually possible on Android 10+ (FBE).** All disk-encryption keys are FBE
+keys owned by `vold`. A root shell **cannot** cleanly evict the *currently-unlocked*
+primary user's key — it stays pinned in RAM until the device returns to the
+**Before-First-Unlock (BFU)** state. `keyctl` only clears the caller's keyrings, and
+the old `vdc cryptfs` / dm-crypt commands are FDE-only no-ops since Android 10.
 
-1. **Kernel Keyring Invalidation**
-   - Clears user keyring (`@u`)
-   - Clears session keyring (`@s`)
-   - Revokes individual keys
+So key eviction is layered honestly:
 
-2. **FBE Key Removal**
-   - Signals vold to lock crypto
-   - Invalidates CE/DE keys
-
-3. **Keystore Flush**
-   - Signals keystore daemon
-   - Locks credential storage
-
-4. **Session Token Purge**
-   - Clears auth tokens from apps
-   - Removes session databases
-   - Clears OAuth tokens
+1. **Best-effort keyring clear** (`keyctl`) and secondary-user lock (`vdc fbe
+   lock_user_key`) — evicts work-profile/secondary keys, not the live primary key.
+2. **Optional native helper** (`FS_IOC_REMOVE_ENCRYPTION_KEY`) if you build one.
+3. **BFU reboot — the decisive step.** A reboot drops the live key from RAM and leaves
+   the device in the state forensic tools struggle with most. Enabled with a flag file
+   (`/data/adb/custos/panic_reboot.enabled`); recommended for real coercion scenarios.
+4. **Session token purge / keystore flush / buffer clear** — complementary hygiene.
 
 ### Boot Anomaly Detection
 
@@ -407,7 +409,7 @@ su -c 'cat /cache/magisk.log | grep -i custos'
 A: No. The failsafe timer ensures you can always recover after 72 hours. Additionally, you can always disable the module via Magisk Manager or recovery.
 
 **Q: Does this work against all forensic tools?**
-A: It effectively blocks all USB-based extraction methods. Hardware-level attacks (JTAG, chip-off) are mitigated by key eviction but cannot be completely prevented.
+A: It effectively blocks all USB-based extraction methods. Hardware-level attacks (JTAG, chip-off) are mitigated by a panic reboot to the Before-First-Unlock state (no usable key in RAM) but cannot be completely prevented.
 
 **Q: Can law enforcement still access my data?**
 A: With properly implemented encryption (FBE) and this module, data extraction becomes technically impractical. However, legal compulsion may apply in your jurisdiction.

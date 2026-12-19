@@ -12,62 +12,111 @@
 MODDIR="${0%/*}/.."
 . "${MODDIR}/common/functions.sh"
 
+# When this flag file exists, a key-eviction event ends by rebooting the device
+# back to the Before-First-Unlock (BFU) state. See panic_reboot_bfu() for why
+# this is the ONLY reliable way to evict the live user's FBE key from RAM.
+PANIC_REBOOT_FLAG="/data/adb/custos/panic_reboot.enabled"
+
 ##########################################################################################
 # KEY EVICTION FUNCTIONS
+#
+# IMPORTANT — what is and isn't possible on modern Android (Android 10+ / FBE):
+#   * All disk-encryption keys are File-Based Encryption (FBE) keys owned by
+#     `vold`, held in the kernel's fscrypt keyring (fscrypt v2).
+#   * Full-Disk Encryption (FDE, the old `vdc cryptfs` / dm-crypt world) was
+#     REMOVED in Android 10, so those commands are no-ops on every target device.
+#   * A root shell CANNOT cleanly evict the *currently-unlocked* primary user's
+#     CE key: the key stays pinned in RAM by the running user session until the
+#     device returns to the BFU state. `keyctl` only touches the caller's
+#     keyrings, not vold's fscrypt keyring.
+#   * Therefore the honest, effective "evict keys from memory" primitive is a
+#     REBOOT to BFU (panic_reboot_bfu). Everything below is best-effort layering
+#     in front of that; it is not a substitute for it.
 ##########################################################################################
 
 evict_fbe_keys() {
-    log_info "Evicting FBE (File-Based Encryption) keys"
-    
-    # Invalidate user keyring
-    # This removes the decryption keys from kernel memory
-    
-    # Using keyctl if available (requires specific kernel support)
+    log_info "Evicting FBE (File-Based Encryption) keys (best-effort)"
+
+    # Best-effort: clear the caller-visible keyrings. NOTE: this does NOT reach
+    # vold's fscrypt v2 keyring for the running user, so on its own it does not
+    # evict the data-encryption key. Kept because it is cheap and harmless.
     if command -v keyctl >/dev/null 2>&1; then
-        # Invalidate all keys in user keyring
         keyctl clear @u 2>/dev/null
         keyctl clear @us 2>/dev/null
         keyctl clear @s 2>/dev/null
-        
-        # Revoke all linked keyrings
         for key in $(keyctl list @u 2>/dev/null | awk '{print $1}'); do
             keyctl invalidate "$key" 2>/dev/null
             keyctl revoke "$key" 2>/dev/null
         done
-        
-        log_debug "Kernel keyrings cleared via keyctl"
+        log_debug "Caller keyrings cleared via keyctl (best-effort)"
     fi
-    
-    # Alternative: Direct syscall approach via helper binary if available
+
+    # Optional native helper that can call FS_IOC_REMOVE_ENCRYPTION_KEY directly.
+    # Not shipped in this repo yet; the branch is a no-op unless you build one.
     if [ -x "/data/adb/custos/bin/key_evictor" ]; then
         /data/adb/custos/bin/key_evictor --evict-all 2>/dev/null
     fi
-    
-    # Force vold to drop cached keys
-    # This triggers re-authentication requirement
-    vdc cryptfs lock 2>/dev/null
-    
-    log_info "FBE key eviction completed"
+
+    # Lock all secondary/managed users (work profiles etc.). This genuinely
+    # evicts THEIR CE keys via vold without touching the foreground user.
+    if command -v vdc >/dev/null 2>&1; then
+        for uid in $(ls /data/user 2>/dev/null); do
+            [ "$uid" = "0" ] && continue   # never the primary user (would need reboot anyway)
+            vdc fbe lock_user_key "$uid" 2>/dev/null
+            vdc cryptfs lock_user_key "$uid" 2>/dev/null
+        done
+    fi
+
+    log_info "FBE best-effort eviction done; real eviction needs a BFU reboot"
 }
 
 evict_dm_crypt_keys() {
-    log_info "Evicting dm-crypt keys"
-    
-    # For devices using Full Disk Encryption (older devices)
-    # This attempts to wipe the dm-crypt key from the key_data table
-    
-    # Suspend encrypted volumes (this wipes the key from memory)
+    # Only meaningful on genuine Full-Disk-Encryption devices (ro.crypto.type=block),
+    # which means pre-Android 10. On FBE devices (ro.crypto.type=file) suspending
+    # dm-* targets would hit dm-verity / dm-default-key and can HANG the device,
+    # so we hard-guard against running it there.
+    local crypto_type
+    crypto_type=$(getprop ro.crypto.type 2>/dev/null)
+    if [ "$crypto_type" != "block" ]; then
+        log_debug "Skipping dm-crypt eviction (device is FBE, type='${crypto_type}')"
+        return 0
+    fi
+
+    log_info "Evicting dm-crypt keys (legacy FDE device)"
     for dm_device in /dev/block/dm-*; do
         if [ -b "$dm_device" ]; then
-            # Try to suspend the device (wipes key)
             dmsetup suspend "$dm_device" 2>/dev/null
-            # Immediately resume to avoid complete system halt
-            # Note: Without the key, data becomes inaccessible
             dmsetup resume "$dm_device" 2>/dev/null
         fi
     done
-    
     log_debug "dm-crypt key eviction attempted"
+}
+
+##########################################################################################
+# BFU REBOOT — the only reliable key eviction on modern Android
+##########################################################################################
+
+panic_reboot_bfu() {
+    # A device that has been rebooted but not yet unlocked once (Before First
+    # Unlock) holds NO usable CE key in RAM. This is the state forensic tools
+    # (Cellebrite et al.) struggle with most. Rebooting is therefore the single
+    # most effective "evict keys from memory" action we have.
+    log_warn "PANIC: rebooting to Before-First-Unlock state to evict keys"
+    echo "EVICTION:$(date +%s):REBOOT_BFU" >> /data/adb/custos/eviction.log
+    sync
+    # Prefer a clean framework reboot; fall back to the toolbox/kernel paths.
+    svc power reboot 2>/dev/null || \
+        setprop sys.powerctl reboot 2>/dev/null || \
+        reboot 2>/dev/null
+}
+
+# Reboot only if the operator opted in via the flag file (see top of this file).
+maybe_panic_reboot() {
+    if [ -f "$PANIC_REBOOT_FLAG" ]; then
+        panic_reboot_bfu
+    else
+        log_info "panic_reboot not enabled; skipping BFU reboot (enable via $PANIC_REBOOT_FLAG)"
+    fi
 }
 
 evict_keystore_keys() {
@@ -283,10 +332,14 @@ execute_full_eviction() {
     local duration=$((end_time - start_time))
     
     log_info "=== KEY EVICTION COMPLETE (${duration}s) ==="
-    
+
     # Record eviction event
     echo "EVICTION:$(date +%s):FULL" >> /data/adb/custos/eviction.log
     chmod 600 /data/adb/custos/eviction.log
+
+    # Final, decisive step: reboot to BFU so the live FBE key leaves RAM.
+    # (Opt-in via the panic_reboot flag; everything above is only preparation.)
+    maybe_panic_reboot
 }
 
 ##########################################################################################
@@ -308,8 +361,11 @@ execute_quick_eviction() {
     wait
     
     log_info "=== QUICK EVICTION COMPLETE ==="
-    
+
     echo "EVICTION:$(date +%s):QUICK" >> /data/adb/custos/eviction.log
+
+    # Decisive step: reboot to BFU (opt-in via the panic_reboot flag).
+    maybe_panic_reboot
 }
 
 ##########################################################################################
@@ -325,6 +381,9 @@ case "$1" in
         ;;
     "fbe")
         evict_fbe_keys
+        ;;
+    "reboot"|"panic-reboot")
+        panic_reboot_bfu
         ;;
     "keystore")
         evict_keystore_keys
@@ -349,7 +408,7 @@ case "$1" in
         echo "Device locked: $(is_device_locked && echo 'YES' || echo 'NO')"
         ;;
     *)
-        echo "Usage: $0 {evict-all|quick|fbe|keystore|tokens|biometrics|memory|buffers|status}"
+        echo "Usage: $0 {evict-all|quick|fbe|reboot|keystore|tokens|biometrics|memory|buffers|status}"
         exit 1
         ;;
 esac

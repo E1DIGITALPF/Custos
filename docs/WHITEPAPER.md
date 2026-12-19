@@ -227,13 +227,19 @@ The framework operates through a formal state machine ensuring consistent, predi
 
 **Objective:** Prevent data channel establishment
 
-**Mechanism:**
-- Clear USB gadget functions (MTP, PTP, ADB)
-- Disable USB device controller (UDC)
-- Set USB mode properties to "charging"
-- Monitor for re-enablement attempts
+**Mechanism (Android 10+):**
+- Ask the framework for charge-only via `svc usb setFunctions none`, so the
+  UsbGadget HAL does not immediately re-attach a data gadget
+- Detach the USB Device Controller (UDC) and clear gadget functions in ConfigFS
+  (`/config/usb_gadget/*`), covering every gadget, not just `g1`
+- Set the kernel `deny_new_usb` knob on hardened/GKI kernels when present
+- Monitor and re-apply, because on a stock kernel the HAL may briefly re-bind
+- `sys.usb.*` properties are set best-effort only (init-managed, largely ignored
+  on Android 12+)
 
-**Result:** Device enumerates as charging-only; no data interface available
+**Result:** Device enumerates as charging-only; no data interface available.
+On a stock kernel this is enforced by continuous re-cutting; a kernel with
+`deny_new_usb` closes the gap entirely.
 
 #### Layer 2: ADB Neutralization
 
@@ -251,13 +257,18 @@ The framework operates through a formal state machine ensuring consistent, predi
 
 **Objective:** Ensure encrypted data remains inaccessible
 
-**Mechanism:**
-- Invalidate kernel keyring entries (FBE keys)
-- Signal vold to lock cryptographic state
+**Mechanism (Android 10+ / FBE):**
+- **Reboot to Before-First-Unlock (BFU)** — the decisive step. On File-Based
+  Encryption a root process cannot evict the *currently-unlocked* primary
+  user's key; it stays in RAM until the device returns to BFU. A reboot is the
+  reliable way to drop it. Enabled with an opt-in flag file.
+- Best-effort `keyctl` clearing and `vdc fbe lock_user_key` for secondary /
+  work-profile users (does not reach the live primary key on its own)
 - Clear biometric authentication cache
 - Purge session tokens and OAuth credentials
 
-**Result:** Encrypted partitions become inaccessible without re-authentication
+**Result:** After a BFU reboot the data partition holds no usable key until the
+user re-authenticates — the state forensic tools struggle with most.
 
 #### Layer 4: Policy Enforcement
 
@@ -294,6 +305,15 @@ Key eviction is the process of removing cryptographic keys from memory, renderin
 
 **This is not data destruction.** The encrypted data remains intact; only the means to decrypt it is temporarily removed.
 
+**Reality check (Android 10+ / FBE).** All disk-encryption keys are File-Based
+Encryption keys owned by `vold`. A root shell *cannot* cleanly evict the
+currently-unlocked primary user's key — it stays pinned in RAM until the device
+returns to the Before-First-Unlock (BFU) state. The old Full-Disk-Encryption
+commands (`vdc cryptfs`, dm-crypt) were removed in Android 10 and are no-ops.
+Custos is therefore honest about this: the effective "evict keys from memory"
+primitive on a modern device is a **reboot to BFU**, with the keyring/token
+clearing below as complementary layers rather than a substitute.
+
 ### 5.2 Android's Native Key Eviction
 
 Android already implements key eviction in several scenarios:
@@ -309,12 +329,13 @@ Custos extends this native behavior to **hostile custody scenarios** where the u
 
 ### 5.3 What Custos Evicts
 
-| Key Type | Source | Effect |
+| Key Type | Method | Effect |
 |----------|--------|--------|
-| FBE CE keys | Kernel keyring | User data partition inaccessible |
-| Session keys | Keystore daemon | App credentials invalidated |
-| OAuth tokens | App storage | Cloud services require re-auth |
-| Biometric keys | TEE cache | Fingerprint/face unlock disabled |
+| FBE primary-user key | BFU reboot | Data partition inaccessible until PIN re-entry (the decisive step) |
+| FBE secondary/work keys | `vdc fbe lock_user_key` | Those profiles locked without a reboot |
+| Session keys | Keystore daemon signal | App credentials invalidated |
+| OAuth tokens | App storage purge | Cloud services require re-auth |
+| Biometric keys | TEE cache / HAL reset | Fingerprint/face unlock disabled |
 
 ### 5.4 What Remains Intact
 
@@ -329,11 +350,13 @@ Custos extends this native behavior to **hostile custody scenarios** where the u
 
 After key eviction, the user recovers access by:
 
-1. Entering their lock screen PIN/password/pattern
-2. Entering their Custos recovery phrase (if in hostile mode)
-3. Waiting for failsafe timer expiration (72h default)
+1. If a BFU reboot occurred, powering the device back up (it reboots itself)
+2. Entering their lock screen PIN/password/pattern
+3. Entering their Custos recovery phrase (if in hostile mode)
+4. Waiting for failsafe timer expiration (72h default)
 
-No data is lost. The device returns to normal operation.
+No data is lost. The device returns to normal operation. A BFU reboot only
+requires the user to unlock once more, exactly like a normal restart.
 
 ---
 

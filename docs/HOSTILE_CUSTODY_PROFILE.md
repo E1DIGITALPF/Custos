@@ -32,9 +32,15 @@ Or via panic button (Volume Down x5).
 ### Immediate Actions (< 1 second)
 
 1. **Screen Lock** — Device locks immediately
-2. **Key Eviction** — Encryption keys removed from memory
+2. **Key Eviction (best-effort)** — Secondary/profile keys and token caches cleared
 3. **USB Lockdown** — Charge-only mode enforced
 4. **ADB Kill** — Debug bridge terminated
+
+> **Decisive key eviction (optional).** On modern File-Based Encryption the
+> live primary-user key cannot be scrubbed from RAM by userspace; the reliable
+> step is a **reboot to Before-First-Unlock**. When the panic-reboot flag is
+> enabled this follows the actions above, leaving the device in the hardest
+> state for forensic tools to attack. See the whitepaper, §5.
 
 ### Sustained Defense
 
