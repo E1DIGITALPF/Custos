@@ -1,0 +1,36 @@
+name: Manual release
+
+# A CI/CD pipeline that publishes a GitHub Release on demand. Use it to cut a
+# release that release-please does not drive — e.g. reconciling the first
+# release with a module version that was bumped without one. It publishes the
+# version currently committed in module.prop; the tag you pass must match it.
+#
+# Run it from Actions > Manual release > Run workflow, or via the REST API
+# (POST /repos/{owner}/{repo}/actions/workflows/manual-release.yml/dispatches).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to publish (must equal module.prop version, e.g. v1.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: manual-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish ${{ inputs.tag }}
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/manual_publish.sh
