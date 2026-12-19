@@ -59,10 +59,16 @@ if [ -n "$MAGISK_TAG" ]; then
 fi
 
 # ----------------------------------------------------------- MMRL (IzzyOnDroid)
-# The pinned companion app. Read the F-Droid index to get the newest versionCode
-# and its SHA-256, so the pin in customize.sh (and any bundled APK) can be bumped.
+# The companion app is BUNDLED at prebuilt/mmrl.apk and kept fresh here: read the
+# F-Droid index for the newest build and, if it differs from the bundled version (or
+# the APK is missing), download it, verify its SHA-256 against the index, and refresh
+# prebuilt/{mmrl.apk,mmrl.sha256,mmrl.version}. The commit step pushes the result.
 MMRL_PKG="com.dergoogler.mmrl"
-MMRL_PREV_VC="$(prev '.mmrl_versioncode')"
+MMRL_DIR="$ROOT/prebuilt"
+MMRL_APK_FILE="$MMRL_DIR/mmrl.apk"
+MMRL_VER_FILE="$MMRL_DIR/mmrl.version"
+MMRL_SHA_FILE="$MMRL_DIR/mmrl.sha256"
+MMRL_BUNDLED_VC="$(tr -dc '0-9' < "$MMRL_VER_FILE" 2>/dev/null || true)"
 MMRL_INDEX="$(curl -fsSL --max-time 90 --compressed -A "$UA" \
   https://apt.izzysoft.de/fdroid/repo/index-v1.json 2>/dev/null || true)"
 # Fallback: some mirrors only ship the signed jar; extract the json from it.
@@ -77,20 +83,41 @@ fi
 MMRL_LATEST="$(printf '%s' "$MMRL_INDEX" | jq -r --arg p "$MMRL_PKG" \
   '(.packages[$p] // []) | max_by(.versionCode) | "\(.versionCode)\t\(.hash)\t\(.apkName)"' \
   2>/dev/null || true)"
-echo "[upkeep] MMRL latest: ${MMRL_LATEST:-unavailable} (pinned ${MMRL_PREV_VC:-none})"
+echo "[upkeep] MMRL latest: ${MMRL_LATEST:-unavailable} (bundled ${MMRL_BUNDLED_VC:-none})"
 if [ -n "$MMRL_LATEST" ] && [ "$MMRL_LATEST" != "null" ]; then
   MMRL_VC="$(printf '%s' "$MMRL_LATEST" | cut -f1)"
   MMRL_HASH="$(printf '%s' "$MMRL_LATEST" | cut -f2)"
-  MMRL_APK="$(printf '%s' "$MMRL_LATEST" | cut -f3)"
-  if printf '%s' "$MMRL_VC" | grep -qE '^[0-9]+$'; then
-    set_state_num mmrl_versioncode "$MMRL_VC"
-    set_state_str mmrl_sha256 "$MMRL_HASH"
-    if [ -n "$MMRL_PREV_VC" ] && [ "$MMRL_VC" != "$MMRL_PREV_VC" ]; then
-      add_finding "### New MMRL build: versionCode \`$MMRL_VC\` (pinned \`$MMRL_PREV_VC\`)"
-      add_finding "- APK: https://apt.izzysoft.de/fdroid/repo/$MMRL_APK"
-      add_finding "- SHA-256: \`$MMRL_HASH\`"
-      add_finding "- Update the pin in \`customize.sh\` (\`MMRL_URL\` / \`MMRL_SHA256\`). If the APK is bundled, replace \`prebuilt/mmrl.apk\` with this build."
-      add_finding ""
+  MMRL_APKNAME="$(printf '%s' "$MMRL_LATEST" | cut -f3)"
+  if printf '%s' "$MMRL_VC" | grep -qE '^[0-9]+$' && [ -n "$MMRL_HASH" ]; then
+    if [ "$MMRL_VC" != "$MMRL_BUNDLED_VC" ] || [ ! -f "$MMRL_APK_FILE" ]; then
+      TMPAPK="$(mktemp)"
+      if curl -fsSL --max-time 180 -A "$UA" -o "$TMPAPK" \
+           "https://apt.izzysoft.de/fdroid/repo/$MMRL_APKNAME" 2>/dev/null; then
+        DLHASH="$(sha256sum "$TMPAPK" 2>/dev/null | cut -d' ' -f1)"
+        if [ "$DLHASH" = "$MMRL_HASH" ]; then
+          mkdir -p "$MMRL_DIR"
+          cp -f "$TMPAPK" "$MMRL_APK_FILE"
+          printf '%s\n' "$MMRL_HASH" > "$MMRL_SHA_FILE"
+          printf '%s\n' "$MMRL_VC" > "$MMRL_VER_FILE"
+          echo "[upkeep] MMRL bundle refreshed -> $MMRL_VC"
+          # First population (no prior bundled version) initializes silently, like the
+          # other baselines; only a real version-to-version refresh is reported.
+          if [ -n "$MMRL_BUNDLED_VC" ] && [ "$MMRL_BUNDLED_VC" != "0" ]; then
+            add_finding "### Bundled MMRL refreshed to versionCode \`$MMRL_VC\` (was \`$MMRL_BUNDLED_VC\`)"
+            add_finding "- Source: https://apt.izzysoft.de/fdroid/repo/$MMRL_APKNAME"
+            add_finding "- SHA-256 verified: \`$MMRL_HASH\`. \`prebuilt/mmrl.apk\` is updated; cut a new module release to ship it."
+            add_finding ""
+          fi
+        else
+          echo "::warning::upkeep: MMRL download hash mismatch; bundle unchanged" >&2
+          add_finding "### WARNING: MMRL \`$MMRL_VC\` download failed SHA-256 verification"
+          add_finding "- Expected \`$MMRL_HASH\`, got \`${DLHASH:-none}\`. Bundled APK left unchanged - investigate before shipping."
+          add_finding ""
+        fi
+      else
+        echo "[upkeep] MMRL APK download unavailable; bundle unchanged" >&2
+      fi
+      rm -f "$TMPAPK"
     fi
   fi
 fi

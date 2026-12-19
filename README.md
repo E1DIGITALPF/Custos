@@ -125,11 +125,12 @@ exit hostile mode.
 Setting the recovery phrase and enabling panic reboot from the panel is the recommended
 path — nothing else needs the command line.
 
-> **Auto-install on Magisk.** During installation Custos offers to install MMRL for you:
-> the APK is downloaded from its official IzzyOnDroid F-Droid repo and checked against a
-> pinned SHA-256 before it is installed. If you're offline or flashing from recovery, the
-> installer prints the link so you can install it yourself. MMRL (`com.dergoogler.mmrl`)
-> is third-party and open-source (GPL-3.0); Custos downloads it rather than bundling it.
+> **Bundled on Magisk.** Custos ships the MMRL APK inside the module
+> (`prebuilt/mmrl.apk`) and installs it **offline** at flash time, after verifying its
+> SHA-256 — no network needed. The bundled build is kept current automatically by the
+> upkeep workflow (`tools/upkeep`). If MMRL is already installed, or no bundled APK is
+> present, the step is skipped. MMRL (`com.dergoogler.mmrl`) is third-party and
+> open-source (GPL-3.0); see `prebuilt/README.md` for its source and license.
 
 ---
 
