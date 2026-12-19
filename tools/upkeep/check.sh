@@ -47,6 +47,7 @@ MAGISK_JSON="$(curl -fsSL --max-time 30 -A "$UA" \
   https://api.github.com/repos/topjohnwu/Magisk/releases/latest 2>/dev/null || true)"
 MAGISK_TAG="$(printf '%s' "$MAGISK_JSON" | jq -r '.tag_name // ""' 2>/dev/null || true)"
 MAGISK_URL="$(printf '%s' "$MAGISK_JSON" | jq -r '.html_url // ""' 2>/dev/null || true)"
+echo "[upkeep] Magisk latest: ${MAGISK_TAG:-unavailable} (prev ${MAGISK_PREV:-none})"
 if [ -n "$MAGISK_TAG" ]; then
   set_state_str magisk_tag "$MAGISK_TAG"
   if [ -n "$MAGISK_PREV" ] && [ "$MAGISK_TAG" != "$MAGISK_PREV" ]; then
@@ -65,7 +66,7 @@ MMRL_PREV_VC="$(prev '.mmrl_versioncode')"
 MMRL_INDEX="$(curl -fsSL --max-time 90 --compressed -A "$UA" \
   https://apt.izzysoft.de/fdroid/repo/index-v1.json 2>/dev/null || true)"
 # Fallback: some mirrors only ship the signed jar; extract the json from it.
-if [ -z "$MMRL_INDEX" ] || [ "$(printf '%s' "$MMRL_INDEX" | head -c1)" != "{" ]; then
+if [ -z "$MMRL_INDEX" ] || [ "${MMRL_INDEX:0:1}" != "{" ]; then
   TMPJAR="$(mktemp)"
   if curl -fsSL --max-time 90 -A "$UA" -o "$TMPJAR" \
        https://apt.izzysoft.de/fdroid/repo/index-v1.jar 2>/dev/null; then
@@ -76,6 +77,7 @@ fi
 MMRL_LATEST="$(printf '%s' "$MMRL_INDEX" | jq -r --arg p "$MMRL_PKG" \
   '(.packages[$p] // []) | max_by(.versionCode) | "\(.versionCode)\t\(.hash)\t\(.apkName)"' \
   2>/dev/null || true)"
+echo "[upkeep] MMRL latest: ${MMRL_LATEST:-unavailable} (pinned ${MMRL_PREV_VC:-none})"
 if [ -n "$MMRL_LATEST" ] && [ "$MMRL_LATEST" != "null" ]; then
   MMRL_VC="$(printf '%s' "$MMRL_LATEST" | cut -f1)"
   MMRL_HASH="$(printf '%s' "$MMRL_LATEST" | cut -f2)"
@@ -94,13 +96,19 @@ if [ -n "$MMRL_LATEST" ] && [ "$MMRL_LATEST" != "null" ]; then
 fi
 
 # ------------------------------------------------- Android Security Bulletin
-# Detect a new monthly bulletin; each one is a prompt to re-confirm the module
-# still behaves on current Android. Best-effort scrape of the index page.
+# Find the most recent monthly bulletin by probing the canonical page URLs
+# (source.android.com/docs/security/bulletin/YYYY-MM-01) and taking the newest
+# that exists (HTTP 200). More robust than scraping the index HTML. Best-effort.
 BULLETIN_PREV="$(prev '.android_bulletin')"
-BULLETIN_HTML="$(curl -fsSL --max-time 30 -A "$UA" \
-  https://source.android.com/docs/security/bulletin 2>/dev/null || true)"
-BULLETIN_LATEST="$(printf '%s' "$BULLETIN_HTML" \
-  | grep -oE 'bulletin/20[0-9]{2}-[0-9]{2}-01' | sed 's#bulletin/##' | sort -r | uniq | head -1)"
+BULLETIN_LATEST=""
+for off in 0 1 2 3 4; do
+  ym="$(date -u -d "$(date -u +%Y-%m-01) -${off} month" +%Y-%m-01 2>/dev/null || true)"
+  [ -z "$ym" ] && continue
+  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -A "$UA" \
+    "https://source.android.com/docs/security/bulletin/$ym" 2>/dev/null || true)"
+  if [ "$code" = "200" ]; then BULLETIN_LATEST="$ym"; break; fi
+done
+echo "[upkeep] Android bulletin latest: ${BULLETIN_LATEST:-unavailable}"
 if [ -n "$BULLETIN_LATEST" ]; then
   set_state_str android_bulletin "$BULLETIN_LATEST"
   if [ -n "$BULLETIN_PREV" ] && [ "$BULLETIN_LATEST" != "$BULLETIN_PREV" ]; then
