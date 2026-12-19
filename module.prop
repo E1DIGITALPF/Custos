@@ -1,7 +1,7 @@
 id=custos
 name=Custos Anti-Forensic Defense
-version=v1.2.0
-versionCode=120
+version=v1.3.0
+versionCode=130
 author=E1DIGITAL
 description=Paranoid-level defensive module that neutralizes forensic extraction vectors from Cellebrite UFED, Oxygen Forensic, and MOBILedit. Implements USB lockdown, ADB neutralization, key eviction, and hostile custody mode.
 updateJson=

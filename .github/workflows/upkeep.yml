@@ -62,12 +62,12 @@ jobs:
       - name: Commit refreshed state
         run: |
           set -euo pipefail
-          if git diff --quiet -- tools/upkeep/state.json; then
-            echo "State unchanged - nothing to commit."
-            exit 0
-          fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/upkeep/state.json
-          git commit -m "chore(upkeep): record upstream state"
-          git push 2>&1 || echo "::warning::Could not push state; findings may repeat until branch protection allows the Actions bot to push."
+          git add -A tools/upkeep/state.json prebuilt
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(upkeep): refresh upstream state / bundled MMRL"
+          git push 2>&1 || echo "::warning::Could not push; findings may repeat until branch protection allows the Actions bot to push."

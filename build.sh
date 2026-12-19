@@ -33,6 +33,7 @@ INCLUDE_FILES=(
     "config"
     "docs"
     "webroot"
+    "prebuilt"
     "module.prop"
     "customize.sh"
     "service.sh"

@@ -119,55 +119,44 @@ fi
 ##########################################################################################
 # COMPANION APP (MMRL) — renders the graphical control panel (WebUI) on Magisk
 #
-# KernelSU/APatch render the WebUI natively; Magisk does not, so we offer to install
-# MMRL. To avoid shipping/ageing a third-party binary inside this module, the APK is
-# downloaded at flash time from its official IzzyOnDroid F-Droid repo and verified
-# against a pinned SHA-256 before install. If offline or flashed from recovery, we skip
-# and print the link. Bump MMRL_URL/MMRL_SHA256 when a newer version is pinned.
+# KernelSU/APatch render the WebUI natively; Magisk does not, so we install MMRL. The APK
+# is BUNDLED in this module (prebuilt/mmrl.apk) and installed OFFLINE — no network at flash
+# time. Its SHA-256 is verified against prebuilt/mmrl.sha256 before install. The bundled
+# build is kept current by the upkeep workflow (tools/upkeep). MMRL is third-party and
+# open-source (GPL-3.0); see prebuilt/README.md for its source and license.
 ##########################################################################################
 ui_print " "
 ui_print "- Control panel companion app (MMRL)..."
 
-MMRL_URL="https://apt.izzysoft.de/fdroid/repo/com.dergoogler.mmrl_34296.apk"
-MMRL_SHA256="ec259dae03336bd93b97c52198a4a6ab3ac8de8f76fa50b36522b569eb00dd3b"
 MMRL_PKG="com.dergoogler.mmrl"
-MMRL_APK="${TMPDIR:-/dev/tmp}/mmrl.apk"
+MMRL_APK="$MODPATH/prebuilt/mmrl.apk"
+MMRL_SHA_FILE="$MODPATH/prebuilt/mmrl.sha256"
 
 if command -v pm >/dev/null 2>&1 && pm path android >/dev/null 2>&1; then
     if pm path "$MMRL_PKG" >/dev/null 2>&1; then
         ui_print "  MMRL already installed - skipping."
-    else
-        ui_print "  Downloading from IzzyOnDroid (official F-Droid repo)..."
-        DL_OK=0
-        if command -v curl >/dev/null 2>&1; then
-            curl -fsSL -o "$MMRL_APK" "$MMRL_URL" && DL_OK=1
-        elif command -v wget >/dev/null 2>&1; then
-            wget -q -O "$MMRL_APK" "$MMRL_URL" && DL_OK=1
-        fi
-        if [ "$DL_OK" = 1 ] && [ -f "$MMRL_APK" ]; then
-            ACTUAL=$(sha256sum "$MMRL_APK" 2>/dev/null | cut -d' ' -f1)
-            if [ "$ACTUAL" = "$MMRL_SHA256" ]; then
-                ui_print "  Verified. Installing companion app..."
-                if pm install -r "$MMRL_APK" >/dev/null 2>&1; then
-                    ui_print "  MMRL installed. Open it to manage Custos with buttons."
-                else
-                    ui_print "  ! Auto-install failed. Install it yourself:"
-                    ui_print "    $MMRL_URL"
-                fi
+    elif [ -f "$MMRL_APK" ]; then
+        EXPECTED=$(cat "$MMRL_SHA_FILE" 2>/dev/null | tr -dc 'a-f0-9')
+        ACTUAL=$(sha256sum "$MMRL_APK" 2>/dev/null | cut -d' ' -f1)
+        if [ -n "$EXPECTED" ] && [ "$ACTUAL" = "$EXPECTED" ]; then
+            ui_print "  Verified bundled APK. Installing companion app..."
+            if pm install -r "$MMRL_APK" >/dev/null 2>&1; then
+                ui_print "  MMRL installed. Open it to manage Custos with buttons."
             else
-                ui_print "  ! SHA-256 mismatch - NOT installing (possible tampering)."
-                ui_print "    Get MMRL from F-Droid / IzzyOnDroid instead."
+                ui_print "  ! Auto-install failed. Install the bundled APK yourself:"
+                ui_print "    $MMRL_APK"
             fi
-            rm -f "$MMRL_APK"
         else
-            ui_print "  ! No network at flash time - skipping."
-            ui_print "    Install MMRL later from: $MMRL_URL"
+            ui_print "  ! Bundled APK failed SHA-256 check - NOT installing."
+            ui_print "    Get MMRL from F-Droid / IzzyOnDroid instead."
         fi
+    else
+        ui_print "  (No bundled MMRL APK found - skipping.)"
+        ui_print "  Install MMRL from F-Droid / IzzyOnDroid for the graphical panel."
     fi
 else
     ui_print "  (No running system detected - skipping auto-install.)"
-    ui_print "  For the graphical panel, install MMRL from:"
-    ui_print "  $MMRL_URL"
+    ui_print "  For the graphical panel, install MMRL (F-Droid / IzzyOnDroid)."
 fi
 
 # Final verification
