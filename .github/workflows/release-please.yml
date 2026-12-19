@@ -1,0 +1,47 @@
+name: Release
+
+# release-please reads the Conventional Commits landed on master and keeps an
+# open "release PR" that bumps the version and the CHANGELOG. Merging that PR
+# cuts the vX.Y.Z tag and a GitHub Release; the follow-up steps then sync
+# module.prop, build the flashable ZIP, attach it to the Release and publish
+# update.json so Magisk/KernelSU can offer the update in-app.
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Everything below runs only on the push that merges a release PR, i.e.
+      # when release-please has just created the tag and GitHub Release.
+      - name: Checkout
+        if: ${{ steps.release.outputs.release_created }}
+        uses: actions/checkout@v4
+
+      - name: Publish module artifacts
+        if: ${{ steps.release.outputs.release_created }}
+        env:
+          TAG: ${{ steps.release.outputs.tag_name }}
+          MAJOR: ${{ steps.release.outputs.major }}
+          MINOR: ${{ steps.release.outputs.minor }}
+          PATCH: ${{ steps.release.outputs.patch }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/publish.sh
