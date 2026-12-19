@@ -150,8 +150,10 @@ su -c 'sh .../audit.sh report'
 
 **If Failed:**
 - Check USB defense monitor is running
-- Verify USB state: `cat /sys/class/android_usb/android0/functions`
-- Should be empty or "charging"
+- Verify USB state (Android 10+): `cat /config/usb_gadget/g1/UDC` (should be
+  empty when detached) and `svc usb getFunctions` (should be none/empty).
+  On pre-Android-10 devices only: `cat /sys/class/android_usb/android0/functions`
+- The reported functions should be empty or "charging"
 
 ### Test 2: ADB Neutralization Verification
 
