@@ -1,0 +1,73 @@
+name: Upkeep watcher
+
+# Weekly check for upstream changes (Magisk, Android Security Bulletin, MMRL)
+# that may affect Custos. Opens or updates a single tracking issue when something
+# changes. Uses only the built-in GITHUB_TOKEN - no stored secrets.
+
+on:
+  schedule:
+    # Mondays 08:00 UTC. Android bulletins land on the first Monday of the month,
+    # so a weekly Monday run catches them within a week.
+    - cron: '0 8 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # commit the refreshed state file
+  issues: write     # open / comment on the tracking issue
+
+concurrency:
+  group: upkeep
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run upkeep checks
+        id: checks
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/upkeep/check.sh
+
+      - name: Open or update tracking issue
+        if: steps.checks.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE="Custos upkeep - upstream changes to review"
+          BODY_FILE="$(mktemp)"
+          {
+            echo "The upkeep watcher found upstream changes that may affect Custos."
+            echo "Review each item and update the module where needed."
+            echo
+            cat findings.md
+            echo
+            echo "_Automated by the Upkeep watcher workflow. Close this issue once reviewed._"
+          } > "$BODY_FILE"
+
+          NUM="$(gh issue list --state open --label upkeep --limit 1 --json number --jq '.[0].number // ""')"
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file "$BODY_FILE"
+            echo "Updated tracking issue #$NUM"
+          else
+            gh label create upkeep --description "Automated upkeep watcher" --color 1d76db 2>/dev/null || true
+            gh issue create --title "$TITLE" --label upkeep --body-file "$BODY_FILE"
+          fi
+
+      - name: Commit refreshed state
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- tools/upkeep/state.json; then
+            echo "State unchanged - nothing to commit."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/upkeep/state.json
+          git commit -m "chore(upkeep): record upstream state"
+          git push 2>&1 || echo "::warning::Could not push state; findings may repeat until branch protection allows the Actions bot to push."
