@@ -100,10 +100,14 @@ if [ -n "$MMRL_LATEST" ] && [ "$MMRL_LATEST" != "null" ]; then
           printf '%s\n' "$MMRL_HASH" > "$MMRL_SHA_FILE"
           printf '%s\n' "$MMRL_VC" > "$MMRL_VER_FILE"
           echo "[upkeep] MMRL bundle refreshed -> $MMRL_VC"
-          add_finding "### Bundled MMRL refreshed to versionCode \`$MMRL_VC\` (was \`${MMRL_BUNDLED_VC:-none}\`)"
-          add_finding "- Source: https://apt.izzysoft.de/fdroid/repo/$MMRL_APKNAME"
-          add_finding "- SHA-256 verified: \`$MMRL_HASH\`. \`prebuilt/mmrl.apk\` is updated; cut a new module release to ship it."
-          add_finding ""
+          # First population (no prior bundled version) initializes silently, like the
+          # other baselines; only a real version-to-version refresh is reported.
+          if [ -n "$MMRL_BUNDLED_VC" ] && [ "$MMRL_BUNDLED_VC" != "0" ]; then
+            add_finding "### Bundled MMRL refreshed to versionCode \`$MMRL_VC\` (was \`$MMRL_BUNDLED_VC\`)"
+            add_finding "- Source: https://apt.izzysoft.de/fdroid/repo/$MMRL_APKNAME"
+            add_finding "- SHA-256 verified: \`$MMRL_HASH\`. \`prebuilt/mmrl.apk\` is updated; cut a new module release to ship it."
+            add_finding ""
+          fi
         else
           echo "::warning::upkeep: MMRL download hash mismatch; bundle unchanged" >&2
           add_finding "### WARNING: MMRL \`$MMRL_VC\` download failed SHA-256 verification"
