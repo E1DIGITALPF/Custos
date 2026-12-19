@@ -132,6 +132,15 @@ path — nothing else needs the command line.
 > present, the step is skipped. MMRL (`com.dergoogler.mmrl`) is third-party and
 > open-source (GPL-3.0); see `prebuilt/README.md` for its source and license.
 
+### Updates
+
+Releases are automated from the project's commit history, so each published ZIP
+carries an `updateJson` pointer. Magisk, KernelSU and APatch poll it and offer the
+new version in-app — no manual re-download needed. Every release also ships a
+`vX.Y.Z` tag, a changelog and a checksummed ZIP on the
+[Releases](https://github.com/E1DIGITALPF/Custos/releases) page. See
+`tools/release/README.md` for how the versioning works.
+
 ---
 
 ## Configuration

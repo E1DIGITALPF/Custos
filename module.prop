@@ -4,5 +4,5 @@ version=v1.3.0
 versionCode=130
 author=E1DIGITAL
 description=Paranoid-level defensive module that neutralizes forensic extraction vectors from Cellebrite UFED, Oxygen Forensic, and MOBILedit. Implements USB lockdown, ADB neutralization, key eviction, and hostile custody mode.
-updateJson=
+updateJson=https://raw.githubusercontent.com/E1DIGITALPF/Custos/master/update.json
 
