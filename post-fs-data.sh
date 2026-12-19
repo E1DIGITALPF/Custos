@@ -63,9 +63,10 @@ detect_abnormal_boot() {
     fi
     
     # 4. Known forensic tool files (Cellebrite, Oxygen, etc.)
+    # NOTE: "/data/local/tmp/magisk" was removed from this list — it is a common,
+    # LEGITIMATE path during normal Magisk use and caused false HOSTILE triggers.
     FORENSIC_FILES=(
         "/data/local/tmp/mtk_su"
-        "/data/local/tmp/magisk"
         "/data/local/tmp/.cellebrite"
         "/data/local/tmp/ufed"
         "/data/local/tmp/oxygen"

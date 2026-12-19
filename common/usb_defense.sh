@@ -31,10 +31,31 @@ enforce_charge_only() {
     # Acquire lock
     exec 200>"$LOCK_FILE"
     flock -n 200 || return 1
-    
+
     # ==========================================
-    # METHOD 1: Android USB Gadget (Legacy)
+    # METHOD 0: Framework-level (Android 10+, PREFERRED)
     # ==========================================
+    # On Android 10+ the USB gadget is owned by the UsbGadget HAL, which
+    # re-applies its configuration on every port event. Editing ConfigFS alone
+    # (METHOD 2) gets fought by the HAL, so we FIRST ask the framework to switch
+    # to no data functions, then back it up with the low-level detach below.
+    #   - `svc usb setFunctions` with no/empty argument == charge-only (no ADB/MTP/PTP).
+    #   - `deny_new_usb` is an Android kernel hardening knob (not on all kernels);
+    #     when present it blocks newly-enumerated USB devices at the kernel level.
+    if command -v svc >/dev/null 2>&1; then
+        svc usb setFunctions none 2>/dev/null || svc usb setFunctions "" 2>/dev/null
+        log_debug "Framework USB functions cleared via svc"
+    fi
+    # Kernel-level hardening (only present on hardened/GKI kernels; harmless if absent)
+    if [ -w /proc/sys/kernel/deny_new_usb ]; then
+        echo 1 > /proc/sys/kernel/deny_new_usb 2>/dev/null
+    fi
+
+    # ==========================================
+    # METHOD 1: Android USB Gadget (Legacy, pre-Android 10 only)
+    # ==========================================
+    # NOTE: /sys/class/android_usb/android0 does not exist on Android 10+ devices
+    # (all modern SoCs use ConfigFS, see METHOD 2). Kept only for old devices.
     if [ -d "$USB_ANDROID" ]; then
         # Disable USB gadget
         echo "0" > "${USB_ANDROID}/enable" 2>/dev/null
@@ -57,9 +78,10 @@ enforce_charge_only() {
     # METHOD 2: ConfigFS USB Gadget (Modern)
     # ==========================================
     if [ -d "$USB_CONFIGFS" ]; then
-        # Detach from UDC (USB Device Controller)
-        echo "" > "${USB_CONFIGFS}/UDC" 2>/dev/null
-        
+        # Detach from UDC (USB Device Controller). Writing "none" (or empty)
+        # unbinds the gadget from the controller, dropping the data link.
+        echo "none" > "${USB_CONFIGFS}/UDC" 2>/dev/null
+
         # Remove all function symlinks
         rm -f "${USB_CONFIGFS}/configs/b.1/ffs.adb" 2>/dev/null
         rm -f "${USB_CONFIGFS}/configs/b.1/ffs.mtp" 2>/dev/null
@@ -82,7 +104,18 @@ enforce_charge_only() {
         
         log_debug "ConfigFS USB gadget disabled"
     fi
-    
+
+    # ==========================================
+    # METHOD 2b: Any other ConfigFS gadget (not named g1)
+    # ==========================================
+    # Not every device names its gadget "g1" (Samsung and others differ).
+    # Detach the UDC on every gadget we can find, as a safety net.
+    for gadget in /config/usb_gadget/*; do
+        [ -d "$gadget" ] || continue
+        [ "$gadget" = "$USB_CONFIGFS" ] && continue
+        echo "none" > "${gadget}/UDC" 2>/dev/null
+    done
+
     # ==========================================
     # METHOD 3: USB Role Switch Control
     # ==========================================
@@ -110,8 +143,12 @@ enforce_charge_only() {
     fi
     
     # ==========================================
-    # METHOD 5: System Properties
+    # METHOD 5: System Properties (best-effort, deprecated on Android 12+)
     # ==========================================
+    # Since Android 10 the USB mode is driven by the UsbGadget HAL and these
+    # sys.usb.* properties are managed by init; setting them via resetprop is
+    # largely ignored on Android 12+. Kept as a cheap best-effort layer only --
+    # METHOD 0 (svc) and METHOD 2 (ConfigFS detach) are what actually work.
     safe_resetprop persist.sys.usb.config "charging"
     safe_resetprop sys.usb.config "charging"
     safe_resetprop sys.usb.state "charging"
@@ -307,12 +344,17 @@ restore_usb_function() {
         return 1
     fi
     
+    # Lift kernel-level USB block if we set it
+    if [ -w /proc/sys/kernel/deny_new_usb ]; then
+        echo 0 > /proc/sys/kernel/deny_new_usb 2>/dev/null
+    fi
+
     # Re-enable USB gadget
     if [ -d "$USB_ANDROID" ]; then
         echo "mtp,adb" > "${USB_ANDROID}/functions" 2>/dev/null
         echo "1" > "${USB_ANDROID}/enable" 2>/dev/null
     fi
-    
+
     if [ -d "$USB_CONFIGFS" ]; then
         # Find UDC
         UDC=$(ls /sys/class/udc/ 2>/dev/null | head -1)
@@ -320,7 +362,12 @@ restore_usb_function() {
             echo "$UDC" > "${USB_CONFIGFS}/UDC" 2>/dev/null
         fi
     fi
-    
+
+    # Ask the framework to restore the default USB functions (Android 10+)
+    if command -v svc >/dev/null 2>&1; then
+        svc usb setFunctions mtp 2>/dev/null
+    fi
+
     # Restore properties
     safe_resetprop persist.sys.usb.config "mtp,adb"
     safe_resetprop sys.usb.config "mtp,adb"
