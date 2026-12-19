@@ -65,6 +65,7 @@ set_perm_recursive "$MODPATH/common" 0 0 0755 0755
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
 set_perm "$MODPATH/uninstall.sh" 0 0 0755
+[ -f "$MODPATH/action.sh" ] && set_perm "$MODPATH/action.sh" 0 0 0755
 
 # Set permissions for common scripts
 for script in "$MODPATH/common"/*.sh; do
@@ -113,6 +114,60 @@ if [ -f "$MODPATH/sepolicy.rule" ]; then
     ui_print "- SELinux policy rules installed ✓"
 else
     ui_print "! Warning: SELinux policy file missing"
+fi
+
+##########################################################################################
+# COMPANION APP (MMRL) — renders the graphical control panel (WebUI) on Magisk
+#
+# KernelSU/APatch render the WebUI natively; Magisk does not, so we offer to install
+# MMRL. To avoid shipping/ageing a third-party binary inside this module, the APK is
+# downloaded at flash time from its official IzzyOnDroid F-Droid repo and verified
+# against a pinned SHA-256 before install. If offline or flashed from recovery, we skip
+# and print the link. Bump MMRL_URL/MMRL_SHA256 when a newer version is pinned.
+##########################################################################################
+ui_print " "
+ui_print "- Control panel companion app (MMRL)..."
+
+MMRL_URL="https://apt.izzysoft.de/fdroid/repo/com.dergoogler.mmrl_34296.apk"
+MMRL_SHA256="ec259dae03336bd93b97c52198a4a6ab3ac8de8f76fa50b36522b569eb00dd3b"
+MMRL_PKG="com.dergoogler.mmrl"
+MMRL_APK="${TMPDIR:-/dev/tmp}/mmrl.apk"
+
+if command -v pm >/dev/null 2>&1 && pm path android >/dev/null 2>&1; then
+    if pm path "$MMRL_PKG" >/dev/null 2>&1; then
+        ui_print "  MMRL already installed - skipping."
+    else
+        ui_print "  Downloading from IzzyOnDroid (official F-Droid repo)..."
+        DL_OK=0
+        if command -v curl >/dev/null 2>&1; then
+            curl -fsSL -o "$MMRL_APK" "$MMRL_URL" && DL_OK=1
+        elif command -v wget >/dev/null 2>&1; then
+            wget -q -O "$MMRL_APK" "$MMRL_URL" && DL_OK=1
+        fi
+        if [ "$DL_OK" = 1 ] && [ -f "$MMRL_APK" ]; then
+            ACTUAL=$(sha256sum "$MMRL_APK" 2>/dev/null | cut -d' ' -f1)
+            if [ "$ACTUAL" = "$MMRL_SHA256" ]; then
+                ui_print "  Verified. Installing companion app..."
+                if pm install -r "$MMRL_APK" >/dev/null 2>&1; then
+                    ui_print "  MMRL installed. Open it to manage Custos with buttons."
+                else
+                    ui_print "  ! Auto-install failed. Install it yourself:"
+                    ui_print "    $MMRL_URL"
+                fi
+            else
+                ui_print "  ! SHA-256 mismatch - NOT installing (possible tampering)."
+                ui_print "    Get MMRL from F-Droid / IzzyOnDroid instead."
+            fi
+            rm -f "$MMRL_APK"
+        else
+            ui_print "  ! No network at flash time - skipping."
+            ui_print "    Install MMRL later from: $MMRL_URL"
+        fi
+    fi
+else
+    ui_print "  (No running system detected - skipping auto-install.)"
+    ui_print "  For the graphical panel, install MMRL from:"
+    ui_print "  $MMRL_URL"
 fi
 
 # Final verification

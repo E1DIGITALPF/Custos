@@ -104,11 +104,32 @@ A paranoid-level defensive Magisk module designed to neutralize forensic extract
 On first boot after installation:
 
 1. The module initializes with a **default recovery phrase**: `custos_recovery_2025`
-2. **IMMEDIATELY** change this phrase:
+2. **IMMEDIATELY** change this phrase — easiest from the control panel (see below), or:
    ```bash
    su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh set "your_secret_phrase"'
    ```
 3. **MEMORIZE** your recovery phrase - it's the only way to exit hostile mode
+
+### Control panel (WebUI) — no terminal needed
+
+Custos ships a graphical control panel (`webroot/index.html`) for people who don't
+want to touch config files or run `su` commands. From it you can set your recovery
+phrase, turn each panic trigger on/off, enable the panic reboot, see live status, and
+exit hostile mode.
+
+| Root solution | How to open the panel |
+|---------------|-----------------------|
+| **KernelSU** / **APatch** | Open the manager app → Modules → Custos → **Open/WebUI**. Renders natively. |
+| **Magisk** | Magisk can't render a module WebUI by itself. Install the **MMRL** app (or **KsuWebUI**) and open Custos from there. Magisk's own **Action** button shows a quick status and this reminder. |
+
+Setting the recovery phrase and enabling panic reboot from the panel is the recommended
+path — nothing else needs the command line.
+
+> **Auto-install on Magisk.** During installation Custos offers to install MMRL for you:
+> the APK is downloaded from its official IzzyOnDroid F-Droid repo and checked against a
+> pinned SHA-256 before it is installed. If you're offline or flashing from recovery, the
+> installer prints the link so you can install it yourself. MMRL (`com.dergoogler.mmrl`)
+> is third-party and open-source (GPL-3.0); Custos downloads it rather than bundling it.
 
 ---
 

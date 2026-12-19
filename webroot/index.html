@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Custos</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#161b22; --card2:#1c2230; --line:#2a313c;
+    --txt:#e6edf3; --muted:#8b949e; --accent:#2ea8a0; --accent2:#238f88;
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --bad2:#da3633;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Roboto","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 2px 18px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand h1{font-size:20px;margin:0;letter-spacing:.5px}
+  .brand .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .pill{font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;
+    border:1px solid var(--line);white-space:nowrap}
+  .pill.normal{color:var(--ok);border-color:#1f6f33;background:#0f2417}
+  .pill.alert{color:var(--warn);border-color:#6b5415;background:#241e0f}
+  .pill.hostile{color:#fff;border-color:var(--bad2);background:#3d1513}
+  .pill.unknown{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
+    margin:0 0 12px;font-weight:700}
+  .banner{display:none;border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;
+    font-size:13.5px;line-height:1.45;border:1px solid}
+  .banner.show{display:block}
+  .banner.warn{background:#241e0f;border-color:#6b5415;color:#f0d98a}
+  .banner.bad{background:#3d1513;border-color:var(--bad2);color:#ffb3ac}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .label{font-size:14.5px}
+  .row .hint{color:var(--muted);font-size:12px;margin-top:3px;max-width:330px;line-height:1.4}
+  .state-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .dot-ok{background:var(--ok)} .dot-bad{background:var(--bad)} .dot-muted{background:var(--muted)}
+  input[type=password],input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line);
+    color:var(--txt);border-radius:10px;padding:11px 12px;font-size:15px;margin-bottom:10px}
+  input:focus{outline:none;border-color:var(--accent)}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;
+    background:var(--accent);color:#06100f;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  button.sec{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  button.danger{background:var(--bad2);color:#fff}
+  button[disabled]{opacity:.5}
+  .msg{font-size:13px;margin-top:4px;min-height:17px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--bad)}
+  /* switch */
+  .sw{position:relative;width:46px;height:27px;flex:0 0 auto}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw .track{position:absolute;inset:0;background:#39404b;border-radius:999px;transition:.18s}
+  .sw .track:before{content:"";position:absolute;width:21px;height:21px;left:3px;top:3px;
+    background:#cfd6dd;border-radius:50%;transition:.18s}
+  .sw input:checked + .track{background:var(--accent)}
+  .sw input:checked + .track:before{transform:translateX(19px);background:#fff}
+  .foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:18px;line-height:1.6}
+  .nobridge{display:none}
+  .nobridge.show{display:block}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div>
+        <h1>CUSTOS</h1>
+        <div class="sub">Anti-forensic defense</div>
+      </div>
+    </div>
+    <span id="statePill" class="pill unknown">—</span>
+  </header>
+
+  <div id="noBridge" class="banner bad nobridge">
+    This control panel needs a root manager that renders module WebUI. Open Custos from
+    <b>KernelSU</b> or <b>APatch</b> directly, or on <b>Magisk</b> install the <b>MMRL</b> app
+    (or KsuWebUI) and open Custos from there.
+  </div>
+
+  <div id="app" class="hidden">
+    <div id="phraseBanner" class="banner warn">
+      You're still using the <b>default recovery phrase</b>. Anyone who knows it can exit
+      hostile mode. Set your own below — it's the only way out of a panic.
+    </div>
+
+    <!-- Status -->
+    <div class="card">
+      <h2>Status</h2>
+      <div class="row"><div class="label"><span id="dStateDot" class="state-dot dot-muted"></span>Mode</div>
+        <div id="dState" class="muted">—</div></div>
+      <div class="row"><div class="label"><span id="dUsbDot" class="state-dot dot-muted"></span>USB data</div>
+        <div id="dUsb" class="muted">—</div></div>
+      <div class="row"><div class="label"><span id="dAdbDot" class="state-dot dot-muted"></span>ADB</div>
+        <div id="dAdb" class="muted">—</div></div>
+      <div class="row"><div class="label">Recovery phrase</div>
+        <div id="dPhrase" class="muted">—</div></div>
+      <div style="margin-top:12px"><button id="refreshBtn" class="sec">Refresh</button></div>
+    </div>
+
+    <!-- Recover (only visible when armed) -->
+    <div id="recoverCard" class="card hidden">
+      <h2>Exit hostile mode</h2>
+      <div class="row hidden"></div>
+      <input id="recoverInput" type="password" inputmode="text" autocomplete="off"
+        placeholder="Enter your recovery phrase">
+      <button id="recoverBtn" class="danger">Unlock &amp; restore</button>
+      <div id="recoverMsg" class="msg"></div>
+    </div>
+
+    <!-- Recovery phrase -->
+    <div class="card">
+      <h2>Recovery phrase</h2>
+      <input id="p1" type="password" autocomplete="new-password" placeholder="New phrase (6+ characters)">
+      <input id="p2" type="password" autocomplete="new-password" placeholder="Repeat phrase">
+      <button id="savePhraseBtn">Save phrase</button>
+      <div id="phraseMsg" class="msg"></div>
+    </div>
+
+    <!-- Panic reboot -->
+    <div class="card">
+      <h2>Panic response</h2>
+      <div class="row">
+        <div>
+          <div class="label">Reboot on panic (BFU)</div>
+          <div class="hint">On a panic, reboot so encryption keys leave memory. This is the
+            only reliable way to evict them. Recommended for border/coercion.</div>
+        </div>
+        <label class="sw"><input type="checkbox" id="swPanic"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <!-- Triggers -->
+    <div class="card">
+      <h2>Panic triggers</h2>
+      <div class="row">
+        <div><div class="label">Volume&nbsp;Down &times;5</div>
+          <div class="hint">Press volume-down 5 times fast to arm hostile mode.</div></div>
+        <label class="sw"><input type="checkbox" id="t_volume_down"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div><div class="label">Failed unlocks</div>
+          <div class="hint">Arm after repeated wrong PIN/pattern attempts.</div></div>
+        <label class="sw"><input type="checkbox" id="t_lockscreen_fail"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div><div class="label">SIM removed</div>
+          <div class="hint">Warn when the SIM is pulled (escalates if USB is also connected).</div></div>
+        <label class="sw"><input type="checkbox" id="t_sim_removed"><span class="track"></span></label>
+      </div>
+      <div class="row">
+        <div><div class="label">USB while screen off</div>
+          <div class="hint">Warn if a cable is connected while the screen is off.</div></div>
+        <label class="sw"><input type="checkbox" id="t_screen_off_usb"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <div class="foot">
+      Custos runs as root. This panel changes only safe, reversible settings.<br>
+      Keep your recovery phrase somewhere you can reach without this device.
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var MOD = "/data/adb/modules/custos";
+var suppress = false; // guard programmatic checkbox updates
+
+function b64(str){ return btoa(unescape(encodeURIComponent(str))); }
+
+function exec(cmd){
+  return new Promise(function(resolve,reject){
+    if (typeof ksu === "undefined" || !ksu.exec){ reject(new Error("no-bridge")); return; }
+    var cb = "custos_cb_" + Date.now() + "_" + Math.floor(Math.random()*1e6);
+    window[cb] = function(errno, stdout, stderr){
+      try { delete window[cb]; } catch(e){ window[cb] = undefined; }
+      resolve({ errno: errno, stdout: stdout || "", stderr: stderr || "" });
+    };
+    try { ksu.exec(cmd, "{}", cb); }
+    catch(e){ try{ delete window[cb]; }catch(_){} reject(e); }
+  });
+}
+
+function toast(msg){ try { if (typeof ksu !== "undefined" && ksu.toast) ksu.toast(msg); } catch(e){} }
+
+function backend(args){ return exec("sh " + MOD + "/common/webui_backend.sh " + args); }
+
+function setText(id, t){ document.getElementById(id).textContent = t; }
+function setDot(id, cls){ document.getElementById(id).className = "state-dot " + cls; }
+
+function applyStatus(s){
+  // Mode pill + row
+  var mode = (s.state || "UNKNOWN");
+  var pill = document.getElementById("statePill");
+  pill.textContent = mode;
+  pill.className = "pill " + mode.toLowerCase();
+  setText("dState", mode);
+  setDot("dStateDot", mode === "NORMAL" ? "dot-ok" : (mode === "UNKNOWN" ? "dot-muted" : "dot-bad"));
+
+  setText("dUsb", s.usb_charge_only ? "Blocked (charge-only)" : "Allowed");
+  setDot("dUsbDot", s.usb_charge_only ? "dot-ok" : "dot-bad");
+  setText("dAdb", s.adbd_running ? "Running" : "Neutralized");
+  setDot("dAdbDot", s.adbd_running ? "dot-bad" : "dot-ok");
+  setText("dPhrase", !s.phrase_set ? "Not set" : (s.phrase_default ? "Default (change it!)" : "Set"));
+
+  // Default-phrase warning
+  document.getElementById("phraseBanner").classList.toggle("show", !!s.phrase_default || !s.phrase_set);
+
+  // Recover card only when armed
+  document.getElementById("recoverCard").classList.toggle("hidden", mode === "NORMAL" || mode === "UNKNOWN");
+
+  // Toggles (suppress change events)
+  suppress = true;
+  document.getElementById("swPanic").checked = !!s.panic_reboot;
+  var t = s.triggers || {};
+  ["volume_down","lockscreen_fail","sim_removed","screen_off_usb"].forEach(function(k){
+    var el = document.getElementById("t_" + k);
+    if (el) el.checked = !!t[k];
+  });
+  suppress = false;
+}
+
+function refresh(){
+  return backend("status").then(function(r){
+    var s;
+    try { s = JSON.parse((r.stdout||"").trim()); }
+    catch(e){ toast("Could not read status"); return; }
+    applyStatus(s);
+  }).catch(function(e){
+    if (e && e.message === "no-bridge") showNoBridge();
+  });
+}
+
+function showNoBridge(){
+  document.getElementById("noBridge").classList.add("show");
+  document.getElementById("app").classList.add("hidden");
+}
+
+function wire(){
+  document.getElementById("refreshBtn").addEventListener("click", refresh);
+
+  document.getElementById("savePhraseBtn").addEventListener("click", function(){
+    var p1 = document.getElementById("p1").value;
+    var p2 = document.getElementById("p2").value;
+    var msg = document.getElementById("phraseMsg");
+    msg.className = "msg";
+    if (p1.length < 6){ msg.className = "msg err"; msg.textContent = "Phrase must be at least 6 characters."; return; }
+    if (p1 !== p2){ msg.className = "msg err"; msg.textContent = "The two phrases don't match."; return; }
+    this.disabled = true;
+    var btn = this;
+    backend("set-phrase " + b64(p1)).then(function(r){
+      var ok = false; try { ok = JSON.parse(r.stdout.trim()).ok; } catch(e){}
+      if (ok){ msg.className = "msg ok"; msg.textContent = "Recovery phrase saved."; toast("Recovery phrase saved");
+        document.getElementById("p1").value = ""; document.getElementById("p2").value = ""; refresh(); }
+      else { msg.className = "msg err"; msg.textContent = "Could not save the phrase."; }
+    }).catch(function(){ msg.className = "msg err"; msg.textContent = "Could not save the phrase."; })
+      .then(function(){ btn.disabled = false; });
+  });
+
+  document.getElementById("recoverBtn").addEventListener("click", function(){
+    var v = document.getElementById("recoverInput").value;
+    var msg = document.getElementById("recoverMsg");
+    msg.className = "msg";
+    if (!v){ return; }
+    this.disabled = true;
+    var btn = this;
+    backend("recover " + b64(v)).then(function(r){
+      var res = {}; try { res = JSON.parse(r.stdout.trim()); } catch(e){}
+      if (res.ok){ msg.className = "msg ok"; msg.textContent = "Unlocked. Restoring normal mode…"; toast("Recovery accepted"); setTimeout(refresh, 1500); }
+      else if (res.error === "locked_out"){ msg.className = "msg err"; msg.textContent = "Too many attempts — locked out. Wait and try again."; }
+      else { msg.className = "msg err"; msg.textContent = "Wrong phrase."; }
+      document.getElementById("recoverInput").value = "";
+    }).catch(function(){ msg.className = "msg err"; msg.textContent = "Something went wrong."; })
+      .then(function(){ btn.disabled = false; });
+  });
+
+  document.getElementById("swPanic").addEventListener("change", function(){
+    if (suppress) return;
+    var on = this.checked;
+    backend("set-panic " + (on ? "on" : "off")).then(function(){
+      toast(on ? "Panic reboot enabled" : "Panic reboot disabled");
+    }).catch(function(){ refresh(); });
+  });
+
+  ["volume_down","lockscreen_fail","sim_removed","screen_off_usb"].forEach(function(k){
+    document.getElementById("t_" + k).addEventListener("change", function(){
+      if (suppress) return;
+      var on = this.checked;
+      backend("toggle-trigger " + k + " " + (on ? "on" : "off")).catch(function(){ refresh(); });
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  if (typeof ksu === "undefined" || !ksu.exec){ showNoBridge(); return; }
+  document.getElementById("app").classList.remove("hidden");
+  wire();
+  refresh();
+});
+</script>
+</body>
+</html>
