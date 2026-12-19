@@ -1,8 +1,8 @@
 {
   "_note": "Baselines for the upkeep watcher (tools/upkeep/check.sh). Empty strings self-initialize silently on the first run; changes afterwards are reported. Keep mmrl_* in step with the pin in customize.sh.",
   "magisk_tag": "v31.1",
-  "android_bulletin": "",
+  "android_bulletin": "2026-12-01",
   "mmrl_versioncode": 34296,
   "mmrl_sha256": "ec259dae03336bd93b97c52198a4a6ab3ac8de8f76fa50b36522b569eb00dd3b",
-  "updated_utc": "2026-12-19T21:09:42Z"
+  "updated_utc": "2026-12-19T21:22:38Z"
 }
