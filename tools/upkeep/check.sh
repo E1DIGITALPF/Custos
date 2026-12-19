@@ -96,27 +96,20 @@ if [ -n "$MMRL_LATEST" ] && [ "$MMRL_LATEST" != "null" ]; then
 fi
 
 # ------------------------------------------------- Android Security Bulletin
-# Find the most recent monthly bulletin by probing the canonical page URLs
-# (source.android.com/docs/security/bulletin/YYYY-MM-01) and taking the newest
-# that exists (HTTP 200). More robust than scraping the index HTML. Best-effort.
+# Android ships a monthly Security Bulletin (patch level YYYY-MM-01). Rather than
+# scrape or probe Google's docs (unreliable from CI: bot-UA blocks, redirects and
+# client-rendered markup all defeat it), fire a re-verify nudge when the calendar
+# month rolls over. Deterministic and network-free; the maintainer confirms the
+# bulletin itself. The weekly Monday cron catches each new month near publish day.
 BULLETIN_PREV="$(prev '.android_bulletin')"
-BULLETIN_LATEST=""
-for off in 0 1 2 3 4; do
-  ym="$(date -u -d "$(date -u +%Y-%m-01) -${off} month" +%Y-%m-01 2>/dev/null || true)"
-  [ -z "$ym" ] && continue
-  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -A "$UA" \
-    "https://source.android.com/docs/security/bulletin/$ym" 2>/dev/null || true)"
-  if [ "$code" = "200" ]; then BULLETIN_LATEST="$ym"; break; fi
-done
-echo "[upkeep] Android bulletin latest: ${BULLETIN_LATEST:-unavailable}"
-if [ -n "$BULLETIN_LATEST" ]; then
-  set_state_str android_bulletin "$BULLETIN_LATEST"
-  if [ -n "$BULLETIN_PREV" ] && [ "$BULLETIN_LATEST" != "$BULLETIN_PREV" ]; then
-    add_finding "### New Android Security Bulletin: \`$BULLETIN_LATEST\` (was \`$BULLETIN_PREV\`)"
-    add_finding "- Bulletin: https://source.android.com/docs/security/bulletin/$BULLETIN_LATEST"
-    add_finding "- Re-confirm Custos's assumptions still hold on current Android: FBE key handling, USB gadget / ConfigFS paths, and \`sepolicy.rule\`."
-    add_finding ""
-  fi
+BULLETIN_LATEST="$(date -u +%Y-%m-01)"
+echo "[upkeep] Android patch month: $BULLETIN_LATEST (prev ${BULLETIN_PREV:-none})"
+set_state_str android_bulletin "$BULLETIN_LATEST"
+if [ -n "$BULLETIN_PREV" ] && [ "$BULLETIN_LATEST" != "$BULLETIN_PREV" ]; then
+  add_finding "### New month - re-check the Android Security Bulletin (\`$BULLETIN_LATEST\`)"
+  add_finding "- Bulletin (Google publishes it early each month): https://source.android.com/docs/security/bulletin/$BULLETIN_LATEST"
+  add_finding "- Re-confirm Custos's assumptions still hold on current Android: FBE key handling, USB gadget / ConfigFS paths, and \`sepolicy.rule\`."
+  add_finding ""
 fi
 
 # ----------------------------------------------------------------- Persist state
