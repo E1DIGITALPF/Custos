@@ -65,15 +65,13 @@ detect_abnormal_boot() {
     # 4. Known forensic tool files (Cellebrite, Oxygen, etc.)
     # NOTE: "/data/local/tmp/magisk" was removed from this list — it is a common,
     # LEGITIMATE path during normal Magisk use and caused false HOSTILE triggers.
-    FORENSIC_FILES=(
-        "/data/local/tmp/mtk_su"
-        "/data/local/tmp/.cellebrite"
-        "/data/local/tmp/ufed"
-        "/data/local/tmp/oxygen"
-        "/data/local/tmp/mobiledit"
-        "/data/local/tmp/adb_keys"
-    )
-    for file in "${FORENSIC_FILES[@]}"; do
+    for file in \
+        "/data/local/tmp/mtk_su" \
+        "/data/local/tmp/.cellebrite" \
+        "/data/local/tmp/ufed" \
+        "/data/local/tmp/oxygen" \
+        "/data/local/tmp/mobiledit" \
+        "/data/local/tmp/adb_keys"; do
         if [ -f "$file" ]; then
             strong_anomaly=1
             strong_reasons="${strong_reasons}forensic_file_${file};"
@@ -81,13 +79,11 @@ detect_abnormal_boot() {
     done
     
     # 5. Forensic tool properties (definitely injected)
-    FORENSIC_PROPS=(
-        "ro.cellebrite"
-        "ro.oxygen"
-        "ro.mobiledit"
-        "sys.forensic"
-    )
-    for prop in "${FORENSIC_PROPS[@]}"; do
+    for prop in \
+        "ro.cellebrite" \
+        "ro.oxygen" \
+        "ro.mobiledit" \
+        "sys.forensic"; do
         if [ -n "$(getprop $prop 2>/dev/null)" ]; then
             strong_anomaly=1
             strong_reasons="${strong_reasons}forensic_prop_${prop};"
