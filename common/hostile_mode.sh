@@ -402,19 +402,37 @@ monitor_input_events() {
     done
 }
 
+# True only for a key-DOWN press (not key-up "UP"/0, not autorepeat "2").
+# getevent VALUE may be symbolic ("DOWN") or numeric/hex (1, 0x1, 00000001)
+# depending on the build; normalise and accept only a press value of 1.
+is_key_down() {
+    case "$1" in
+        DOWN|down) return 0 ;;
+    esac
+    stripped=$(printf '%s' "$1" | sed 's/^0[xX]//; s/^0*//')
+    [ "$stripped" = "1" ]
+}
+
 monitor_device() {
     local device="$1"
     log_debug "Monitoring input device: $device"
     
-    getevent -l "$device" 2>/dev/null | while read -r timestamp type code value; do
-        case "$code" in
+    # `getevent -l <device>` prints three columns per line: TYPE CODE VALUE
+    # (no leading timestamp when a single device is given), e.g.
+    #   EV_KEY       KEY_VOLUMEDOWN       DOWN
+    # Reading a non-existent fourth "timestamp" field shifted every column and
+    # left VALUE empty, so no key press was ever detected. Read three fields.
+    # VALUE may be symbolic (DOWN/UP) or numeric/hex (00000001) depending on the
+    # getevent build, so treat any non-zero/DOWN value as a key-down.
+    getevent -l "$device" 2>/dev/null | while read -r ev_type ev_code ev_value _rest; do
+        case "$ev_code" in
             *KEY_VOLUMEDOWN*)
-                if [ "$value" = "DOWN" ] || [ "$value" = "1" ]; then
+                if is_key_down "$ev_value"; then
                     handle_volume_trigger
                 fi
                 ;;
             *KEY_POWER*)
-                if [ "$value" = "DOWN" ] || [ "$value" = "1" ]; then
+                if is_key_down "$ev_value"; then
                     handle_power_button
                 fi
                 ;;
