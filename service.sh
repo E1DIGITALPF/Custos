@@ -11,10 +11,40 @@
 MODDIR="${0%/*}"
 . "${MODDIR}/common/functions.sh"
 
+# --------------------------------------------------------------------------------------
+# Launch a long-running monitor DETACHED from this service's session.
+#
+# On Android 12+ (phantom-process killing) and once service.sh itself exits, a plain
+# `sh script &` child started from here is reaped shortly after boot. That silently
+# stopped the trigger monitors (notably the volume-panic key listener), so the physical
+# triggers never fired. `setsid` puts each monitor in its own session, where it survives;
+# nohup and a plain background job are fallbacks for minimal shells.
+# --------------------------------------------------------------------------------------
+run_detached() {
+    if command -v setsid >/dev/null 2>&1; then
+        setsid "$@" </dev/null >/dev/null 2>&1 &
+    elif command -v nohup >/dev/null 2>&1; then
+        nohup "$@" </dev/null >/dev/null 2>&1 &
+    else
+        "$@" </dev/null >/dev/null 2>&1 &
+    fi
+}
+
+# Best-effort: relax Android's phantom-process killer so our background monitors are not
+# culled. Silently ignored on devices/policies that do not permit it (setsid above is the
+# primary safeguard).
+relax_phantom_process_killer() {
+    settings put global settings_enable_monitor_phantom_procs false >/dev/null 2>&1
+    device_config set_sync_disabled_for_tests persistent >/dev/null 2>&1
+    device_config put activity_manager max_phantom_processes 2147483647 >/dev/null 2>&1
+}
+
 # Wait for system to fully boot
 wait_for_boot_complete 180
 
 log_info "Custos service starting..."
+
+relax_phantom_process_killer
 
 # Verify module integrity
 if ! verify_module_integrity; then
@@ -29,28 +59,28 @@ log_info "Current state: $CURRENT_STATE"
 # If we were in hostile mode before reboot, re-enforce it
 if [ "$CURRENT_STATE" = "HOSTILE" ]; then
     log_warn "Hostile mode persisted from previous session - enforcing defenses"
-    sh "${MODDIR}/common/hostile_mode.sh" enforce &
+    run_detached sh "${MODDIR}/common/hostile_mode.sh" enforce
 fi
 
 # Always start USB defense monitor (even in normal mode, we monitor for attempts)
 log_info "Starting USB defense monitor..."
-sh "${MODDIR}/common/usb_defense.sh" monitor &
+run_detached sh "${MODDIR}/common/usb_defense.sh" monitor
 
 # Start ADB neutralizer (persistent background process)
 log_info "Starting ADB neutralizer..."
-sh "${MODDIR}/common/adb_neutralizer.sh" monitor &
+run_detached sh "${MODDIR}/common/adb_neutralizer.sh" monitor
 
 # Start hostile mode trigger monitors
 log_info "Starting hostile mode trigger monitors..."
-sh "${MODDIR}/common/hostile_mode.sh" monitor &
+run_detached sh "${MODDIR}/common/hostile_mode.sh" monitor
 
 # Start failsafe timer checker
 log_info "Starting failsafe timer..."
-sh "${MODDIR}/common/failsafe_timer.sh" monitor &
+run_detached sh "${MODDIR}/common/failsafe_timer.sh" monitor
 
 # Start recovery validator service
 log_info "Starting recovery validator..."
-sh "${MODDIR}/common/recovery_validator.sh" service &
+run_detached sh "${MODDIR}/common/recovery_validator.sh" service
 
 # Initial USB lockdown enforcement
 if is_hostile_mode; then
@@ -68,7 +98,7 @@ log_info "Starting SIM state monitor..."
             if [ -f "${DATA_DIR}/.sim_was_present" ]; then
                 log_warn "SIM removal detected"
                 rm -f "${DATA_DIR}/.sim_was_present"
-                
+
                 # Use improved handler with compound trigger support
                 # This now enters ALERT first, escalates to HOSTILE if USB connected
                 sh "${MODDIR}/common/hostile_mode.sh" handle_sim_trigger
@@ -102,22 +132,22 @@ log_info "Starting lockscreen monitor..."
 (
     FAIL_COUNT=0
     LAST_CHECK=$(date +%s)
-    
+
     while true; do
         # Check logcat for failed unlock attempts
         CURRENT_FAILS=$(logcat -d -s "LockPatternUtils" 2>/dev/null | grep -c "pattern/password incorrect")
-        
+
         if [ "$CURRENT_FAILS" -gt "$FAIL_COUNT" ]; then
             FAIL_DIFF=$((CURRENT_FAILS - FAIL_COUNT))
             FAIL_COUNT=$CURRENT_FAILS
-            
+
             # Check if we've exceeded threshold (5 failures)
             if [ "$FAIL_DIFF" -ge 5 ]; then
                 log_warn "Multiple unlock failures detected - activating hostile mode"
-                sh "${MODDIR}/common/hostile_mode.sh" activate
+                run_detached sh "${MODDIR}/common/hostile_mode.sh" activate
             fi
         fi
-        
+
         # Reset counter every hour
         NOW=$(date +%s)
         if [ $((NOW - LAST_CHECK)) -ge 3600 ]; then
@@ -125,35 +155,37 @@ log_info "Starting lockscreen monitor..."
             LAST_CHECK=$NOW
             logcat -c 2>/dev/null  # Clear logcat buffer
         fi
-        
+
         sleep 5
     done
 ) &
 
-# Watchdog process - ensures critical processes stay running
+# Watchdog process - ensures critical processes stay running.
+# Restarts are DETACHED (run_detached, inherited from the parent shell) so a
+# revived monitor survives the same way the boot-time ones do.
 log_info "Starting watchdog..."
 (
     while true; do
         sleep 30
-        
+
         # Check if USB defense is running
         if ! pgrep -f "usb_defense.sh" >/dev/null 2>&1; then
             log_warn "USB defense process died - restarting"
-            sh "${MODDIR}/common/usb_defense.sh" monitor &
+            run_detached sh "${MODDIR}/common/usb_defense.sh" monitor
         fi
-        
+
         # Check if ADB neutralizer is running
         if ! pgrep -f "adb_neutralizer.sh" >/dev/null 2>&1; then
             log_warn "ADB neutralizer process died - restarting"
-            sh "${MODDIR}/common/adb_neutralizer.sh" monitor &
+            run_detached sh "${MODDIR}/common/adb_neutralizer.sh" monitor
         fi
-        
+
         # Check if hostile mode monitor is running
-        if ! pgrep -f "hostile_mode.sh" >/dev/null 2>&1; then
+        if ! pgrep -f "hostile_mode.sh monitor" >/dev/null 2>&1; then
             log_warn "Hostile mode monitor died - restarting"
-            sh "${MODDIR}/common/hostile_mode.sh" monitor &
+            run_detached sh "${MODDIR}/common/hostile_mode.sh" monitor
         fi
-        
+
         # Re-enforce hostile mode if active
         if is_hostile_mode; then
             sh "${MODDIR}/common/usb_defense.sh" enforce
@@ -163,4 +195,3 @@ log_info "Starting watchdog..."
 
 log_info "Custos service initialized successfully"
 log_info "All defensive monitors active"
-
