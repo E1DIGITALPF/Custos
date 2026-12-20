@@ -191,12 +191,19 @@ is_device_encrypted() {
 
 # Network control
 enable_airplane_mode() {
+    # `cmd connectivity airplane-mode` (Android 11+) actually toggles the radios;
+    # the settings write + broadcast is a fallback for older/variant builds.
+    cmd connectivity airplane-mode enable 2>/dev/null
     settings put global airplane_mode_on 1 2>/dev/null
     am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true 2>/dev/null
     log_info "Airplane mode enabled"
 }
 
 disable_airplane_mode() {
+    # `cmd connectivity airplane-mode` (Android 11+) actually toggles the radios;
+    # the plain settings write + broadcast did not bring the radio back on Android 13
+    # (the user had to reboot). Run all three, most reliable first.
+    cmd connectivity airplane-mode disable 2>/dev/null
     settings put global airplane_mode_on 0 2>/dev/null
     am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false 2>/dev/null
     log_info "Airplane mode disabled"

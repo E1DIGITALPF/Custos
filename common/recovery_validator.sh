@@ -331,7 +331,13 @@ interactive_recovery() {
 
 case "$1" in
     "validate")
-        validate_phrase "$2"
+        # Validate and, on success, fully restore normal mode in place so a single
+        # non-interactive command exits hostile mode (no reboot, no interactive prompt).
+        validate_result=$(validate_phrase "$2")
+        echo "$validate_result"
+        if [ "$validate_result" = "SUCCESS" ] && [ "$(get_current_state)" != "NORMAL" ]; then
+            sh "${MODDIR}/common/hostile_mode.sh" deactivate
+        fi
         ;;
     "set")
         set_phrase "$2"
