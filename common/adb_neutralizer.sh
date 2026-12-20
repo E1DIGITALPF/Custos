@@ -27,8 +27,13 @@ ADB_SOCKET_PATHS="/dev/socket/adbd
 /dev/android_adb
 /sys/class/android_usb/android0/f_adb"
 
-# Lock file
-LOCK_FILE="/data/adb/custos/.adb_lock"
+# Lock directory.
+# NOTE: We use an atomic mkdir lock, NOT `flock` / `exec 200>`. Magisk's shell
+# (ash/busybox, and mksh) does not support high file descriptors like 200, so
+# `exec 200>FILE` fails with "200: inaccessible or not found" and aborts the
+# whole script (EXIT 127), killing the monitor at startup. mkdir is atomic and
+# portable across every POSIX shell.
+LOCK_DIR="/data/adb/custos/.adb_lock.d"
 
 ##########################################################################################
 # BINARY IMMOBILIZATION
@@ -204,12 +209,23 @@ protect_adb_sockets() {
 neutralize_adb() {
     log_info "Executing ADB neutralization"
     
-    # Acquire lock
-    exec 200>"$LOCK_FILE"
-    flock -n 200 || {
-        log_debug "Neutralization already in progress"
-        return 0
-    }
+    # Acquire lock (atomic mkdir; see LOCK_DIR note - no flock in Magisk's shell)
+    mkdir -p "$(dirname "$LOCK_DIR")" 2>/dev/null
+    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+        # Reclaim a stale lock left by a crashed run (older than 60s)
+        lock_age=$(( $(date +%s 2>/dev/null || echo 0) - $(stat -c %Y "$LOCK_DIR" 2>/dev/null || echo 0) ))
+        if [ "$lock_age" -gt 60 ] 2>/dev/null; then
+            log_warn "Stale ADB lock (${lock_age}s) - reclaiming"
+            rmdir "$LOCK_DIR" 2>/dev/null
+            mkdir "$LOCK_DIR" 2>/dev/null || {
+                log_debug "Neutralization already in progress"
+                return 0
+            }
+        else
+            log_debug "Neutralization already in progress"
+            return 0
+        fi
+    fi
     
     # PRIORITY ORDER (least invasive to most invasive):
     # 1. Properties & settings (safest, reversible)
@@ -235,8 +251,8 @@ neutralize_adb() {
     immobilize_adbd_binaries
     
     # Release lock
-    flock -u 200
-    
+    rmdir "$LOCK_DIR" 2>/dev/null
+
     log_info "ADB neutralization complete"
 }
 
