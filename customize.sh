@@ -8,13 +8,19 @@
 
 SKIPUNZIP=1
 
-# Print module banner
-ui_print "╔══════════════════════════════════════════════════════════════╗"
-ui_print "║              CUSTOS ANTI-FORENSIC DEFENSE                    ║"
-ui_print "║                     v1.0.0                                   ║"
-ui_print "╠══════════════════════════════════════════════════════════════╣"
-ui_print "║  Neutralizes: Cellebrite UFED, Oxygen Forensic, MOBILedit   ║"
-ui_print "╚══════════════════════════════════════════════════════════════╝"
+# Module version, read from the packaged module.prop so the banner never drifts.
+VERSION=$(unzip -p "$ZIPFILE" module.prop 2>/dev/null | grep '^version=' | cut -d'=' -f2)
+[ -z "$VERSION" ] && VERSION="v1.3.1"
+
+# Print module banner (kept narrow so it never wraps on a phone screen)
+ui_print "╔══════════════════════════╗"
+ui_print "║          CUSTOS          ║"
+ui_print "║   Anti-Forensic Defense  ║"
+ui_print "╚══════════════════════════╝"
+ui_print "        Custos $VERSION"
+ui_print "  Neutralizes forensic"
+ui_print "  extraction: Cellebrite,"
+ui_print "  Oxygen, MOBILedit."
 ui_print ""
 
 # Check Android version (minimum Android 8.0 for FBE support)
@@ -91,13 +97,17 @@ fi
 # Setup recovery phrase if not exists
 if [ ! -f "/data/adb/custos/recovery_phrase.enc" ]; then
     ui_print ""
-    ui_print "╔══════════════════════════════════════════════════════════════╗"
-    ui_print "║                  RECOVERY PHRASE SETUP                       ║"
-    ui_print "╠══════════════════════════════════════════════════════════════╣"
-    ui_print "║  Default recovery phrase: 'custos_recovery_2025'             ║"
-    ui_print "║  CHANGE THIS via the companion app or terminal command:      ║"
-    ui_print "║  su -c 'custos_set_phrase <your_secret_phrase>'              ║"
-    ui_print "╚══════════════════════════════════════════════════════════════╝"
+    ui_print "╔══════════════════════════╗"
+    ui_print "║     RECOVERY PHRASE      ║"
+    ui_print "╚══════════════════════════╝"
+    ui_print "  A default phrase is set."
+    ui_print "  CHANGE IT before you rely"
+    ui_print "  on hostile mode: it is the"
+    ui_print "  only way back out."
+    ui_print ""
+    ui_print "  Easiest: the MMRL app."
+    ui_print "  Or in a root shell:"
+    ui_print "  sh /data/adb/modules/custos/common/recovery_validator.sh set \"your phrase\""
     
     # Set default phrase (SHA-512 hash)
     echo -n "custos_recovery_2025" | sha512sum | cut -d' ' -f1 > "/data/adb/custos/recovery_phrase.enc"
@@ -173,19 +183,18 @@ INSTALL_OK=true
 
 if [ "$INSTALL_OK" = true ]; then
     ui_print ""
-    ui_print "╔══════════════════════════════════════════════════════════════╗"
-    ui_print "║              INSTALLATION SUCCESSFUL                         ║"
-    ui_print "╠══════════════════════════════════════════════════════════════╣"
-    ui_print "║  Module will activate on next reboot.                        ║"
-    ui_print "║                                                              ║"
-    ui_print "║  HOSTILE MODE TRIGGERS:                                      ║"
-    ui_print "║  • Volume Down x5 in 3 seconds                               ║"
-    ui_print "║  • SIM card removal                                          ║"
-    ui_print "║  • 5 failed unlock attempts                                  ║"
-    ui_print "║  • Abnormal boot detected                                    ║"
-    ui_print "║                                                              ║"
-    ui_print "║  REMEMBER YOUR RECOVERY PHRASE!                              ║"
-    ui_print "╚══════════════════════════════════════════════════════════════╝"
+    ui_print "╔══════════════════════════╗"
+    ui_print "║  INSTALLATION SUCCESSFUL ║"
+    ui_print "╚══════════════════════════╝"
+    ui_print "  Activates on next reboot."
+    ui_print ""
+    ui_print "  Hostile-mode triggers:"
+    ui_print "   - Volume Down x5 in 3s"
+    ui_print "   - SIM card removal"
+    ui_print "   - 5 failed unlocks"
+    ui_print "   - Abnormal boot"
+    ui_print ""
+    ui_print "  >> REMEMBER YOUR PHRASE <<"
 else
     abort "! Installation verification failed"
 fi
