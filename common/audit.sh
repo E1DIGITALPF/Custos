@@ -71,19 +71,16 @@ check_module_installed() {
     fi
     
     # Check critical files
-    local critical_files=(
-        "module.prop"
-        "service.sh"
-        "post-fs-data.sh"
-        "common/functions.sh"
-        "common/usb_defense.sh"
-        "common/adb_neutralizer.sh"
-        "common/hostile_mode.sh"
-        "common/key_eviction.sh"
-        "common/recovery_validator.sh"
-    )
-    
-    for file in "${critical_files[@]}"; do
+    for file in \
+        "module.prop" \
+        "service.sh" \
+        "post-fs-data.sh" \
+        "common/functions.sh" \
+        "common/usb_defense.sh" \
+        "common/adb_neutralizer.sh" \
+        "common/hostile_mode.sh" \
+        "common/key_eviction.sh" \
+        "common/recovery_validator.sh"; do
         if [ -f "${MODDIR}/${file}" ]; then
             print_ok "Found: $file"
         else

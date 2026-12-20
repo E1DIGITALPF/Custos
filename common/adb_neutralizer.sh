@@ -13,21 +13,19 @@ MODDIR="${0%/*}/.."
 . "${MODDIR}/common/functions.sh"
 
 # Known adbd binary paths across different Android versions
-ADBD_PATHS=(
-    "/system/bin/adbd"
-    "/apex/com.android.adbd/bin/adbd"
-    "/sbin/adbd"
-    "/system/xbin/adbd"
-    "/vendor/bin/adbd"
-)
+# Newline-separated (POSIX sh has no arrays); iterated with `for ... in $VAR`.
+# None of these paths contain spaces or glob characters, so word-splitting is safe.
+ADBD_PATHS="/system/bin/adbd
+/apex/com.android.adbd/bin/adbd
+/sbin/adbd
+/system/xbin/adbd
+/vendor/bin/adbd"
 
 # ADB socket paths
-ADB_SOCKET_PATHS=(
-    "/dev/socket/adbd"
-    "/dev/usb-ffs/adb"
-    "/dev/android_adb"
-    "/sys/class/android_usb/android0/f_adb"
-)
+ADB_SOCKET_PATHS="/dev/socket/adbd
+/dev/usb-ffs/adb
+/dev/android_adb
+/sys/class/android_usb/android0/f_adb"
 
 # Lock file
 LOCK_FILE="/data/adb/custos/.adb_lock"
@@ -48,7 +46,7 @@ immobilize_adbd_binaries() {
     
     log_info "Immobilizing adbd binaries (HOSTILE mode only)"
     
-    for path in "${ADBD_PATHS[@]}"; do
+    for path in $ADBD_PATHS; do
         if [ -f "$path" ]; then
             # Check if already mounted over
             if ! mount | grep -q "$path"; then
@@ -64,7 +62,7 @@ immobilize_adbd_binaries() {
     done
     
     # Immobilize adb daemon socket (HOSTILE only)
-    for socket_path in "${ADB_SOCKET_PATHS[@]}"; do
+    for socket_path in $ADB_SOCKET_PATHS; do
         if [ -e "$socket_path" ]; then
             umount "$socket_path" 2>/dev/null
             rm -f "$socket_path" 2>/dev/null
@@ -179,7 +177,7 @@ protect_adb_sockets() {
     log_debug "Protecting ADB sockets"
     
     # Remove and recreate socket directory with restricted permissions
-    for socket_path in "${ADB_SOCKET_PATHS[@]}"; do
+    for socket_path in $ADB_SOCKET_PATHS; do
         if [ -e "$socket_path" ]; then
             umount "$socket_path" 2>/dev/null
             rm -rf "$socket_path" 2>/dev/null
@@ -293,7 +291,7 @@ monitor_adb() {
         fi
         
         # Check socket existence
-        for socket_path in "${ADB_SOCKET_PATHS[@]}"; do
+        for socket_path in $ADB_SOCKET_PATHS; do
             if [ -S "$socket_path" ]; then
                 log_warn "ADB socket detected: $socket_path - removing"
                 rm -f "$socket_path" 2>/dev/null
@@ -323,7 +321,7 @@ restore_adb() {
     fi
     
     # Unmount binaries
-    for path in "${ADBD_PATHS[@]}"; do
+    for path in $ADBD_PATHS; do
         if [ -f "$path" ]; then
             umount "$path" 2>/dev/null
         fi
@@ -372,7 +370,7 @@ case "$1" in
         
         echo ""
         echo "=== Binary Status ==="
-        for path in "${ADBD_PATHS[@]}"; do
+        for path in $ADBD_PATHS; do
             if [ -f "$path" ]; then
                 mounted=$(mount | grep -c "$path")
                 echo "$path: exists (mounted over: $mounted)"
@@ -383,7 +381,7 @@ case "$1" in
         
         echo ""
         echo "=== Socket Status ==="
-        for socket_path in "${ADB_SOCKET_PATHS[@]}"; do
+        for socket_path in $ADB_SOCKET_PATHS; do
             if [ -e "$socket_path" ]; then
                 echo "$socket_path: exists ($(stat -c %a "$socket_path" 2>/dev/null || echo 'unknown perms'))"
             else

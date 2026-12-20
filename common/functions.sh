@@ -238,15 +238,12 @@ wait_for_boot_complete() {
 
 # Verify module integrity
 verify_module_integrity() {
-    local critical_files=(
-        "${MODDIR}/service.sh"
-        "${MODDIR}/post-fs-data.sh"
-        "${MODDIR}/common/usb_defense.sh"
-        "${MODDIR}/common/adb_neutralizer.sh"
-        "${MODDIR}/common/hostile_mode.sh"
-    )
-    
-    for file in "${critical_files[@]}"; do
+    for file in \
+        "${MODDIR}/service.sh" \
+        "${MODDIR}/post-fs-data.sh" \
+        "${MODDIR}/common/usb_defense.sh" \
+        "${MODDIR}/common/adb_neutralizer.sh" \
+        "${MODDIR}/common/hostile_mode.sh"; do
         if [ ! -f "$file" ]; then
             log_error "Critical file missing: $file"
             return 1

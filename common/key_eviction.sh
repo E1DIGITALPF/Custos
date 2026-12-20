@@ -150,26 +150,29 @@ purge_session_tokens() {
     # These are used by forensic tools for cloud extraction
     
     # Common token file patterns
-    TOKEN_PATTERNS=(
-        "*token*"
-        "*session*"
-        "*auth*"
-        "*cookie*"
-        "*credential*"
-        "*oauth*"
-        "*refresh*"
-        "*access*"
-    )
-    
+    # Newline-separated (POSIX sh has no arrays). These entries contain glob
+    # characters, so `set -f` disables pathname expansion while we split them;
+    # each pattern is handed verbatim to `find -name`.
+    TOKEN_PATTERNS="*token*
+*session*
+*auth*
+*cookie*
+*credential*
+*oauth*
+*refresh*
+*access*"
+
     # Clear shared preferences containing tokens
-    for pattern in "${TOKEN_PATTERNS[@]}"; do
+    set -f
+    for pattern in $TOKEN_PATTERNS; do
         find /data/data/*/shared_prefs -name "$pattern" -type f -exec rm -f {} \; 2>/dev/null
     done
-    
+
     # Clear databases that might contain sessions
-    for pattern in "${TOKEN_PATTERNS[@]}"; do
+    for pattern in $TOKEN_PATTERNS; do
         find /data/data/*/databases -name "$pattern" -type f -exec rm -f {} \; 2>/dev/null
     done
+    set +f
     
     # Clear cache directories that might contain tokens
     find /data/data/*/cache -type f -name "*token*" -exec rm -f {} \; 2>/dev/null
@@ -180,21 +183,20 @@ purge_session_tokens() {
     rm -rf /data/system_de/*/accounts_de.db-journal 2>/dev/null
     
     # Specific high-value targets for cloud extraction
-    SENSITIVE_APPS=(
-        "com.google.android.gms"
-        "com.google.android.gsf"
-        "com.whatsapp"
-        "com.facebook.orca"
-        "com.facebook.katana"
-        "org.telegram.messenger"
-        "com.instagram.android"
-        "com.twitter.android"
-        "com.snapchat.android"
-        "com.discord"
-        "org.thoughtcrime.securesms"  # Signal
-    )
-    
-    for app in "${SENSITIVE_APPS[@]}"; do
+    # Newline-separated (POSIX sh has no arrays). org.thoughtcrime.securesms is Signal.
+    SENSITIVE_APPS="com.google.android.gms
+com.google.android.gsf
+com.whatsapp
+com.facebook.orca
+com.facebook.katana
+org.telegram.messenger
+com.instagram.android
+com.twitter.android
+com.snapchat.android
+com.discord
+org.thoughtcrime.securesms"
+
+    for app in $SENSITIVE_APPS; do
         app_dir="/data/data/$app"
         if [ -d "$app_dir" ]; then
             # Clear shared prefs with tokens
