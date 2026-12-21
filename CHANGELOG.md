@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/E1DIGITALPF/Custos/compare/v1.3.1...v1.3.2) (2026-12-21)
+
+
+### Documentation
+
+* de-duplicate v1.3.1 changelog entries ([#15](https://github.com/E1DIGITALPF/Custos/issues/15)) ([3e484a2](https://github.com/E1DIGITALPF/Custos/commit/3e484a233421c4c67175aad72002adfab1e63a50))
+
 ## [1.3.1](https://github.com/E1DIGITALPF/Custos/compare/v1.3.0...v1.3.1) (2026-12-21)
 
 
