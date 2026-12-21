@@ -18,8 +18,12 @@ USB_CONFIGFS="/config/usb_gadget/g1"
 USB_ROLE_PATH="/sys/class/usb_role"
 USB_TYPEC_PATH="/sys/class/typec"
 
-# Lock file to prevent race conditions
-LOCK_FILE="/data/adb/custos/.usb_lock"
+# Lock directory to prevent race conditions.
+# NOTE: We use an atomic mkdir lock, NOT `flock` / `exec 200>`. Magisk's shell
+# (ash/busybox, and mksh) does not support high file descriptors like 200, so
+# `exec 200>FILE` fails with "200: inaccessible or not found" and can abort the
+# script. mkdir is atomic and portable across every POSIX shell.
+LOCK_DIR="/data/adb/custos/.usb_lock.d"
 
 ##########################################################################################
 # CHARGE-ONLY ENFORCEMENT
@@ -28,9 +32,19 @@ LOCK_FILE="/data/adb/custos/.usb_lock"
 enforce_charge_only() {
     log_info "Enforcing charge-only USB mode"
     
-    # Acquire lock
-    exec 200>"$LOCK_FILE"
-    flock -n 200 || return 1
+    # Acquire lock (atomic mkdir; see LOCK_DIR note - no flock in Magisk's shell)
+    mkdir -p "$(dirname "$LOCK_DIR")" 2>/dev/null
+    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+        # Reclaim a stale lock left by a crashed run (older than 60s)
+        lock_age=$(( $(date +%s 2>/dev/null || echo 0) - $(stat -c %Y "$LOCK_DIR" 2>/dev/null || echo 0) ))
+        if [ "$lock_age" -gt 60 ] 2>/dev/null; then
+            log_warn "Stale USB lock (${lock_age}s) - reclaiming"
+            rmdir "$LOCK_DIR" 2>/dev/null
+            mkdir "$LOCK_DIR" 2>/dev/null || return 1
+        else
+            return 1
+        fi
+    fi
 
     # ==========================================
     # METHOD 0: Framework-level (Android 10+, PREFERRED)
@@ -173,8 +187,8 @@ enforce_charge_only() {
     settings put secure usb_mass_storage_enabled 0 2>/dev/null
     
     # Release lock
-    flock -u 200
-    
+    rmdir "$LOCK_DIR" 2>/dev/null
+
     log_info "Charge-only mode enforced successfully"
     return 0
 }
