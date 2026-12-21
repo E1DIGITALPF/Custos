@@ -2,5 +2,5 @@
   "_note": "Baselines for the upkeep watcher (tools/upkeep/check.sh). Empty strings self-initialize silently on the first run; changes afterwards are reported. The bundled MMRL version/hash live in prebuilt/mmrl.version and prebuilt/mmrl.sha256.",
   "magisk_tag": "v31.1",
   "android_bulletin": "2026-12-01",
-  "updated_utc": "2026-12-19T21:43:08Z"
+  "updated_utc": "2026-12-21T17:25:13Z"
 }
