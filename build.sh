@@ -44,6 +44,12 @@ INCLUDE_FILES=(
     "README.md"
 )
 
+# The module hands over to the app, so it always carries it (tools/release/bundle_app.sh).
+if [ ! -f prebuilt/custos.apk ] || [ ! -f prebuilt/custos.sha256 ]; then
+    echo "prebuilt/custos.apk is missing: run tools/release/bundle_app.sh first" >&2
+    exit 1
+fi
+
 echo "Creating ZIP archive..."
 
 # Create the ZIP
@@ -53,6 +59,7 @@ zip -r9 "$OUTPUT_FILE" "${INCLUDE_FILES[@]}" \
     -x "*.pyc" \
     -x "*.DS_Store" \
     -x "build.sh" \
+    -x "prebuilt/mmrl*" "prebuilt/README.md" \
     -x "release/*"
 
 echo ""

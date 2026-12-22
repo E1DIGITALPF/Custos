@@ -3,7 +3,7 @@
 # Custos - manual release publisher (CI only)
 #
 # Publishes the version currently committed in module.prop as a GitHub Release:
-# it builds the ZIP, creates (or refreshes) the Release with the ZIP + checksum,
+# it builds the ZIP, refreshes the Release with the ZIP + checksum,
 # and publishes update.json - the Magisk / KernelSU in-app update channel. It
 # runs from .github/workflows/manual-release.yml on workflow_dispatch.
 #
@@ -34,7 +34,9 @@ BRANCH="master"
 echo "[manual-release] ${TAG} (versionCode ${VERSION_CODE})"
 
 # 1) Build the flashable ZIP. build.sh derives the name from module.prop, so the
-#    output path is deterministic: release/custos-${TAG}.zip.
+#    output path is deterministic: release/custos-${TAG}.zip. The release must already
+#    carry the signed app (Actions > App APK).
+bash tools/release/bundle_app.sh "$TAG"
 bash build.sh
 ZIP_PATH="release/custos-${TAG}.zip"
 if [ ! -f "$ZIP_PATH" ]; then

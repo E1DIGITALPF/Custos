@@ -16,6 +16,8 @@ on:
       - "config/**"
       - "service.sh"
       - "post-fs-data.sh"
+      - "customize.sh"
+      - "tools/release/**"
       - ".github/workflows/app-apk.yml"
   workflow_call:
     inputs:
@@ -73,6 +75,7 @@ jobs:
           flutter analyze lib test
           flutter test
           sudo test/engine/run.sh
+          sudo ../tools/release/test_module.sh
 
       - name: Build
         run: app/tool/build_apk.sh
