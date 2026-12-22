@@ -283,7 +283,7 @@ cmd_remove() {
     ok
 }
 
-lock_age() {
+age_of() {
     local since
     since=$(stat -c %Y "$1" 2>/dev/null) || { echo none; return; }
     echo "$(($(date +%s) - since))s"
@@ -297,7 +297,9 @@ cmd_diagnose() {
         echo "android $(getprop ro.build.version.release), $(magisk -c 2>/dev/null)"
         echo "module $(sed -n 's/^version=//p' "${MODULE_DIR}/module.prop" 2>/dev/null)"
         echo "uptime $(cut -d. -f1 /proc/uptime)s"
-        echo "locks adb=$(lock_age "${DATA_DIR}/.adb_lock.d") usb=$(lock_age "${DATA_DIR}/.usb_lock.d")"
+        echo "locks adb=$(age_of "${DATA_DIR}/.adb_lock.d") usb=$(age_of "${DATA_DIR}/.usb_lock.d")"
+        echo "alert reason: $(cat "${DATA_DIR}/.alert_reason" 2>/dev/null), sim: $(getprop gsm.sim.state)"
+        echo "last boot anomaly ($(age_of "${DATA_DIR}/boot_anomaly.log") ago): $(cat "${DATA_DIR}/boot_anomaly.log" 2>/dev/null)"
         echo "adb_neutralizer fixed=$(grep -c 'adbd\$/ {print' "$(engine_root)/common/adb_neutralizer.sh" 2>/dev/null)"
         echo "-- processes"
         ps -A -o pid,args 2>/dev/null | grep -E 'custos(-app)?/(common|service)' | grep -v grep

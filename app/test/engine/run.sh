@@ -31,7 +31,7 @@ for c in input cmd am svc pm start stop setprop resetprop dumpsys logcat vdc cha
     printf '#!/bin/sh\necho "%s $*" >> /tmp/calls\n' "$c" > "$R/stub/$c"
 done
 printf '#!/bin/sh\necho "$*" >> /tmp/log\n' > "$R/stub/log"
-printf '#!/bin/sh\n[ "$1" = sys.boot_completed ] && echo 1\nexit 0\n' > "$R/stub/getprop"
+printf '#!/bin/sh\n[ "$1" = sys.boot_completed ] && echo 1\ncat "/tmp/prop.$1" 2>/dev/null\nexit 0\n' > "$R/stub/getprop"
 printf '#!/bin/sh\necho "settings $*" >> /tmp/calls\nexit 0\n' > "$R/stub/settings"
 printf '#!/bin/sh\nexec sleep 1000\n' > "$R/stub/getevent"
 chmod 755 "$R"/stub/*
@@ -139,6 +139,28 @@ sleep 1
 check "remove" '"ok":true' "$(ctl remove)"
 check "nothing left behind" 0 "$(in_sh "ls $A /data/adb/*.d 2>/dev/null | grep -c custos-app" || true)"
 check "nothing left running" 0 "$(count "$A/")"
+
+# --- boot alerts ---
+stop_all
+in_sh "rm -rf $M"
+check "setup for boot checks" '"ok":true' "$(ctl setup)"
+prop() { printf '%s' "$2" > "$R/tmp/prop.$1"; }
+state() { cut -d: -f1 "$R/data/adb/custos/state.db"; }
+in_sh "sed -i 's/^alert_timeout:.*/alert_timeout:3/' /data/adb/custos/triggers.conf; touch /data/adb/custos/.sim_was_present"
+prop debug.atrace.tags.enableflags 0
+prop gsm.sim.state NOT_READY
+mkdir -p "$R/sys/class/power_supply/usb"; echo 1 > "$R/sys/class/power_supply/usb/online"
+boot; sleep 6
+check "charger + SIM still starting is a normal boot" NORMAL "$(state)"
+prop debug.atrace.tags.enableflags 0x10
+echo sim_removal > "$R/data/adb/custos/.alert_reason"
+boot
+check "weak anomaly alerts" ALERT "$(state)"
+sleep 4
+check "boot alert expires, charger does not escalate it" NORMAL "$(state)"
+prop gsm.sim.state LOADED; sleep 2.5
+prop gsm.sim.state ABSENT; sleep 8
+check "real SIM removal + USB still escalates" HOSTILE "$(state)"
 
 stop_all
 echo "$PASS passed, $FAILED failed"
