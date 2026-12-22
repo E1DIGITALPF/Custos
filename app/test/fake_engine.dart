@@ -56,6 +56,30 @@ class FakeEngine implements Engine {
   @override
   Future<void> panicTest() => _call('panic-test');
 
+  final switches = <String, bool>{
+    'volume_down': true,
+    'sim_removed': true,
+    'panic_reboot': false,
+  };
+
+  @override
+  Future<EngineSettings> settings() async => EngineSettings({
+    'triggers': switches,
+    'panic_reboot': switches['panic_reboot'],
+  });
+
+  @override
+  Future<void> setSetting(String name, bool on) async {
+    await _call('set $name $on');
+    switches[name] = on;
+  }
+
+  @override
+  Future<bool> openReleases() async {
+    calls.add('releases');
+    return true;
+  }
+
   @override
   Future<void> setPhrase(String phrase) => _call('set-phrase $phrase');
   @override

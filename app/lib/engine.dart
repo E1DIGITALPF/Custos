@@ -54,6 +54,18 @@ class EngineStatus {
       owner == EngineOwner.app && appEngineId != bundledEngineId;
 }
 
+/// The switches of the settings page.
+class EngineSettings {
+  EngineSettings(Map<String, dynamic> json)
+    : volumeDown = (json['triggers'] as Map)['volume_down'] as bool,
+      simRemoved = (json['triggers'] as Map)['sim_removed'] as bool,
+      panicReboot = json['panic_reboot'] as bool;
+
+  final bool volumeDown;
+  final bool simRemoved;
+  final bool panicReboot;
+}
+
 /// A failed command. [code] is the `error` field of app_ctl.sh, or `no_root`/`timeout`.
 class EngineException implements Exception {
   const EngineException(this.code);
@@ -96,6 +108,16 @@ class Engine {
 
   /// Real panic mode that undoes itself after five minutes.
   Future<void> panicTest() => _run('panic-test');
+  Future<EngineSettings> settings() async =>
+      EngineSettings(await _run('settings'));
+
+  /// [name] is `volume_down`, `sim_removed` or `panic_reboot`.
+  Future<void> setSetting(String name, bool on) =>
+      _run('set $name ${on ? 'on' : 'off'}');
+
+  /// Shows the published versions in the browser. False if there is no browser.
+  Future<bool> openReleases() async =>
+      await _host.invokeMethod<bool>('releases') ?? false;
   Future<void> setPhrase(String phrase) => _run('set-phrase', phrase);
   Future<void> recover(String phrase) => _run('recover', phrase);
   Future<void> remove() => _run('remove');

@@ -209,6 +209,46 @@ sleep 2; check "panic test is real" '"state":"HOSTILE"' "$(ctl status)"
 sleep 8; check "panic test ends by itself" '"state":"NORMAL"' "$(ctl status)"
 sleep 2; check "its enforcement loop ended" 0 "$(count 'hostile_mode.sh activate')"
 
+# --- settings ---
+C="$R/data/adb/custos"
+S="$(ctl settings)"
+check "settings are valid JSON" valid "$(printf '%s' "$S" | python3 -Ic 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["triggers"]["volume_down"] and not d["panic_reboot"]; print("valid")' 2>&1 || true)"
+check "unknown setting refused" bad_arg "$(ctl set lockscreen_fail off)"
+# Five real key presses through the monitor, as getevent prints them.
+printf '#!/bin/sh\n[ "$1" = -pl ] && { echo KEY; exit; }\nfor i in 1 2 3 4 5; do echo "EV_KEY KEY_VOLUMEDOWN DOWN"; done\nexec sleep 1000\n' > "$R/stub/getevent"
+mkdir -p "$R/dev/input"; [ -e "$R/dev/input/event0" ] || mknod "$R/dev/input/event0" c 1 3
+press() { in_sh "setsid sh $A/common/hostile_mode.sh monitor </dev/null >/dev/null 2>&1 &"; sleep 2; }
+check "volume off" '"ok":true' "$(ctl set volume_down off)"
+check "volume off is stored" '"volume_down":false' "$(ctl settings)"
+stop_all; press
+check "volume off: presses do nothing" '"state":"NORMAL"' "$(ctl status)"
+check "volume on" '"ok":true' "$(ctl set volume_down on)"
+stop_all; press
+check "volume on: presses start panic" '"state":"HOSTILE"' "$(ctl status)"
+check "no settings change while hostile" hostile_active "$(ctl set volume_down off)"
+check "recover after volume panic" '"ok":true' "$(ctl recover "$PH")"
+printf '#!/bin/sh\nexec sleep 1000\n' > "$R/stub/getevent"
+check "sim off" '"ok":true' "$(ctl set sim_removed off)"
+in_sh "sh $A/common/hostile_mode.sh handle_sim_trigger" || true
+check "sim off: removal does nothing" '"state":"NORMAL"' "$(ctl status)"
+check "sim on" '"ok":true' "$(ctl set sim_removed on)"
+check "sim on keeps the alert level" 'sim_removed:alert' "$(cat "$C/triggers.conf")"
+
+# BusyBox has its own svc applet, so here the engine falls through to setprop.
+reboots() { grep -cE '^(svc power|setprop sys.powerctl) reboot' "$R/tmp/calls" || true; }
+check "restart on panic" '"ok":true' "$(ctl set panic_reboot on)"
+N="$(reboots)"
+check "panic test with restart on" '"ok":true' "$(ctl panic-test)"
+sleep 3; check "panic test does not restart" "same" "$([ "$(reboots)" = "$N" ] && echo same)"
+check "recover from the test" '"ok":true' "$(ctl recover "$PH")"
+check "real panic" '"ok":true' "$(ctl panic)"
+sleep 3; check "real panic restarts" more "$([ "$(reboots)" -gt "$N" ] && echo more)"
+sleep 5; check "an old test never ends a real panic" '"state":"HOSTILE"' "$(ctl status)"
+check "recover from the real panic" '"ok":true' "$(ctl recover "$PH")"
+sed -i 's/panic_test_running/gone/' "$R$A/common/key_eviction.sh"
+check "test refused on an old engine" engine_outdated "$(ctl panic-test)"
+check "restart off" '"ok":true' "$(ctl set panic_reboot off)"
+
 # --- boot alerts ---
 stop_all
 in_sh "rm -rf $M"

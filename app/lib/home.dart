@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'panic_button.dart';
 import 'phrase_form.dart';
+import 'settings.dart';
 import 'strings.dart';
 
 class HomePage extends StatefulWidget {
@@ -203,6 +204,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final engine = widget.engine;
     final locked = _busy || status.hostile || status.lockdown;
     final items = <(String, VoidCallback)>[
+      if (status.owner == EngineOwner.app && !status.updateAvailable)
+        (
+          _s.settings,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => SettingsPage(engine: engine, strings: _s),
+            ),
+          ),
+        ),
+      (
+        _s.newVersions,
+        () => _confirm(_s.newVersions, _s.newVersionsBody, () async {
+          if (!await engine.openReleases() && mounted) _say(_s.noBrowser);
+        }),
+      ),
       (
         _s.copyDiagnostics,
         () => _do(() async {

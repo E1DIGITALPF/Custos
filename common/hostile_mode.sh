@@ -45,6 +45,14 @@ is_trigger_enabled() {
     echo "$config_line" | grep -qi "enabled"
 }
 
+# True only when the trigger is switched off on purpose. A missing line keeps the default.
+is_trigger_off() {
+    case "$(grep "^$1:" "$TRIGGER_CONF" 2>/dev/null)" in
+        *:disabled) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 get_trigger_threshold() {
     local trigger_name="$1"
     parse_trigger_config "$trigger_name" 2
@@ -205,6 +213,7 @@ activate_alert_mode() {
 ##########################################################################################
 
 handle_volume_trigger() {
+    is_trigger_off volume_down && return
     local now=$(date +%s)
     local threshold=$(get_trigger_threshold "volume_down")
     local window=$(get_trigger_window "volume_down")
@@ -327,6 +336,7 @@ handle_boot_anomaly() {
 }
 
 handle_airplane_toggle() {
+    is_trigger_off airplane_toggle && return
     local now=$(date +%s)
     local threshold=$(get_trigger_threshold "airplane_toggle")
     local action=$(parse_trigger_config "airplane_toggle" 3)
@@ -351,6 +361,7 @@ handle_airplane_toggle() {
 }
 
 handle_power_button() {
+    is_trigger_off power_button && return
     local now=$(date +%s)
     local config=$(grep "^power_button:" "$TRIGGER_CONF" 2>/dev/null)
     

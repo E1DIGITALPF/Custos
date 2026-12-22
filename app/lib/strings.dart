@@ -175,6 +175,37 @@ class Strings {
     'Motor quitado. Reinicia el teléfono para terminar.',
   );
 
+  String get settings => _t('Settings', 'Ajustes');
+  String get volumeTrigger =>
+      _t('Volume down 5 times', 'Bajar volumen 5 veces');
+  String get volumeTriggerBody => _t(
+    'Pressing it 5 times within 3 seconds starts panic mode.',
+    'Pulsarlo 5 veces en 3 segundos activa el modo pánico.',
+  );
+  String get simTrigger => _t('SIM removed', 'Extraer la SIM');
+  String get simTriggerBody => _t(
+    'Taking the SIM out raises an alert. With USB connected, it starts panic mode.',
+    'Sacar la SIM pone Custos en alerta. Con el USB conectado, activa el modo pánico.',
+  );
+  String get panicReboot =>
+      _t('Restart on panic', 'Reiniciar al entrar en pánico');
+  String get panicRebootBody => _t(
+    'Panic mode also restarts the phone, so the keys to your data leave its memory. '
+        'You then need your PIN to unlock it and your phrase to leave panic mode. It is so fast that apps may stay signed in. The panic test does not restart.',
+    'El modo pánico también reinicia el teléfono, para que las claves de tus datos salgan de la memoria. '
+        'Después necesitas tu PIN para desbloquearlo y tu frase para salir del modo pánico. Es tan rápido que puede quedar alguna sesión abierta en tus apps. La prueba no reinicia.',
+  );
+  String get newVersions =>
+      _t('Look for a new version', 'Buscar una versión nueva');
+  String get newVersionsBody => _t(
+    'Custos has no internet access, so it cannot check by itself. This opens its download page in your browser, '
+        'and the visit stays in the browser history.',
+    'Custos no tiene acceso a internet y no puede comprobarlo solo. Se abrirá su página de descargas en tu navegador, '
+        'y la visita quedará en el historial.',
+  );
+  String get noBrowser =>
+      _t('No browser found', 'No se encuentra ningún navegador');
+
   String error(String code) => switch (code) {
     'invalid_phrase' => _t('Wrong phrase', 'Frase incorrecta'),
     'locked_out' => _t(
@@ -189,6 +220,10 @@ class Strings {
     'hostile_active' => _t(
       'Leave panic mode first.',
       'Sal antes del modo pánico.',
+    ),
+    'engine_outdated' => _t(
+      'Update the engine first.',
+      'Actualiza antes el motor.',
     ),
     'phrase_required' => panicNeedsPhrase,
     'no_root' => noRootTitle,

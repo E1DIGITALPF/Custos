@@ -15,6 +15,8 @@
 #   remove-module      delete the disabled module, now that the app does its work
 #   panic              enter hostile mode
 #   panic-test         the same, but it undoes itself after 5 minutes
+#   settings           one line of JSON with the switches below
+#   set <name> <on|off>  volume_down, sim_removed or panic_reboot
 #   set-phrase <b64>   change the recovery phrase
 #   recover <b64>      leave hostile mode
 #   remove             uninstall the app's engine
@@ -43,6 +45,7 @@ ENGINE_DIR="/data/adb/custos-app"
 DATA_DIR="/data/adb/custos"
 HOOK_POST="/data/adb/post-fs-data.d/custos-app.sh"
 HOOK_SERVICE="/data/adb/service.d/custos-app.sh"
+PANIC_FLAG="${DATA_DIR}/panic_reboot.enabled"
 PHRASE_FILE="${DATA_DIR}/recovery_phrase.enc"
 DEFAULT_PHRASE_HASH=$(printf '%s' 'custos_recovery_2025' | sha512sum | cut -d' ' -f1)
 
@@ -242,22 +245,60 @@ cmd_panic() {
 }
 
 TEST_SECONDS=300
+TEST_MARKER="${DATA_DIR}/.panic_test"
 
 cmd_panic_test() {
+    local id
     locked_state && fail hostile_active
     [ -n "$(engine_root)" ] || fail no_engine
     phrase_ready || fail phrase_required
-    start_detached sh "$0" rescue
+    # An older engine ignores the marker: it would reboot and kill the rescue timer.
+    [ ! -f "$PANIC_FLAG" ] || grep -q panic_test_running "$(engine_root)/common/key_eviction.sh" \
+        || fail engine_outdated
+    id="$(date +%s)$$"
+    echo "$(cat /proc/sys/kernel/random/boot_id) $id" > "$TEST_MARKER"
+    start_detached sh "$0" rescue "$id"
     cmd_panic
 }
 
 # Ends a test the person could not end with the phrase. Does not survive a reboot.
 cmd_rescue() {
     sleep "$TEST_SECONDS"
+    # Gone once the person recovers, so this never ends a real panic that came later.
+    case "$(cat "$TEST_MARKER" 2>/dev/null)" in *" $1") ;; *) return ;; esac
     case "$(current_state)" in HOSTILE|RECOVERY) ;; *) return ;; esac
     touch "${DATA_DIR}/.recovery_validated"
     sh "$(engine_root)/common/hostile_mode.sh" deactivate
-    rm -f "${DATA_DIR}/.recovery_failures" "${DATA_DIR}/.recovery_lockout"
+    rm -f "$TEST_MARKER" "${DATA_DIR}/.recovery_failures" "${DATA_DIR}/.recovery_lockout"
+}
+
+cmd_settings() {
+    local out
+    app_installed && ! module_active || fail no_engine
+    out=$(sh "${ENGINE_DIR}/common/webui_backend.sh" status 2>/dev/null)
+    case "$out" in
+        '{'*) printf '{"ok":true,%s\n' "${out#?}" ;;
+        *)    fail settings_failed ;;
+    esac
+}
+
+cmd_set() {
+    # cmd_set <name> <on|off>
+    local result
+    locked_state && fail hostile_active
+    app_installed && ! module_active || fail no_engine
+    case "$2" in on|off) ;; *) fail bad_arg ;; esac
+    case "$1" in
+        panic_reboot) result=$(sh "${ENGINE_DIR}/common/webui_backend.sh" set-panic "$2" 2>/dev/null) ;;
+        volume_down|sim_removed)
+            result=$(sh "${ENGINE_DIR}/common/webui_backend.sh" toggle-trigger "$1" "$2" 2>/dev/null) ;;
+        *) fail bad_arg ;;
+    esac
+    # Report what was stored, not what was asked for.
+    case "$2:$result" in
+        on:*':true}'|off:*':false}') ok ;;
+        *) fail settings_failed ;;
+    esac
 }
 
 cmd_set_phrase() {
@@ -290,7 +331,7 @@ cmd_recover() {
     case "$result" in
         *'"ok":true'*)
             # The engine never clears this counter, so old typos would add up to LOCKDOWN.
-            rm -f "${DATA_DIR}/.recovery_failures"
+            rm -f "$TEST_MARKER" "${DATA_DIR}/.recovery_failures"
             ok ;;
     esac
     [ "$(current_state)" = LOCKDOWN ] && fail lockdown
@@ -353,7 +394,9 @@ case "$1" in
     remove-module) cmd_remove_module ;;
     panic)      cmd_panic ;;
     panic-test) cmd_panic_test ;;
-    rescue)     cmd_rescue ;;
+    rescue)     cmd_rescue "$2" ;;
+    settings)   cmd_settings ;;
+    set)        cmd_set "$2" "$3" ;;
     set-phrase) cmd_set_phrase "$2" ;;
     recover)    cmd_recover "$2" ;;
     remove)     cmd_remove ;;

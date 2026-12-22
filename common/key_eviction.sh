@@ -110,9 +110,20 @@ panic_reboot_bfu() {
         reboot 2>/dev/null
 }
 
+# The app's panic test undoes itself with a timer that a reboot would kill. Its marker
+# holds the boot id, so one left over from before a restart does not count.
+panic_test_running() {
+    local boot marker
+    boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
+    marker=$(cat /data/adb/custos/.panic_test 2>/dev/null)
+    [ -n "$boot" ] && [ "${marker%% *}" = "$boot" ]
+}
+
 # Reboot only if the operator opted in via the flag file (see top of this file).
 maybe_panic_reboot() {
-    if [ -f "$PANIC_REBOOT_FLAG" ]; then
+    if [ -f "$PANIC_REBOOT_FLAG" ] && panic_test_running; then
+        log_info "panic test running; skipping BFU reboot"
+    elif [ -f "$PANIC_REBOOT_FLAG" ]; then
         panic_reboot_bfu
     else
         log_info "panic_reboot not enabled; skipping BFU reboot (enable via $PANIC_REBOOT_FLAG)"
