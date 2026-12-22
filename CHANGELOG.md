@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0](https://github.com/E1DIGITALPF/Custos/compare/v1.5.0...v1.6.0) (2026-12-22)
+
+
+### Features
+
+* hand the Magisk module over to the app ([#28](https://github.com/E1DIGITALPF/Custos/issues/28)) ([6c41150](https://github.com/E1DIGITALPF/Custos/commit/6c41150be90b6101bb4af00b38385cc48c44a1c8))
+
+
+### Bug Fixes
+
+* keep the triggers and the current state when the module is updated ([6c41150](https://github.com/E1DIGITALPF/Custos/commit/6c41150be90b6101bb4af00b38385cc48c44a1c8))
+
 ## [1.5.0](https://github.com/E1DIGITALPF/Custos/compare/v1.4.0...v1.5.0) (2026-12-22)
 
 
