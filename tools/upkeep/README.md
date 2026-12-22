@@ -1,6 +1,6 @@
 # Upkeep watcher
 
-Custos has to keep working as Android, Magisk and the companion app evolve. This
+Custos has to keep working as Android and Magisk evolve. This
 small automation watches the upstream pieces that the engine depends on and opens a
 GitHub issue when one of them changes, so that Custos gets checked again in time.
 
@@ -11,9 +11,8 @@ are **no stored secrets** and nothing is tied to a personal account.
 
 | Source | Why it matters |
 | --- | --- |
-| **Magisk** latest release (`topjohnwu/Magisk`) | New Magisk versions can change the module Action button, the WebUI bridge, Zygisk, and USB/ConfigFS behaviour. |
-| **Android Security Bulletin** (`source.android.com`) | Each monthly bulletin is a prompt to re-confirm FBE key handling, USB gadget paths and `sepolicy.rule` still hold on current Android. |
-| **MMRL** build on IzzyOnDroid (`com.dergoogler.mmrl`) | The app that shows the Magisk module's control panel. The watcher downloads a new build, checks its SHA-256 and commits it to `prebuilt/`. Only the module uses it; the Custos app does not. |
+| **Magisk** latest release (`topjohnwu/Magisk`) | New Magisk versions can change the root shell the app opens, the start-up hooks, and USB/ConfigFS behaviour. |
+| **Android Security Bulletin** (`source.android.com`) | Each monthly bulletin is a prompt to re-confirm FBE key handling and USB gadget paths still hold on current Android. |
 
 ## How it behaves
 
@@ -39,7 +38,7 @@ are **no stored secrets** and nothing is tied to a personal account.
 bash tools/upkeep/check.sh      # writes findings.md and updates state.json
 ```
 
-Needs `curl`, `jq` and `unzip` (all present on GitHub runners).
+Needs `curl` and `jq` (both present on GitHub runners).
 
 ## Status
 

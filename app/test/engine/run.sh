@@ -153,7 +153,7 @@ boot_removing() {
 add_module() {
     in_sh "rm -rf $M; mkdir -p $M"
     tar -C "$R$M" -xf "$APP/assets/engine/engine.tar"
-    cp "$APP/../uninstall.sh" "$R$M/"
+    cp "$APP/test/engine/old_module_uninstall.sh" "$R$M/uninstall.sh"
 }
 for how in app magisk; do
     stop_all

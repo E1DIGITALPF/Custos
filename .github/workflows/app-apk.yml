@@ -2,7 +2,7 @@ name: App APK
 
 # Tests and builds the companion app. On pull requests it stops there. With a tag it also
 # signs the APK and attaches it to that GitHub Release:
-#   - release-please.yml calls it right after publishing the module,
+#   - release-please.yml calls it right after a release PR is merged,
 #   - Actions > App APK > Run workflow repeats it for the current release.
 #
 # The signing key lives only in the APP_SIGNING_KEY secret, and only the publish job sees
@@ -16,8 +16,6 @@ on:
       - "config/**"
       - "service.sh"
       - "post-fs-data.sh"
-      - "customize.sh"
-      - "tools/release/**"
       - ".github/workflows/app-apk.yml"
   workflow_call:
     inputs:
@@ -75,7 +73,6 @@ jobs:
           flutter analyze lib test
           flutter test
           sudo test/engine/run.sh
-          sudo ../tools/release/test_module.sh
 
       - name: Build
         run: app/tool/build_apk.sh
