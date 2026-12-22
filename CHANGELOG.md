@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.0](https://github.com/E1DIGITALPF/Custos/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+
+### Features
+
+* add a first-run tutorial to the app ([#25](https://github.com/E1DIGITALPF/Custos/issues/25)) ([573a515](https://github.com/E1DIGITALPF/Custos/commit/573a515ed040df6c51c6e2191374d9d4c9ab9be4))
+* add an offline guide to the app and correct the documentation ([#24](https://github.com/E1DIGITALPF/Custos/issues/24)) ([66df1de](https://github.com/E1DIGITALPF/Custos/commit/66df1de84da349b0a09c2195529b02b826312faf))
+* add trigger and restart-on-panic switches to the app ([#26](https://github.com/E1DIGITALPF/Custos/issues/26)) ([bcd9b7f](https://github.com/E1DIGITALPF/Custos/commit/bcd9b7f78165c51786e77519f9921a8f5f049135))
+
+
+### Bug Fixes
+
+* bring the radios back after a panic, and keep airplane mode if it was already on ([bcd9b7f](https://github.com/E1DIGITALPF/Custos/commit/bcd9b7f78165c51786e77519f9921a8f5f049135))
+* keep panic mode after a restart even if its state file is lost ([bcd9b7f](https://github.com/E1DIGITALPF/Custos/commit/bcd9b7f78165c51786e77519f9921a8f5f049135))
+* stop deleting app sessions once the phrase ends the panic ([bcd9b7f](https://github.com/E1DIGITALPF/Custos/commit/bcd9b7f78165c51786e77519f9921a8f5f049135))
+* stop the phone from crashing when leaving panic mode ([bcd9b7f](https://github.com/E1DIGITALPF/Custos/commit/bcd9b7f78165c51786e77519f9921a8f5f049135))
+
 ## [1.4.0](https://github.com/E1DIGITALPF/Custos/compare/v1.3.3...v1.4.0) (2026-12-22)
 
 
