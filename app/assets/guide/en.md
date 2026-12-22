@@ -59,7 +59,7 @@ The phone vibrates three times when it is done.
 
 - Locks the screen.
 - Blocks USB data and ADB, and keeps checking every second.
-- Turns airplane mode on, and turns it on again if someone turns it off.
+- Turns airplane mode on, and turns it on again if someone turns it off. It is not instant: on one phone it took between 4 and 25 seconds.
 - Turns off the fingerprint setting. Your PIN, pattern or password still unlocks the phone.
 - Signs you out of apps, clears the clipboard, the notifications and the words your keyboard has learned.
 

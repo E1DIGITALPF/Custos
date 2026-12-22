@@ -59,7 +59,7 @@ El teléfono vibra tres veces cuando termina.
 
 - Bloquea la pantalla.
 - Bloquea los datos por USB y ADB, y lo comprueba cada segundo.
-- Activa el modo avión, y lo vuelve a activar si alguien lo quita.
+- Activa el modo avión, y lo vuelve a activar si alguien lo quita. No es inmediato: en un teléfono tardó entre 4 y 25 segundos.
 - Desactiva el ajuste de la huella. Tu PIN, patrón o contraseña sigue desbloqueando el teléfono.
 - Cierra la sesión de tus apps y borra el portapapeles, las notificaciones y las palabras que ha aprendido tu teclado.
 
