@@ -61,7 +61,7 @@ HOSTILE ◄───────────────────────
 From the most to the least effective on Android 10 and later:
 
 1. `svc usb setFunctions none` asks Android itself for charging only.
-2. ConfigFS: the gadget is detached from the controller and its functions are removed.
+2. ConfigFS: every gadget is detached from its controller, which cuts the data link. Its functions stay linked and Custos never attaches it again. That is left to Android, because attaching a gadget without functions crashed the kernel of a real phone.
 3. `deny_new_usb`, on the few kernels that have it.
 4. USB role and Type-C controls, the old `android_usb` interface, and system properties, as best effort.
 

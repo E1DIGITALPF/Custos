@@ -11,6 +11,8 @@ Root is required (Magisk; KernelSU and APatch are untested). Android 8.0 or late
 - State, phrase and triggers stay in `/data/adb/custos`, shared with the module.
 - **Next to the module:** while the Custos module is enabled, the app controls the module's engine and the boot hooks do nothing, so monitors never run twice. "Use the app engine" disables the module (it is not deleted); "Go back to the module" reverses it. Both need a restart.
 - The module is never needed. After switching and restarting, "Delete the Magisk module" marks it for removal and drops its uninstaller, which would otherwise act on the engine they share.
+- The settings page switches two triggers (volume down, SIM removed) and the restart on panic. `lockscreen_fail` and `screen_off_usb` have no switch because the engine never fires them today.
+- With no internet permission the app cannot look for updates; the menu opens the Releases page in the browser.
 - The module's `sepolicy.rule` is not applied in app mode. The engine runs in Magisk's own root domain and does not depend on it; the extra restrictions it puts on `adbd` and other apps are missing.
 - Commands reach the root shell over stdin. Magisk logs `su -c` arguments, and that would record the phrase.
 

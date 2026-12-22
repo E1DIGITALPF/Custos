@@ -25,7 +25,7 @@ Custos is an Android app for rooted phones. It blocks data over USB and ADB, and
 **In panic mode**, it also:
 
 - locks the screen, and locks it again 2 minutes after each unlock;
-- turns airplane mode on and keeps it on;
+- turns airplane mode on and keeps it on. If it was already on, it stays on afterwards;
 - switches the fingerprint setting off;
 - signs you out of apps by deleting files that look like sign-in data, and clears the clipboard, notifications and learned keyboard words;
 - stays on after a restart.
@@ -67,7 +67,7 @@ There is nothing to flash.
 
 ## Update and remove
 
-**Update:** install the new APK over the old one, open it, tap **Update engine** if it asks, and restart. The app has no internet permission, so it does not check for new versions.
+**Update:** install the new APK over the old one, open it, tap **Update engine** if it asks, and restart. The app has no internet permission, so it does not check for new versions. ⋮ > **Look for a new version** opens the download page in your browser.
 
 **Remove:** choose ⋮ > **Remove the engine** first, restart, and then uninstall the app. Uninstalling alone leaves the engine running. The phrase hash, settings and activity records stay in `/data/adb/custos` until you delete that folder.
 
@@ -85,23 +85,20 @@ There is nothing to flash.
 
 An alert lasts 30 seconds. It vibrates, and makes USB power after a removed SIM start panic mode.
 
-Settings are in `/data/adb/custos/triggers.conf` and apply at once.
+The app switches the volume and SIM triggers in ⋮ > **Settings**. All settings are in `/data/adb/custos/triggers.conf` and apply at once.
 
 ### Known problems
 
-- `volume_down` cannot be switched off with `disabled`. On `power_button` and `airplane_toggle`, `disabled` starts **panic mode** instead of an alert. To stop using one of these, set its count to 99.
+- **Version 1.4.0 and earlier can crash the phone when you leave panic mode.** Seen on one phone: it restarts after the right phrase, sometimes back into panic mode. Update before you use panic mode.
+- Signing out of apps is incomplete. The search through every app's settings and databases does not work, so only a few well-known apps and cached files are covered.
 - `lockscreen_fail` (5 wrong PINs) is not reliable. It needs all 5 failures within one 5-second check, depends on a log message that may not exist on your phone, and ignores the settings file.
 - `screen_off_usb`, `hostile_min_duration`, `trigger_cooldown`, `trusted_device_recovery` and the logging options in that file do nothing.
 
 ### Restart on panic
 
-This makes panic mode restart the phone, which takes the encryption key out of memory:
+Switch on ⋮ > **Settings** > **Restart on panic**. Panic mode then restarts the phone, which takes the encryption key out of memory. You need your PIN to unlock it and your phrase to leave panic mode.
 
-```sh
-su -c 'touch /data/adb/custos/panic_reboot.enabled'
-```
-
-The restart comes first, so signing out of apps may not finish. Delete the file to undo it, and do so before **Test panic mode**: its 5-minute exit does not survive a restart.
+The restart comes first, so signing out of apps may not finish. **Test panic mode** never restarts the phone. From a terminal, the switch is the file `/data/adb/custos/panic_reboot.enabled`.
 
 ## How it works
 

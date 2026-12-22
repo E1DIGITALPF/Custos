@@ -11,7 +11,7 @@ Paths below use the app's engine, `/data/adb/custos-app`. For the old module, us
 | Red button in the app, or its test | `app_button` |
 | Volume down 5 times in 3 seconds | `volume_panic` |
 | SIM removed and USB power present, or arriving during the alert | `sim_removal_plus_usb` |
-| Three USB data functions seen on the gadget | `manual` |
+| USB data opened three times within a minute | `usb_data` |
 | Strong start-up anomaly | set directly by `post-fs-data.sh`, not recorded there |
 
 Strong anomalies are: a recovery binary or boot mode, EDL mode, verified boot `red`, known extraction-tool files in `/data/local/tmp`, properties named after those tools, or a `magisk` binary without a Magisk installation.
@@ -20,9 +20,9 @@ Strong anomalies are: a recovery binary or boot mode, EDL mode, verified boot `r
 
 1. The state becomes `HOSTILE` and the activation is recorded.
 2. The screen locks and `adbd` is killed.
-3. Quick eviction: clears the caller's keyrings, asks `vold` to lock secondary users, signals the keystore and switches biometric settings off. If [restart on panic](../README.md#restart-on-panic) is on, the phone restarts here.
-4. USB is forced to charging only, and ADB is shut down. The `adbd` binaries are covered with a bind mount.
-5. Airplane mode goes on and the fingerprint setting goes off.
+3. Airplane mode goes on. The engine remembers whether it was on before.
+4. Quick eviction: clears the caller's keyrings, asks `vold` to lock secondary users, signals the keystore and switches biometric settings off. If [restart on panic](../README.md#restart-on-panic) is on, the phone restarts here.
+5. USB is forced to charging only, and ADB is shut down. The `adbd` binaries are covered with a bind mount. The fingerprint setting goes off.
 6. Full eviction runs in the background: sign-in files, app caches of a few well-known apps, clipboard, notifications, learned keyboard words, `/cache`, `/data/local/tmp` and file-system caches.
 7. The phone vibrates three times.
 
@@ -30,7 +30,9 @@ After that, a loop runs about once a second. It repeats the USB and ADB blocking
 
 ### Files that are deleted
 
-In every app's `shared_prefs` and `databases` folders, files whose name contains `token`, `session`, `auth`, `cookie`, `credential`, `oauth`, `refresh` or `access`. In app caches, files with `token` or `session` in the name. Apps can lose settings or data kept in those files. Shared storage (photos, videos, documents) is not touched.
+In app caches, files whose name contains `token` or `session`. In Google services, WhatsApp, Messenger, Facebook, Telegram, Instagram, Twitter, Snapchat, Discord and Signal, the whole cache and the `shared_prefs` files with `token`, `session` or `auth` in the name. Apps can lose settings or data kept in those files. Shared storage (photos, videos, documents) is not touched.
+
+The code also means to search the `shared_prefs` and `databases` folders of every app. That search has a bug and finds nothing.
 
 ### What is not done
 
@@ -40,7 +42,7 @@ In every app's `shared_prefs` and `databases` folders, files whose name contains
 
 ## Restarting
 
-`HOSTILE` survives a restart. The early script blocks USB and ADB before Android finishes starting, and the service resumes the loop. It also writes a new start time, so **the 72 hours begin again**. In Android's safe mode Magisk does not run the hooks, so nothing is enforced until the next normal start.
+`HOSTILE` survives a restart. The state is flushed to disk, with the folder `.panic` as a second witness. If the state is lost or cut short, the phone comes back in panic mode, but only if a personal phrase can end it. The early script blocks USB and ADB before Android finishes starting, and the service resumes the loop. It also writes a new start time, so **the 72 hours begin again**. In Android's safe mode Magisk does not run the hooks, so nothing is enforced until the next normal start.
 
 ## Leaving
 
@@ -50,7 +52,9 @@ In every app's `shared_prefs` and `databases` folders, files whose name contains
 su -c 'sh /data/adb/custos-app/common/recovery_validator.sh interactive'
 ```
 
-USB and radios are restored, and the fingerprint setting is switched on. The monitors keep running, so USB data and ADB are blocked again within a couple of seconds, as they are at any other time.
+The accepted phrase is saved to disk first, so a restart from then on only finishes the recovery. The radios are restored, unless airplane mode was on before the panic, and the fingerprint setting is switched on. A full eviction that is still running stops. USB data and ADB stay blocked, as they are at any other time.
+
+For a minute after that, automatic triggers (USB, SIM) are ignored, and for ten minutes they cannot restart the phone. The buttons always work.
 
 **By waiting.** A timer looks every 5 minutes and ends panic mode after `failsafe_hours` (72). It does not act in `LOCKDOWN`.
 
@@ -59,7 +63,7 @@ USB and radios are restored, and the fingerprint setting is switched on. The mon
 **Resetting `LOCKDOWN`.** Restart, unlock with the PIN and run this in a root terminal. Then restart again and choose a new phrase:
 
 ```sh
-su -c 'rm -f /data/adb/custos/state.db /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
+su -c 'rm -rf /data/adb/custos/state.db /data/adb/custos/.panic /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
 ```
 
 The same command ends panic mode for anyone who has your PIN and root. The phrase protects against people who have neither.
@@ -78,6 +82,7 @@ In `/data/adb/custos`:
 | `eviction.log` | each eviction and restart on panic |
 | `recovery_attempts.log` | wrong phrases. Emptied after a correct one |
 | `state_transitions.log` | some state changes |
+| `trace.log` | what started and ended each panic, and boot reasons |
 | `failsafe.log` | exits by the timer |
 | `boot_anomaly.log` | the last start-up anomaly |
 

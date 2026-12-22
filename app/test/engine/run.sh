@@ -209,6 +209,181 @@ sleep 2; check "panic test is real" '"state":"HOSTILE"' "$(ctl status)"
 sleep 8; check "panic test ends by itself" '"state":"NORMAL"' "$(ctl status)"
 sleep 2; check "its enforcement loop ended" 0 "$(count 'hostile_mode.sh activate')"
 
+# --- settings ---
+C="$R/data/adb/custos"
+S="$(ctl settings)"
+check "settings are valid JSON" valid "$(printf '%s' "$S" | python3 -Ic 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["triggers"]["volume_down"] and not d["panic_reboot"]; print("valid")' 2>&1 || true)"
+check "unknown setting refused" bad_arg "$(ctl set lockscreen_fail off)"
+# Five real key presses through the monitor, as getevent prints them.
+printf '#!/bin/sh\n[ "$1" = -pl ] && { echo KEY; exit; }\nfor i in 1 2 3 4 5; do echo "EV_KEY KEY_VOLUMEDOWN DOWN"; done\nexec sleep 1000\n' > "$R/stub/getevent"
+mkdir -p "$R/dev/input"; [ -e "$R/dev/input/event0" ] || mknod "$R/dev/input/event0" c 1 3
+press() { in_sh "setsid sh $A/common/hostile_mode.sh monitor </dev/null >/dev/null 2>&1 &"; sleep 2; }
+check "volume off" '"ok":true' "$(ctl set volume_down off)"
+check "volume off is stored" '"volume_down":false' "$(ctl settings)"
+stop_all; press
+check "volume off: presses do nothing" '"state":"NORMAL"' "$(ctl status)"
+check "volume on" '"ok":true' "$(ctl set volume_down on)"
+stop_all; press
+check "volume on: presses start panic" '"state":"HOSTILE"' "$(ctl status)"
+check "no settings change while hostile" hostile_active "$(ctl set volume_down off)"
+check "recover after volume panic" '"ok":true' "$(ctl recover "$PH")"
+printf '#!/bin/sh\nexec sleep 1000\n' > "$R/stub/getevent"
+check "sim off" '"ok":true' "$(ctl set sim_removed off)"
+in_sh "sh $A/common/hostile_mode.sh handle_sim_trigger" || true
+check "sim off: removal does nothing" '"state":"NORMAL"' "$(ctl status)"
+check "sim on" '"ok":true' "$(ctl set sim_removed on)"
+check "sim on keeps the alert level" 'sim_removed:alert' "$(cat "$C/triggers.conf")"
+
+# BusyBox has its own svc applet, so here the engine falls through to setprop.
+reboots() { grep -cE '^(svc power|setprop sys.powerctl) reboot' "$R/tmp/calls" || true; }
+check "restart on panic" '"ok":true' "$(ctl set panic_reboot on)"
+N="$(reboots)"
+check "panic test with restart on" '"ok":true' "$(ctl panic-test)"
+sleep 3; check "panic test does not restart" "same" "$([ "$(reboots)" = "$N" ] && echo same)"
+check "recover from the test" '"ok":true' "$(ctl recover "$PH")"
+check "real panic" '"ok":true' "$(ctl panic)"
+sleep 3; check "real panic restarts" more "$([ "$(reboots)" -gt "$N" ] && echo more)"
+sleep 5; check "an old test never ends a real panic" '"state":"HOSTILE"' "$(ctl status)"
+check "recover from the real panic" '"ok":true' "$(ctl recover "$PH")"
+sed -i 's/panic_test_running/gone/' "$R$A/common/key_eviction.sh"
+check "test refused on an old engine" engine_outdated "$(ctl panic-test)"
+check "restart off" '"ok":true' "$(ctl set panic_reboot off)"
+
+# --- connections come back after a panic that restarted the phone ---
+# Stateful airplane mode, and a slow USB step, so a pass of the enforcement loop that began
+# before the recovery ends after it.
+printf '#!/bin/sh\necho "cmd $*" >> /tmp/calls\ncase "$*" in *"airplane-mode enable") echo 1 > /tmp/airplane ;; *"airplane-mode disable") echo 0 > /tmp/airplane ;; esac\n' > "$R/stub/cmd"
+cat > "$R/stub/settings" <<'STUB'
+#!/bin/sh
+echo "settings $*" >> /tmp/calls
+case "$*" in
+    "get global airplane_mode_on")
+        # As on a phone: the settings service may not write to a file in /data/adb
+        case "$(readlink /proc/$$/fd/1)" in /data/adb/*) echo "Failed transaction"; exit 1 ;; esac
+        cat /tmp/airplane ;;
+    "put global airplane_mode_on "*) echo "$4" > /tmp/airplane ;;
+esac
+exit 0
+STUB
+airplane() { cat "$R/tmp/airplane"; }
+panic_and_restart() { # panic_and_restart <airplane mode before the panic>
+    stop_all
+    in_sh "rm -rf $A /data/adb/custos"
+    echo "$1" > "$R/tmp/airplane"
+    ctl setup "$PH" >/dev/null
+    ctl panic >/dev/null; sleep 2
+    sed -i 's/^enforce_charge_only() {/&\n    [ -e \/tmp\/slow ] \&\& sleep 3/' "$R$A/common/usb_defense.sh"
+    touch "$R/tmp/slow"
+    boot; sleep 1
+}
+panic_and_restart 0
+check "airplane mode stays on until the phrase" "1 HOSTILE" "$(airplane) $(cut -d: -f1 "$R/data/adb/custos/state.db")"
+check "recover after the restart" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "airplane mode is off again" 0 "$(airplane)"
+panic_and_restart 1
+check "recover with airplane mode on before" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "airplane mode from before the panic is kept" 1 "$(airplane)"
+printf 0x10 > "$R/tmp/prop.debug.atrace.tags.enableflags"
+panic_and_restart 0
+check "an odd boot does not end the panic" HOSTILE "$(cut -d: -f1 "$R/data/adb/custos/state.db")"
+check "the phrase still ends it" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "airplane mode is off after an odd boot too" 0 "$(airplane)"
+rm -f "$R/tmp/prop.debug.atrace.tags.enableflags"
+SF="$R/data/adb/custos/state.db"
+after_boot() { boot; sleep 1; echo "$(cut -d: -f1 "$SF") $(airplane)"; }
+panic_and_restart 0; stop_all; : > "$SF"
+check "empty state after a panic is still a panic" "HOSTILE 1" "$(after_boot)"
+stop_all; : > "$SF"; rmdir "$R/data/adb/custos/.panic"
+check "also without the second witness" "HOSTILE 1" "$(after_boot)"
+stop_all; echo NORMAL:1 > "$SF"
+check "an old state brought back is still a panic" "HOSTILE 1" "$(after_boot)"
+check "the phrase ends a repaired panic" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "and brings the connections back" "NORMAL 0" "$(cut -d: -f1 "$SF") $(airplane)"
+check "no witness after recovering" gone "$([ -d "$R/data/adb/custos/.panic" ] || echo gone)"
+check "a normal restart stays normal" "NORMAL 0" "$(after_boot)"
+stop_all; : > "$SF"; mv "$R/data/adb/custos/recovery_phrase.enc" "$R/tmp/phrase"
+check "empty state without a phrase cannot lock anyone out" NORMAL "$(after_boot)"
+mv "$R/tmp/phrase" "$R/data/adb/custos/recovery_phrase.enc"
+: > "$SF"; check "engine update repairs an empty state" '"ok":true' "$(ctl setup)"
+check "to normal" '"state":"NORMAL"' "$(ctl status)"
+
+# The phone dies while the connections are being restored, right after a correct phrase.
+panic_and_restart 0; rm -f "$R/tmp/slow"
+cp "$R/stub/cmd" "$R/tmp/cmd.good"
+printf '#!/bin/sh\ncase "$*" in *"airplane-mode disable") pkill -9 -f "custos-app/|app_ctl" ;; esac\n' > "$R/stub/cmd"
+timeout 5 $IN /data/adb/magisk/busybox sh /data/app/app_ctl.sh recover "$PH" >/dev/null 2>&1 || true
+check "cut short with airplane mode still on" "NORMAL 1" "$(cut -d: -f1 "$SF") $(airplane)"
+cp "$R/tmp/cmd.good" "$R/stub/cmd"
+check "the restart ends the recovery, not brings the panic back" "NORMAL 0" "$(after_boot)"
+T="$(cat "$R/data/adb/custos/trace.log")"
+check "the trace shows it" "phrase accepted, state saved" "$T"
+check "and how it ended" "recovery finished" "$T"
+check "diagnostics include the trace" "phrase accepted" "$(ctl diagnose | python3 -Ic 'import json,sys,base64; print(base64.b64decode(json.load(sys.stdin)["text"]).decode())')"
+# The way out of a permanent lock that the guide gives
+ctl panic >/dev/null; for i in 1 2 3; do ctl recover "$(b64 "mal $i.....")" >/dev/null; done
+stop_all; boot; sleep 1
+check "a permanent lock survives a restart" LOCKDOWN "$(cut -d: -f1 "$SF")"
+in_sh "$(sed -n "s/^ *su -c '\(rm -rf .*state.db.*\)'$/\1/p" "$APP/assets/guide/en.md")"
+check "the command in the guide ends it" "NORMAL" "$(after_boot)"
+check "and a new phrase can be chosen" '"ok":true' "$(ctl setup "$PH")"
+echo 0 > "$R/tmp/airplane" # step 4 of the guide: the person switches it off
+# Automatic panics after a recovery never restart the phone, whatever starts them.
+ctl set panic_reboot on >/dev/null; N="$(reboots)"
+date -d @$(($(date +%s) - 120)) +%s > "$R/data/adb/custos/.recovered_at"
+in_sh "setsid sh $A/common/hostile_mode.sh activate usb_data </dev/null >/dev/null 2>&1 &"; sleep 5
+check "an automatic panic two minutes later" HOSTILE "$(cut -d: -f1 "$SF")"
+check "does not restart the phone" "$N" "$(reboots)"
+ctl recover "$PH" >/dev/null; ctl set panic_reboot off >/dev/null
+
+# Seen on a phone: Android keeps linking its USB data functions, before and after the
+# recovery. That must not bring the panic back (and with restart on panic, a boot loop).
+rm -f "$R/tmp/slow"
+# The full eviction is slow on a phone with many apps. The phrase has to stop it.
+mkdir -p "$R/data/data/app/cache"
+cp "$R$A/common/key_eviction.sh" "$R/tmp/eviction.good"
+sed -i 's|find_during_panic /data/data/\*/cache -type f -name "\*token\*".* .. return|find_during_panic /data/data/ -maxdepth 0 -exec sleep 60 \\; \|\| return|' "$R$A/common/key_eviction.sh"
+ctl panic >/dev/null; sleep 4
+check "the full eviction is searching" yes "$(in_sh 'pgrep -f "^slee[p] 60" >/dev/null && echo yes')"
+echo session > "$R/data/data/app/cache/my_session"
+check "recover during the eviction" '"ok":true' "$(ctl recover "$PH")"
+sleep 3
+check "the eviction stops" gone "$(in_sh 'pgrep -f "key_eviction.sh evict-al[l]" >/dev/null || echo gone')"
+check "and the trace says so" "eviction stopped by the recovery" "$(cat "$R/data/adb/custos/trace.log")"
+check "without deleting anything more" session "$(cat "$R/data/data/app/cache/my_session")"
+cp "$R/tmp/eviction.good" "$R$A/common/key_eviction.sh"
+ctl panic >/dev/null; sleep 4; ctl recover "$PH" >/dev/null
+check "an eviction left alone still deletes sessions" gone "$([ -e "$R/data/data/app/cache/my_session" ] || echo gone)"
+G=/config/usb_gadget/g1/configs/b.1; mkdir -p "$R$G" "$R/sys/class/udc/musb-hdrc"
+UDC="$R/config/usb_gadget/g1/UDC"; : > "$R$G/ffs.mtp"; echo musb-hdrc > "$UDC"
+ctl panic >/dev/null; sleep 3
+check "a panic detaches USB" none "$(cat "$UDC")"
+check "and leaves the functions linked" ffs.mtp "$(ls "$R$G")"
+check "recover with a USB controller" '"ok":true' "$(ctl recover "$PH")"; sleep 3
+check "the recovery never binds USB: that crashed a phone" none "$(cat "$UDC")"
+in_sh "sh $A/common/usb_defense.sh restore --force"
+check "nor does removing the engine" none "$(cat "$UDC")"
+sleep 5
+check "linked functions without a controller are no attack" NORMAL "$(cut -d: -f1 "$SF")"
+in_sh "setsid sh -c 'while [ -d $G ]; do : > $G/ffs.mtp; echo musb-hdrc > ${G%/configs*}/UDC; sleep 0.05; done' </dev/null >/dev/null 2>&1 &"
+ctl set panic_reboot on >/dev/null; ctl panic >/dev/null; sleep 1; boot; sleep 4
+N="$(reboots)"
+check "still in panic after the restart" HOSTILE "$(cut -d: -f1 "$SF")"
+L="$(wc -l < "$R/tmp/calls")"
+check "the phrase ends it with USB busy" '"ok":true' "$(ctl recover "$PH")"
+sleep 10
+check "the panic does not come back" "NORMAL 0" "$(cut -d: -f1 "$SF") $(airplane)"
+check "nor does the phone restart again" "$N" "$(reboots)"
+check "ADB is not opened by the recovery" closed "$(tail -n "+$L" "$R/tmp/calls" | grep -qE '^start adbd|adb_enabled 1' || echo closed)"
+check "a person can still panic right after" '"ok":true' "$(ctl panic)"
+sleep 1; ctl recover "$PH" >/dev/null; ctl set panic_reboot off >/dev/null
+rm -rf "$R/config"
+rm -f "$R/tmp/slow" "$R/tmp/prop.debug.atrace.tags.enableflags"
+printf '#!/bin/sh\necho "settings $*" >> /tmp/calls\nexit 0\n' > "$R/stub/settings"
+
 # --- boot alerts ---
 stop_all
 in_sh "rm -rf $M"
@@ -227,6 +402,7 @@ boot
 check "weak anomaly alerts" ALERT "$(state)"
 sleep 4
 check "boot alert expires, charger does not escalate it" NORMAL "$(state)"
+rm -f "$R/data/adb/custos/.recovered_at" # automatic triggers rest for a minute after a recovery
 prop gsm.sim.state LOADED; sleep 2.5
 prop gsm.sim.state ABSENT; sleep 8
 check "real SIM removal + USB still escalates" HOSTILE "$(state)"

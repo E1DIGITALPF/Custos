@@ -59,11 +59,11 @@ El teléfono vibra tres veces cuando termina.
 
 - Bloquea la pantalla.
 - Bloquea los datos por USB y ADB, y lo comprueba cada segundo.
-- Activa el modo avión, y lo vuelve a activar si alguien lo quita.
+- Activa el modo avión, y lo vuelve a activar si alguien lo quita. No es inmediato: en un teléfono tardó entre 4 y 25 segundos.
 - Desactiva el ajuste de la huella. Tu PIN, patrón o contraseña sigue desbloqueando el teléfono.
 - Cierra la sesión de tus apps y borra el portapapeles, las notificaciones y las palabras que ha aprendido tu teclado.
 
-El modo pánico sobrevive a un reinicio. Apagar y encender el teléfono no lo termina.
+El modo pánico sobrevive a un reinicio. Apagar y encender el teléfono no lo termina. Con **Reiniciar al entrar en pánico** encendido en **Ajustes**, el teléfono además se reinicia en cuanto empieza el modo pánico.
 
 ## Qué puedes perder
 
@@ -99,7 +99,7 @@ Tus archivos siguen ahí. Necesitas una app de terminal con root, como Termux:
 1. Reinicia el teléfono y desbloquéalo con tu PIN.
 2. Ejecuta esta orden en la terminal:
 
-    su -c 'rm -f /data/adb/custos/state.db /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
+    su -c 'rm -rf /data/adb/custos/state.db /data/adb/custos/.panic /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
 
 3. Reinicia el teléfono, abre Custos y elige una frase nueva.
 4. Quita el modo avión y vuelve a activar la huella en los ajustes de Android.
@@ -124,14 +124,14 @@ Para cambiarla, toca **Cambiar frase** en la pantalla principal. No se puede cam
 
 ## Activa el modo pánico
 
-- Bajar volumen 5 veces en 3 segundos.
+- Bajar volumen 5 veces en 3 segundos, si no lo has apagado en **Ajustes**.
 - El botón rojo de la app.
 - Se saca la SIM y el teléfono recibe corriente por un cable USB, o la recibe mientras dura la alerta.
 - El teléfono arranca de una forma que apunta a una manipulación: modo recovery o EDL, un arranque verificado fallido, o archivos que dejan las herramientas de extracción.
 
 ## Activa una alerta
 
-- Se saca la SIM.
+- Se saca la SIM, si no lo has apagado en **Ajustes**.
 - Se pulsa el botón de encendido 7 veces en 5 segundos. En muchos teléfonos, pulsarlo 5 veces llama a emergencias.
 - Se cambia el modo avión 3 veces en 5 segundos.
 - Ha cambiado algo pequeño en el arranque, por ejemplo tras una actualización del sistema.
@@ -155,7 +155,7 @@ Mientras Custos está activo, el USB solo sirve para cargar, siempre y no solo e
 
 Para copiar archivos, usa el wifi o una tarjeta de memoria. Si necesitas el cable, elige **Quitar el motor** en el menú ⋮, reinicia y vuelve a activar Custos cuando acabes. Mientras tanto no tendrás protección.
 
-En la mayoría de los teléfonos, el propio Android puede intentar abrir el puerto otra vez durante un momento. Custos lo revisa cada par de segundos y lo cierra.
+En la mayoría de los teléfonos, el propio Android puede intentar abrir el puerto otra vez durante un momento. Custos lo revisa cada par de segundos y lo cierra. Salir del modo pánico tampoco lo abre.
 
 # Antes de un control
 > Fronteras, controles policiales y otros momentos de riesgo
@@ -191,19 +191,21 @@ Si el teléfono está encendido y están a punto de quitártelo, pulsa bajar vol
 > Qué hace cada opción
 
 - **Repetir el tutorial**: muestra otra vez el tutorial del primer uso. Tiene un ensayo que no toca tu teléfono.
+- **Ajustes**: interruptores para **Bajar volumen 5 veces**, **Extraer la SIM** y **Reiniciar al entrar en pánico**. Aparece cuando el motor de la app está activo y al día.
+- **Buscar una versión nueva**: abre la página de descargas en tu navegador. La visita queda en el historial.
 - **Copiar diagnóstico**: copia un informe técnico que puedes pegar cuando pidas ayuda. No incluye tu frase. Sí incluye tu versión de Android y la actividad reciente de Custos, así que léelo antes de compartirlo.
-- **Probar el modo pánico**: es el modo pánico real. Si no puedes salir con tu frase, termina solo a los 5 minutos. No reinicies durante la prueba, porque entonces se queda activado.
+- **Probar el modo pánico**: es el modo pánico real. Si no puedes salir con tu frase, termina solo a los 5 minutos. Nunca reinicia el teléfono. No lo reinicies tú durante la prueba, porque entonces el modo pánico se queda activado.
 - **Usar el motor de la app**: aparece si el trabajo lo hace el antiguo módulo de Magisk. Le pasa el trabajo a la app.
 - **Borrar el módulo de Magisk**: aparece cuando el trabajo ya lo hace la app. El módulo antiguo ya no hace falta.
 - **Volver al módulo**: deshace el cambio, si el módulo sigue ahí.
 - **Quitar el motor**: apaga Custos.
 
-El menú está cerrado durante el modo pánico.
+Durante el modo pánico el menú solo ofrece **Copiar diagnóstico**.
 
 # Actualizar
 > Versiones nuevas de la app
 
-1. Descarga el APK nuevo de la página Releases del proyecto en GitHub: E1DIGITALPF/Custos.
+1. Abre el menú ⋮, elige **Buscar una versión nueva** y descarga el APK nuevo. Es la página Releases de E1DIGITALPF/Custos en GitHub.
 2. Instálalo encima del anterior. Se conservan tu frase y tus ajustes.
 3. Abre Custos. Si dice **Esta app trae otra versión del motor**, toca **Actualizar motor**.
 4. Reinicia el teléfono.
@@ -246,7 +248,7 @@ Es normal durante unos 30 segundos después de actualizar el sistema o cambiar l
 
 ## La red no vuelve después del modo pánico
 
-Activa y quita el modo avión. Si no basta, reinicia el teléfono.
+Si el modo avión ya estaba encendido antes del pánico, Custos lo deja encendido. Activa y quita el modo avión. Si no basta, reinicia el teléfono.
 
 ## La huella no funciona después del modo pánico
 
@@ -265,15 +267,11 @@ Arranca Android en modo seguro. Con Magisk, Custos no arranca ahí. Después rei
 # Ajustes avanzados
 > Para quien usa una terminal
 
-Estos ajustes todavía no tienen botón en la app. Necesitas una terminal con root.
+Casi todo el mundo tiene bastante con **Ajustes**, en el menú ⋮. Lo demás necesita una terminal con root.
 
 ## Reiniciar al entrar en pánico
 
-Saca la clave de cifrado de la memoria, algo que no hace nada más en el modo pánico. El teléfono se reinicia al momento, así que puede que no termine de cerrar la sesión de tus apps.
-
-    su -c 'touch /data/adb/custos/panic_reboot.enabled'
-
-Para deshacerlo, borra ese archivo. Quítalo antes de usar **Probar el modo pánico**: la salida a los 5 minutos no sobrevive a un reinicio.
+Enciende **Reiniciar al entrar en pánico** en **Ajustes**. Saca la clave de cifrado de la memoria, algo que no hace nada más en el modo pánico. El teléfono se reinicia al momento, así que puede que no termine de cerrar la sesión de tus apps. Después necesitas tu PIN y luego tu frase.
 
 ## Disparadores
 
@@ -286,7 +284,7 @@ Están en este archivo, y los cambios se aplican al momento:
 - `alert_timeout:30` es lo que dura una alerta, en segundos.
 - `failsafe_hours:72` es cuándo termina solo el modo pánico. Con 0 no termina nunca.
 
-**Cuidado:** escribir `disabled` no apaga `volume_down`, y en `power_button` y `airplane_toggle` hace que activen el modo pánico en vez de una alerta. Para dejar de usar uno de estos tres, pon 99 en su primer número.
+Escribir `disabled` en el último campo apaga `volume_down`, `power_button` o `airplane_toggle`. **Cuidado:** sin el atajo del volumen, el botón rojo de la app es la única forma de activar tú el modo pánico.
 
 # Tu privacidad
 > Qué guarda Custos y qué envía

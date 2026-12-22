@@ -82,6 +82,7 @@ done
 ui_print "- Initializing state database..."
 echo "NORMAL:$(date +%s)" > "/data/adb/custos/state.db"
 chmod 600 "/data/adb/custos/state.db"
+rmdir "/data/adb/custos/.panic" 2>/dev/null
 
 # Generate initial boot hash (will be updated on first clean boot)
 ui_print "- Recording boot partition hash..."

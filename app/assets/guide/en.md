@@ -59,11 +59,11 @@ The phone vibrates three times when it is done.
 
 - Locks the screen.
 - Blocks USB data and ADB, and keeps checking every second.
-- Turns airplane mode on, and turns it on again if someone turns it off.
+- Turns airplane mode on, and turns it on again if someone turns it off. It is not instant: on one phone it took between 4 and 25 seconds.
 - Turns off the fingerprint setting. Your PIN, pattern or password still unlocks the phone.
 - Signs you out of apps, clears the clipboard, the notifications and the words your keyboard has learned.
 
-Panic mode survives a restart. Turning the phone off and on does not end it.
+Panic mode survives a restart. Turning the phone off and on does not end it. With **Restart on panic** switched on in **Settings**, the phone also restarts as soon as panic mode starts.
 
 ## What you can lose
 
@@ -99,7 +99,7 @@ Your files are still there. You need a terminal app with root, such as Termux:
 1. Restart the phone and unlock it with your PIN.
 2. Run this command in the terminal:
 
-    su -c 'rm -f /data/adb/custos/state.db /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
+    su -c 'rm -rf /data/adb/custos/state.db /data/adb/custos/.panic /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
 
 3. Restart the phone, open Custos and choose a new phrase.
 4. Turn airplane mode off, and turn the fingerprint on again in the Android settings.
@@ -124,14 +124,14 @@ To change it, tap **Change phrase** on the main screen. You cannot change it dur
 
 ## Starts panic mode
 
-- Volume down 5 times within 3 seconds.
+- Volume down 5 times within 3 seconds, unless you switched it off in **Settings**.
 - The red button in the app.
 - The SIM is removed and the phone is getting power from a USB cable, or gets it while the alert lasts.
 - The phone starts in a way that points to tampering: recovery or EDL mode, a failed verified boot, or files that extraction tools leave behind.
 
 ## Starts an alert
 
-- The SIM is removed.
+- The SIM is removed, unless you switched it off in **Settings**.
 - The power button is pressed 7 times within 5 seconds. On many phones, pressing it 5 times calls emergency services.
 - Airplane mode is switched 3 times within 5 seconds.
 - Something small changed at startup, for example after a system update.
@@ -155,7 +155,7 @@ While Custos is on, USB is for charging only, all the time and not just in panic
 
 To copy files, use Wi-Fi or a memory card. If you need the cable, choose **Remove the engine** in the ⋮ menu, restart, and turn Custos on again afterwards. You will not be protected in between.
 
-On most phones, Android itself can try to open the port again for a moment. Custos checks every couple of seconds and closes it.
+On most phones, Android itself can try to open the port again for a moment. Custos checks every couple of seconds and closes it. Leaving panic mode does not open it either.
 
 # Before a checkpoint
 > Borders, police checks and other risky moments
@@ -191,19 +191,21 @@ If the phone is on and they are about to take it, press volume down 5 times.
 > What each option does
 
 - **Repeat the tutorial**: shows the first-run tutorial again. It has a rehearsal that does not touch your phone.
+- **Settings**: switches for **Volume down 5 times**, **SIM removed** and **Restart on panic**. It appears when the app engine is on and up to date.
+- **Look for a new version**: opens the download page in your browser. The visit stays in the browser history.
 - **Copy diagnostics**: copies a technical report that you can paste when you ask for help. It does not include your phrase. It does include your Android version and recent Custos activity, so read it before you share it.
-- **Test panic mode**: the real panic mode. If you cannot leave with your phrase, it ends by itself after 5 minutes. Do not restart during the test, because then it stays on.
+- **Test panic mode**: the real panic mode. If you cannot leave with your phrase, it ends by itself after 5 minutes. It never restarts the phone. Do not restart it yourself during the test, because then panic mode stays on.
 - **Use the app engine**: appears if the old Magisk module is doing the work. It hands the work over to the app.
 - **Delete the Magisk module**: appears once the app is doing the work. The old module is no longer needed.
 - **Go back to the module**: undoes the change, if the module is still there.
 - **Remove the engine**: turns Custos off.
 
-The menu is closed during panic mode.
+During panic mode the menu only offers **Copy diagnostics**.
 
 # Updating
 > New versions of the app
 
-1. Download the new APK from the Releases page of the project on GitHub: E1DIGITALPF/Custos.
+1. Open the ⋮ menu, choose **Look for a new version** and download the new APK. It is the Releases page of E1DIGITALPF/Custos on GitHub.
 2. Install it over the old one. Your phrase and settings stay.
 3. Open Custos. If it says **This app brings a different engine version**, tap **Update engine**.
 4. Restart the phone.
@@ -246,7 +248,7 @@ It is normal for about 30 seconds after a system update or a SIM change. If it h
 
 ## The network does not come back after panic mode
 
-Switch airplane mode on and off. If that is not enough, restart the phone.
+If airplane mode was already on before the panic, Custos leaves it on. Switch airplane mode on and off. If that is not enough, restart the phone.
 
 ## The fingerprint does not work after panic mode
 
@@ -265,15 +267,11 @@ Start Android in safe mode. With Magisk, Custos does not start there. Then resta
 # Advanced settings
 > For people who use a terminal
 
-These settings have no button in the app yet. You need a terminal with root.
+Most people only need **Settings** in the ⋮ menu. The rest needs a terminal with root.
 
 ## Restart when panic starts
 
-This takes the encryption key out of memory, which nothing else in panic mode does. The phone restarts at once, so signing out of apps may not finish.
-
-    su -c 'touch /data/adb/custos/panic_reboot.enabled'
-
-To undo it, delete that file. Turn it off before you use **Test panic mode**: the 5-minute exit does not survive a restart.
+Switch on **Restart on panic** in **Settings**. This takes the encryption key out of memory, which nothing else in panic mode does. The phone restarts at once, so signing out of apps may not finish. Afterwards you need your PIN, and then your phrase.
 
 ## Triggers
 
@@ -286,7 +284,7 @@ They are in this file, and changes apply at once:
 - `alert_timeout:30` is how long an alert lasts, in seconds.
 - `failsafe_hours:72` is when panic mode ends by itself. With 0 it never does.
 
-**Careful:** writing `disabled` does not turn off `volume_down`, and on `power_button` and `airplane_toggle` it makes them start panic mode instead of an alert. To stop using one of these three, set its first number to 99.
+Writing `disabled` in the last field switches off `volume_down`, `power_button` or `airplane_toggle`. **Careful:** without the volume shortcut, the red button in the app is the only way to start panic mode yourself.
 
 # Your privacy
 > What Custos stores and what it sends

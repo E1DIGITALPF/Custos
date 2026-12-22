@@ -36,7 +36,9 @@ enforce_charge_only() {
     mkdir -p "$(dirname "$LOCK_DIR")" 2>/dev/null
     if ! mkdir "$LOCK_DIR" 2>/dev/null; then
         # Reclaim a stale lock left by a crashed run (older than 60s)
-        lock_age=$(( $(date +%s 2>/dev/null || echo 0) - $(stat -c %Y "$LOCK_DIR" 2>/dev/null || echo 0) ))
+        # No date means that its owner has just released it
+        lock_since=$(stat -c %Y "$LOCK_DIR" 2>/dev/null) || return 1
+        lock_age=$(( $(date +%s) - lock_since ))
         if [ "$lock_age" -gt 60 ] 2>/dev/null; then
             log_warn "Stale USB lock (${lock_age}s) - reclaiming"
             rmdir "$LOCK_DIR" 2>/dev/null
@@ -92,31 +94,18 @@ enforce_charge_only() {
     # METHOD 2: ConfigFS USB Gadget (Modern)
     # ==========================================
     if [ -d "$USB_CONFIGFS" ]; then
-        # Detach from UDC (USB Device Controller). Writing "none" (or empty)
-        # unbinds the gadget from the controller, dropping the data link.
-        echo "none" > "${USB_CONFIGFS}/UDC" 2>/dev/null
+        # Without a controller there is no data link, whatever functions are linked. See
+        # detach_gadget for why the function links are left alone.
+        detach_gadget "$USB_CONFIGFS"
 
-        # Remove all function symlinks
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.adb" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.mtp" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.ptp" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.accessory" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.audio_source" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.midi" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/rndis.gs4" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ncm.gs6" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/function"* 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/f"* 2>/dev/null
+        # Clear device strings to further obscure the device
+        if [ -n "$(cat "${USB_CONFIGFS}/strings/0x409/serialnumber" 2>/dev/null)" ]; then
+            echo "" > "${USB_CONFIGFS}/strings/0x409/serialnumber" 2>/dev/null
+            echo "Unknown" > "${USB_CONFIGFS}/strings/0x409/manufacturer" 2>/dev/null
+            echo "Charging Device" > "${USB_CONFIGFS}/strings/0x409/product" 2>/dev/null
+        fi
         
-        # Clear configuration string
-        echo "" > "${USB_CONFIGFS}/configs/b.1/strings/0x409/configuration" 2>/dev/null
-        
-        # Optionally clear device strings to further obscure device
-        echo "" > "${USB_CONFIGFS}/strings/0x409/serialnumber" 2>/dev/null
-        echo "Unknown" > "${USB_CONFIGFS}/strings/0x409/manufacturer" 2>/dev/null
-        echo "Charging Device" > "${USB_CONFIGFS}/strings/0x409/product" 2>/dev/null
-        
-        log_debug "ConfigFS USB gadget disabled"
+        log_debug "ConfigFS USB gadget detached"
     fi
 
     # ==========================================
@@ -127,7 +116,7 @@ enforce_charge_only() {
     for gadget in /config/usb_gadget/*; do
         [ -d "$gadget" ] || continue
         [ "$gadget" = "$USB_CONFIGFS" ] && continue
-        echo "none" > "${gadget}/UDC" 2>/dev/null
+        detach_gadget "$gadget"
     done
 
     # ==========================================
@@ -203,6 +192,7 @@ monitor_usb_state() {
     local check_interval=1
     local last_functions=""
     local data_attempt_count=0
+    local first_attempt=0 now
     
     while true; do
         # Check if hostile mode is active
@@ -222,8 +212,8 @@ monitor_usb_state() {
             current_functions=$(cat "${USB_ANDROID}/functions" 2>/dev/null)
         fi
         
-        # Check configfs path
-        if [ -d "${USB_CONFIGFS}/configs/b.1" ]; then
+        # Check configfs path. Linked functions carry no data until a controller is bound.
+        if [ -n "$(gadget_controller "$USB_CONFIGFS")" ]; then
             configfs_funcs=$(ls -1 "${USB_CONFIGFS}/configs/b.1/" 2>/dev/null | grep -E "^(ffs|f[0-9])" | tr '\n' ',')
             current_functions="${current_functions}${configfs_funcs}"
         fi
@@ -231,7 +221,14 @@ monitor_usb_state() {
         # Detect data mode attempts
         if echo "$current_functions" | grep -qiE "(adb|mtp|ptp|rndis|ncm|mass_storage|accessory)"; then
             log_warn "USB data mode attempt detected: $current_functions"
-            data_attempt_count=$((data_attempt_count + 1))
+            # Three attempts in a minute, outside a panic. Attempts blocked during one must
+            # not count, or the panic starts again as soon as the phrase ends it.
+            now=$(date +%s)
+            if is_hostile_mode || [ $((now - first_attempt)) -gt 60 ]; then
+                data_attempt_count=0
+                first_attempt=$now
+            fi
+            is_hostile_mode || data_attempt_count=$((data_attempt_count + 1))
             
             # Immediately block
             enforce_charge_only
@@ -239,7 +236,7 @@ monitor_usb_state() {
             # If multiple attempts, escalate to hostile mode
             if [ $data_attempt_count -ge 3 ] && ! is_hostile_mode; then
                 log_warn "Multiple USB data attempts - activating hostile mode"
-                sh "${MODDIR}/common/hostile_mode.sh" activate
+                sh "${MODDIR}/common/hostile_mode.sh" activate usb_data
             fi
         fi
         
@@ -280,7 +277,7 @@ monitor_usb_inotify() {
             
             # Check for escalation to hostile mode
             if ! is_hostile_mode && is_alert_mode; then
-                sh "${MODDIR}/common/hostile_mode.sh" activate
+                sh "${MODDIR}/common/hostile_mode.sh" activate usb_data
             fi
         done
     else
@@ -363,34 +360,15 @@ restore_usb_function() {
         echo 0 > /proc/sys/kernel/deny_new_usb 2>/dev/null
     fi
 
-    # Re-enable USB gadget
-    if [ -d "$USB_ANDROID" ]; then
-        echo "mtp,adb" > "${USB_ANDROID}/functions" 2>/dev/null
-        echo "1" > "${USB_ANDROID}/enable" 2>/dev/null
-    fi
-
-    if [ -d "$USB_CONFIGFS" ]; then
-        # Find UDC
-        UDC=$(ls /sys/class/udc/ 2>/dev/null | head -1)
-        if [ -n "$UDC" ]; then
-            echo "$UDC" > "${USB_CONFIGFS}/UDC" 2>/dev/null
-        fi
-    fi
-
-    # Ask the framework to restore the default USB functions (Android 10+)
-    if command -v svc >/dev/null 2>&1; then
-        svc usb setFunctions mtp 2>/dev/null
-    fi
-
-    # Restore properties
+    # Android opens USB again by itself at the next restart. Forcing the gadget open here
+    # crashed the kernel (see detach_gadget).
     safe_resetprop persist.sys.usb.config "mtp,adb"
-    safe_resetprop sys.usb.config "mtp,adb"
     
     # Re-enable ADB
     settings put global adb_enabled 1 2>/dev/null
     settings put global development_settings_enabled 1 2>/dev/null
     
-    log_info "USB functionality restored"
+    log_info "USB functionality restored; it opens after a restart"
     return 0
 }
 

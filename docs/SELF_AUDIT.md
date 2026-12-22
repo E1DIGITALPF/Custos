@@ -20,7 +20,7 @@ A phone may appear for a moment when you connect it, because Android can open th
 
 ## Panic mode
 
-Make a backup first: panic mode deletes sign-in files from apps. If you use [restart on panic](../README.md#restart-on-panic), switch it off for the test.
+Make a backup first: panic mode deletes sign-in files from apps. The test never restarts the phone, even with [restart on panic](../README.md#restart-on-panic) on.
 
 1. ⋮ > **Test panic mode**. The screen locks and the phone vibrates three times.
 2. Check airplane mode, and that the fingerprint does not unlock the phone.

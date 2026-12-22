@@ -15,6 +15,15 @@ MODDIR="${0%/*}/.."
 # Trigger configuration
 TRIGGER_CONF="${DATA_DIR}/triggers.conf"
 
+# Airplane mode setting (0 or 1) from before the last panic
+AIRPLANE_BEFORE="${DATA_DIR}/.airplane_before"
+
+# When the last recovery happened
+RECOVERED_AT="${DATA_DIR}/.recovered_at"
+
+# There while a recovery still has to bring the connections back
+RESTORING="${DATA_DIR}/.restoring"
+
 # Trigger state tracking
 VOLUME_DOWN_COUNT=0
 VOLUME_DOWN_FIRST=0
@@ -45,6 +54,14 @@ is_trigger_enabled() {
     echo "$config_line" | grep -qi "enabled"
 }
 
+# True only when the trigger is switched off on purpose. A missing line keeps the default.
+is_trigger_off() {
+    case "$(grep "^$1:" "$TRIGGER_CONF" 2>/dev/null)" in
+        *:disabled) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 get_trigger_threshold() {
     local trigger_name="$1"
     parse_trigger_config "$trigger_name" 2
@@ -60,10 +77,21 @@ get_trigger_window() {
 ##########################################################################################
 
 activate_hostile_mode() {
-    local trigger_source="${1:-manual}"
+    local trigger_source="${1:-manual}" airplane
     
     log_warn "=== HOSTILE MODE ACTIVATION ==="
     log_warn "Trigger source: $trigger_source"
+    
+    # Android moves USB and radios around for a while after a recovery. Only a person may
+    # bring the panic back in that time.
+    case "$trigger_source" in
+        usb_data|lockscreen_fail|sim_*|boot_anomaly*)
+            if just_recovered; then
+                trace "ignoring $trigger_source right after a recovery"
+                return 0
+            fi
+            ;;
+    esac
     
     # Already in hostile mode?
     if is_hostile_mode; then
@@ -76,6 +104,9 @@ activate_hostile_mode() {
     
     # Record activation
     set_state "HOSTILE"
+    rm -f "$RESTORING"
+    trace "panic by $trigger_source"
+    export CUSTOS_TRIGGER="$trigger_source"
     echo "${trigger_source}:${timestamp}" >> "${DATA_DIR}/hostile_activations.log"
     
     # PHASE 1: IMMEDIATE ACTIONS (Critical Path)
@@ -87,21 +118,25 @@ activate_hostile_mode() {
     # Kill any exposed processes
     pkill -9 -f "adbd" 2>/dev/null
     
-    # PHASE 2: KEY EVICTION
-    log_info "Phase 2: Key eviction"
+    # PHASE 2: NETWORK ISOLATION
+    # Before the heavier phases: competing with them, the radios took ten seconds to go off.
+    log_info "Phase 2: Network isolation"
+    # Through a variable: Android refuses to write its answer to a file in /data/adb.
+    airplane=$(settings get global airplane_mode_on 2>/dev/null)
+    echo "$airplane" > "$AIRPLANE_BEFORE"
+    enable_airplane_mode &
+    
+    # PHASE 3: KEY EVICTION
+    log_info "Phase 3: Key eviction"
     sh "${MODDIR}/common/key_eviction.sh" quick &
     
-    # PHASE 3: USB LOCKDOWN
-    log_info "Phase 3: USB lockdown"
+    # PHASE 4: USB LOCKDOWN
+    log_info "Phase 4: USB lockdown"
     sh "${MODDIR}/common/usb_defense.sh" enforce &
     
-    # PHASE 4: ADB NEUTRALIZATION
-    log_info "Phase 4: ADB neutralization"
+    # PHASE 5: ADB NEUTRALIZATION
+    log_info "Phase 5: ADB neutralization"
     sh "${MODDIR}/common/adb_neutralizer.sh" neutralize &
-    
-    # PHASE 5: NETWORK ISOLATION
-    log_info "Phase 5: Network isolation"
-    enable_airplane_mode
     
     # PHASE 6: BIOMETRIC DISABLE
     log_info "Phase 6: Disabling biometrics"
@@ -131,6 +166,23 @@ activate_hostile_mode() {
 # HOSTILE MODE ENFORCEMENT
 ##########################################################################################
 
+just_recovered() {
+    local since
+    [ -e "$RESTORING" ] && return 0
+    since=$(cat "$RECOVERED_AT" 2>/dev/null)
+    [ -n "$since" ] && [ $(($(date +%s) - since)) -lt 60 ]
+}
+
+# Undo what hostile mode did to the radios and the fingerprint. A pass of the enforcement
+# loop that began before the recovery can turn airplane mode on again after it, so the
+# recovery and the end of every loop both call this: whichever is last leaves it right.
+restore_connections() {
+    is_normal_mode || return 0
+    # Someone who travels in airplane mode gets it back as it was.
+    [ "$(cat "$AIRPLANE_BEFORE" 2>/dev/null)" = "1" ] || disable_airplane_mode
+    enable_biometrics
+}
+
 enforce_hostile_mode() {
     log_info "Enforcing hostile mode"
     
@@ -145,6 +197,8 @@ enforce_hostile_mode() {
         
         # Ensure screen lock, with time to type the recovery phrase
         relock_screen
+        
+        is_hostile_mode || break
         
         # Ensure airplane mode
         airplane=$(settings get global airplane_mode_on 2>/dev/null)
@@ -161,6 +215,7 @@ enforce_hostile_mode() {
         sleep 1
     done
     
+    restore_connections
     log_info "Hostile mode enforcement stopped"
 }
 
@@ -205,6 +260,7 @@ activate_alert_mode() {
 ##########################################################################################
 
 handle_volume_trigger() {
+    is_trigger_off volume_down && return
     local now=$(date +%s)
     local threshold=$(get_trigger_threshold "volume_down")
     local window=$(get_trigger_window "volume_down")
@@ -327,6 +383,7 @@ handle_boot_anomaly() {
 }
 
 handle_airplane_toggle() {
+    is_trigger_off airplane_toggle && return
     local now=$(date +%s)
     local threshold=$(get_trigger_threshold "airplane_toggle")
     local action=$(parse_trigger_config "airplane_toggle" 3)
@@ -351,6 +408,7 @@ handle_airplane_toggle() {
 }
 
 handle_power_button() {
+    is_trigger_off power_button && return
     local now=$(date +%s)
     local config=$(grep "^power_button:" "$TRIGGER_CONF" 2>/dev/null)
     
@@ -496,6 +554,14 @@ monitor_all_triggers() {
 # DEACTIVATION (REQUIRES RECOVERY)
 ##########################################################################################
 
+finish_recovery() {
+    date +%s > "$RECOVERED_AT"
+    trace "restoring connections"
+    restore_connections
+    rm -f "$RESTORING"
+    trace "recovery finished"
+}
+
 deactivate_hostile_mode() {
     # This should only be called after recovery phrase validation
     if [ ! -f "${DATA_DIR}/.recovery_validated" ]; then
@@ -506,22 +572,26 @@ deactivate_hostile_mode() {
     log_info "Deactivating hostile mode"
     
     # Stop enforcement
+    date +%s > "$RECOVERED_AT"
     set_state "NORMAL"
+    touch "$RESTORING"
+    
+    # On disk before anything else is touched. If the phone restarts from here on, it
+    # comes back out of the panic and only finishes restoring.
+    timeout 10 sync 2>/dev/null || sync
+    trace "phrase accepted, state saved"
     
     # Remove recovery validation file
     rm -f "${DATA_DIR}/.recovery_validated"
     
-    # Restore USB
-    sh "${MODDIR}/common/usb_defense.sh" restore --force
+    # USB data and ADB stay blocked, as they are in normal mode too. Opening them here
+    # only made the USB monitor see a data attempt and start the panic again.
+    if [ -w /proc/sys/kernel/deny_new_usb ]; then
+        echo 0 > /proc/sys/kernel/deny_new_usb 2>/dev/null
+    fi
     
-    # Restore ADB
-    sh "${MODDIR}/common/adb_neutralizer.sh" restore --force
-    
-    # Disable airplane mode
-    disable_airplane_mode
-    
-    # Re-enable biometrics
-    enable_biometrics
+    # Restore radios and fingerprint
+    finish_recovery
     
     log_info "Normal mode restored"
     
@@ -549,6 +619,10 @@ case "$1" in
         ;;
     "deactivate")
         deactivate_hostile_mode
+        ;;
+    "finish_recovery")
+        # Called by service.sh when a restart cut a recovery short
+        finish_recovery
         ;;
     "monitor")
         monitor_all_triggers

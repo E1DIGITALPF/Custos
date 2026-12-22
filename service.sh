@@ -62,6 +62,11 @@ if [ "$CURRENT_STATE" = "HOSTILE" ]; then
     run_detached sh "${MODDIR}/common/hostile_mode.sh" enforce
 fi
 
+# A restart in the middle of a recovery: the phrase was right, so finish the job.
+if [ -e "${DATA_DIR}/.restoring" ] && ! is_hostile_mode; then
+    run_detached sh "${MODDIR}/common/hostile_mode.sh" finish_recovery
+fi
+
 # ALERT written by post-fs-data.sh, or left over from before the reboot, has no timer
 # behind it and would last forever. Re-enter it properly: that starts the timeout and
 # replaces any old reason, so a stale "SIM removed" cannot turn a charger into HOSTILE.
@@ -158,7 +163,7 @@ log_info "Starting lockscreen monitor..."
             # Check if we've exceeded threshold (5 failures)
             if [ "$FAIL_DIFF" -ge 5 ]; then
                 log_warn "Multiple unlock failures detected - activating hostile mode"
-                run_detached sh "${MODDIR}/common/hostile_mode.sh" activate
+                run_detached sh "${MODDIR}/common/hostile_mode.sh" activate lockscreen_fail
             fi
         fi
 

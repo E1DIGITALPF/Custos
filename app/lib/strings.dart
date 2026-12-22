@@ -35,6 +35,12 @@ class Strings {
     'Some monitors are not running. Restart the phone. If this stays, open Custos again to check.',
     'Hay vigilantes parados. Reinicia el teléfono y abre Custos otra vez para comprobarlo.',
   );
+  String get unreadableBody => _t(
+    'Custos cannot read its own state. Update the engine if the app offers it, then restart the phone. '
+        'Custos may come back in panic mode: your phrase ends it.',
+    'Custos no puede leer su propio estado. Actualiza el motor si la app lo ofrece y reinicia el teléfono. '
+        'Puede que Custos vuelva en modo pánico: tu frase lo termina.',
+  );
   String get moduleFault => _t(
     'The installed module can stop its own ADB blocker. The engine in this app has the fix.',
     'El módulo instalado puede parar su propio bloqueo de ADB. El motor de esta app trae el arreglo.',
@@ -177,6 +183,36 @@ class Strings {
     'Motor quitado. Reinicia el teléfono para terminar.',
   );
 
+  String get settings => _t('Settings', 'Ajustes');
+  String get volumeTrigger =>
+      _t('Volume down 5 times', 'Bajar volumen 5 veces');
+  String get volumeTriggerBody => _t(
+    'Pressing it 5 times within 3 seconds starts panic mode.',
+    'Pulsarlo 5 veces en 3 segundos activa el modo pánico.',
+  );
+  String get simTrigger => _t('SIM removed', 'Extraer la SIM');
+  String get simTriggerBody => _t(
+    'Taking the SIM out raises an alert. With USB connected, it starts panic mode.',
+    'Sacar la SIM pone Custos en alerta. Con el USB conectado, activa el modo pánico.',
+  );
+  String get panicReboot =>
+      _t('Restart on panic', 'Reiniciar al entrar en pánico');
+  String get panicRebootBody => _t(
+    'Panic mode also restarts the phone, so the keys to your data leave its memory. '
+        'You then need your PIN to unlock it and your phrase to leave panic mode. It is so fast that apps may stay signed in. The panic test does not restart.',
+    'El modo pánico también reinicia el teléfono, para que las claves de tus datos salgan de la memoria. '
+        'Después necesitas tu PIN para desbloquearlo y tu frase para salir del modo pánico. Es tan rápido que puede quedar alguna sesión abierta en tus apps. La prueba no reinicia.',
+  );
+  String get newVersions =>
+      _t('Look for a new version', 'Buscar una versión nueva');
+  String get newVersionsBody => _t(
+    'Custos has no internet access, so it cannot check by itself. This opens its download page in your browser, '
+        'and the visit stays in the browser history.',
+    'Custos no tiene acceso a internet y no puede comprobarlo solo. Se abrirá su página de descargas en tu navegador, '
+        'y la visita quedará en el historial.',
+  );
+  String get noBrowser =>
+      _t('No browser found', 'No se encuentra ningún navegador');
   String get tourMenu => _t('Repeat the tutorial', 'Repetir el tutorial');
   String get tourSkip => _t('Skip', 'Saltar');
   String get tourBack => _t('Back', 'Atrás');
@@ -302,6 +338,10 @@ class Strings {
     'hostile_active' => _t(
       'Leave panic mode first.',
       'Sal antes del modo pánico.',
+    ),
+    'engine_outdated' => _t(
+      'Update the engine first.',
+      'Actualiza antes el motor.',
     ),
     'phrase_required' => panicNeedsPhrase,
     'no_root' => noRootTitle,

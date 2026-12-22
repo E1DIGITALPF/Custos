@@ -15,6 +15,8 @@
 #   remove-module      delete the disabled module, now that the app does its work
 #   panic              enter hostile mode
 #   panic-test         the same, but it undoes itself after 5 minutes
+#   settings           one line of JSON with the switches below
+#   set <name> <on|off>  volume_down, sim_removed or panic_reboot
 #   set-phrase <b64>   change the recovery phrase
 #   recover <b64>      leave hostile mode
 #   remove             uninstall the app's engine
@@ -43,6 +45,7 @@ ENGINE_DIR="/data/adb/custos-app"
 DATA_DIR="/data/adb/custos"
 HOOK_POST="/data/adb/post-fs-data.d/custos-app.sh"
 HOOK_SERVICE="/data/adb/service.d/custos-app.sh"
+PANIC_FLAG="${DATA_DIR}/panic_reboot.enabled"
 PHRASE_FILE="${DATA_DIR}/recovery_phrase.enc"
 DEFAULT_PHRASE_HASH=$(printf '%s' 'custos_recovery_2025' | sha512sum | cut -d' ' -f1)
 
@@ -166,7 +169,7 @@ install_engine() {
     fi
     phrase_ready || { rm -rf "$new"; fail phrase_required; }
 
-    [ -f "${DATA_DIR}/state.db" ] || echo "NORMAL:$(date +%s)" > "${DATA_DIR}/state.db"
+    [ -s "${DATA_DIR}/state.db" ] || echo "NORMAL:$(date +%s)" > "${DATA_DIR}/state.db"
     [ -f "${DATA_DIR}/triggers.conf" ] || cp "$new/config/triggers.conf" "${DATA_DIR}/triggers.conf"
     chmod 600 "${DATA_DIR}/state.db" "${DATA_DIR}/triggers.conf"
 
@@ -242,22 +245,60 @@ cmd_panic() {
 }
 
 TEST_SECONDS=300
+TEST_MARKER="${DATA_DIR}/.panic_test"
 
 cmd_panic_test() {
+    local id
     locked_state && fail hostile_active
     [ -n "$(engine_root)" ] || fail no_engine
     phrase_ready || fail phrase_required
-    start_detached sh "$0" rescue
+    # An older engine ignores the marker: it would reboot and kill the rescue timer.
+    [ ! -f "$PANIC_FLAG" ] || grep -q panic_test_running "$(engine_root)/common/key_eviction.sh" \
+        || fail engine_outdated
+    id="$(date +%s)$$"
+    echo "$(cat /proc/sys/kernel/random/boot_id) $id" > "$TEST_MARKER"
+    start_detached sh "$0" rescue "$id"
     cmd_panic
 }
 
 # Ends a test the person could not end with the phrase. Does not survive a reboot.
 cmd_rescue() {
     sleep "$TEST_SECONDS"
+    # Gone once the person recovers, so this never ends a real panic that came later.
+    case "$(cat "$TEST_MARKER" 2>/dev/null)" in *" $1") ;; *) return ;; esac
     case "$(current_state)" in HOSTILE|RECOVERY) ;; *) return ;; esac
     touch "${DATA_DIR}/.recovery_validated"
     sh "$(engine_root)/common/hostile_mode.sh" deactivate
-    rm -f "${DATA_DIR}/.recovery_failures" "${DATA_DIR}/.recovery_lockout"
+    rm -f "$TEST_MARKER" "${DATA_DIR}/.recovery_failures" "${DATA_DIR}/.recovery_lockout"
+}
+
+cmd_settings() {
+    local out
+    app_installed && ! module_active || fail no_engine
+    out=$(sh "${ENGINE_DIR}/common/webui_backend.sh" status 2>/dev/null)
+    case "$out" in
+        '{'*) printf '{"ok":true,%s\n' "${out#?}" ;;
+        *)    fail settings_failed ;;
+    esac
+}
+
+cmd_set() {
+    # cmd_set <name> <on|off>
+    local result
+    locked_state && fail hostile_active
+    app_installed && ! module_active || fail no_engine
+    case "$2" in on|off) ;; *) fail bad_arg ;; esac
+    case "$1" in
+        panic_reboot) result=$(sh "${ENGINE_DIR}/common/webui_backend.sh" set-panic "$2" 2>/dev/null) ;;
+        volume_down|sim_removed)
+            result=$(sh "${ENGINE_DIR}/common/webui_backend.sh" toggle-trigger "$1" "$2" 2>/dev/null) ;;
+        *) fail bad_arg ;;
+    esac
+    # Report what was stored, not what was asked for.
+    case "$2:$result" in
+        on:*':true}'|off:*':false}') ok ;;
+        *) fail settings_failed ;;
+    esac
 }
 
 cmd_set_phrase() {
@@ -290,7 +331,7 @@ cmd_recover() {
     case "$result" in
         *'"ok":true'*)
             # The engine never clears this counter, so old typos would add up to LOCKDOWN.
-            rm -f "${DATA_DIR}/.recovery_failures"
+            rm -f "$TEST_MARKER" "${DATA_DIR}/.recovery_failures"
             ok ;;
     esac
     [ "$(current_state)" = LOCKDOWN ] && fail lockdown
@@ -336,6 +377,16 @@ cmd_diagnose() {
         echo "screen: $(dumpsys power 2>/dev/null | grep -m1 'Display Power')"
         echo "lock: $(dumpsys window 2>/dev/null | grep -oE '(mDreamingLockscreen|mShowingLockscreen|mInputRestricted|mIsShowing)=[a-z]+' | tr '\n' ' ')"
         echo "adb_neutralizer fixed=$(grep -c 'adbd\$/ {print' "$(engine_root)/common/adb_neutralizer.sh" 2>/dev/null)"
+        echo "airplane now=$(settings get global airplane_mode_on 2>/dev/null) before panic=$(cat "${DATA_DIR}/.airplane_before" 2>/dev/null)"
+        echo "last panic: $(tail -n 1 "${DATA_DIR}/hostile_activations.log" 2>/dev/null), now $(date +%s)"
+        echo "state file: $(wc -c < "${DATA_DIR}/state.db" 2>/dev/null) bytes, witness $(age_of "${DATA_DIR}/.panic")"
+        echo "last eviction: $(tail -n 2 "${DATA_DIR}/eviction.log" 2>/dev/null | tr '\n' ' ')"
+        echo "usb: controller=[$(cat /config/usb_gadget/g1/UDC 2>/dev/null)] config=$(getprop sys.usb.config) svc applet=$(busybox --list 2>/dev/null | grep -cx svc)"
+        echo "-- trace"
+        tail -n 40 "${DATA_DIR}/trace.log" 2>/dev/null
+        echo "boot reasons: $(getprop persist.sys.boot.reason.history | tr '\n' ' ')"
+        echo "-- state changes"
+        logcat -d -s CUSTOS 2>/dev/null | grep -E 'State |Airplane mode|phrase valid|BOOT ANOMALY' | tail -n 15
         echo "-- processes"
         ps -A -o pid,args 2>/dev/null | grep -E 'custos(-app)?/(common|service)' | grep -v grep
         echo "-- log"
@@ -353,7 +404,9 @@ case "$1" in
     remove-module) cmd_remove_module ;;
     panic)      cmd_panic ;;
     panic-test) cmd_panic_test ;;
-    rescue)     cmd_rescue ;;
+    rescue)     cmd_rescue "$2" ;;
+    settings)   cmd_settings ;;
+    set)        cmd_set "$2" "$3" ;;
     set-phrase) cmd_set_phrase "$2" ;;
     recover)    cmd_recover "$2" ;;
     remove)     cmd_remove ;;

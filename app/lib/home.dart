@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'guide.dart';
 import 'panic_button.dart';
 import 'phrase_form.dart';
+import 'settings.dart';
 import 'strings.dart';
 import 'tutorial.dart';
 
@@ -220,15 +221,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _menu(EngineStatus status) {
     final engine = widget.engine;
-    final locked = _busy || status.hostile || status.lockdown;
+    final diagnostics = (
+      _s.copyDiagnostics,
+      () => _do(() async {
+        await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
+      }, done: _s.diagnosticsCopied),
+    );
     final items = <(String, VoidCallback)>[
+      if (status.owner == EngineOwner.app && !status.updateAvailable)
+        (
+          _s.settings,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => SettingsPage(engine: engine, strings: _s),
+            ),
+          ),
+        ),
       (_s.tourMenu, _repeatTutorial),
       (
-        _s.copyDiagnostics,
-        () => _do(() async {
-          await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
-        }, done: _s.diagnosticsCopied),
+        _s.newVersions,
+        () => _confirm(_s.newVersions, _s.newVersionsBody, () async {
+          if (!await engine.openReleases() && mounted) _say(_s.noBrowser);
+        }),
       ),
+      diagnostics,
       if (status.owner == EngineOwner.app && status.phraseReady)
         (
           _s.panicTest,
@@ -268,10 +285,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ],
     ];
     return PopupMenuButton<VoidCallback>(
-      enabled: !locked,
+      enabled: !_busy,
       onSelected: (action) => action(),
       itemBuilder: (_) => [
-        for (final (label, action) in items)
+        // In a panic only the report: it is when something may need explaining.
+        for (final (label, action)
+            in status.hostile || status.lockdown ? [diagnostics] : items)
           PopupMenuItem(value: action, child: Text(label)),
       ],
     );
@@ -369,7 +388,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ];
     }
     return [
-      if (!status.allRunning)
+      if (status.stateUnreadable)
+        _headline(Icons.gpp_maybe, s.partial, s.unreadableBody, amber)
+      else if (!status.allRunning)
         _headline(Icons.gpp_maybe, s.partial, s.partialBody, amber)
       else if (status.state == 'ALERT')
         _headline(Icons.shield, s.alert, s.alertBody, amber)

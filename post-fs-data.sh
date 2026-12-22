@@ -201,8 +201,7 @@ activate_early_defense() {
     early_log "Activating early boot defense..."
     
     # Set hostile state
-    echo "HOSTILE:$(date +%s)" > "$STATE_FILE"
-    chmod 600 "$STATE_FILE"
+    write_state HOSTILE
     
     # Immediately disable USB data functions at kernel level
     # This happens before any userspace can enable them
@@ -215,11 +214,7 @@ activate_early_defense() {
     
     # ConfigFS USB Gadget (modern)
     if [ -d "/config/usb_gadget/g1" ]; then
-        echo "" > /config/usb_gadget/g1/UDC 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/ffs.adb 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/ffs.mtp 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/ffs.ptp 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/function* 2>/dev/null
+        detach_gadget /config/usb_gadget/g1
     fi
     
     # Set USB properties to charging only
@@ -247,6 +242,12 @@ activate_early_defense() {
 # MAIN EXECUTION
 ##########################################################################################
 
+. "${MODDIR}/common/functions.sh"
+[ "$(wc -l < "$TRACE_FILE" 2>/dev/null || echo 0)" -gt 200 ] \
+    && tail -n 100 "$TRACE_FILE" > "${TRACE_FILE}.new" && mv -f "${TRACE_FILE}.new" "$TRACE_FILE"
+trace "boot: state $(get_current_state), reason $(getprop ro.boot.bootreason), $(getprop sys.boot.reason)"
+repair_state
+
 # Check for existing hostile state (persisted from previous boot)
 if [ -f "$STATE_FILE" ]; then
     CURRENT_STATE=$(cat "$STATE_FILE" 2>/dev/null | cut -d':' -f1)
@@ -269,8 +270,13 @@ case $BOOT_RESULT in
     1)
         # WEAK anomaly → ALERT mode (less invasive)
         early_log "Weak boot anomaly detected - entering alert mode"
-        echo "ALERT:$(date +%s)" > "$STATE_FILE"
-        chmod 600 "$STATE_FILE"
+        # Never step down from a panic: only the phrase (or the failsafe) ends it.
+        case "$(cut -d: -f1 "$STATE_FILE" 2>/dev/null)" in
+            HOSTILE|RECOVERY|LOCKDOWN) ;;
+            *)
+                write_state ALERT
+                ;;
+        esac
         # Don't activate full defense, just heightened monitoring
         ;;
     0)

@@ -184,6 +184,77 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('an unreadable state is never shown as protected', (
+    tester,
+  ) async {
+    await open(tester, FakeEngine({'state': 'UNKNOWN'}));
+    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Not fully protected'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('in a panic the menu only offers the diagnostics', (
+    tester,
+  ) async {
+    await open(tester, FakeEngine({'state': 'HOSTILE'}));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy diagnostics'), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Remove the engine'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('settings show and change the switches', (tester) async {
+    final engine = FakeEngine();
+    await open(tester, engine);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    bool on(String title) => tester
+        .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, title))
+        .value;
+    expect(on('Volume down 5 times'), isTrue);
+    expect(on('Restart on panic'), isFalse);
+    await tester.tap(find.text('Restart on panic'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['set panic_reboot true']);
+    expect(on('Restart on panic'), isTrue);
+
+    engine.failWith = 'settings_failed';
+    await tester.tap(find.text('Volume down 5 times'));
+    await tester.pumpAndSettle();
+    expect(on('Volume down 5 times'), isTrue);
+    expect(find.textContaining('settings_failed'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('settings wait for the engine update', (tester) async {
+    await open(tester, FakeEngine({'app_engine_id': 'v1.2.2-old'}));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('new versions open in the browser after a warning', (
+    tester,
+  ) async {
+    final engine = FakeEngine();
+    await open(tester, engine);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Look for a new version'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('browser history'), findsOneWidget);
+    expect(engine.calls, isEmpty);
+    await tester.tap(find.widgetWithText(TextButton, 'Look for a new version'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['releases']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no root explains what to do, in Spanish too', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
