@@ -257,7 +257,10 @@ cat > "$R/stub/settings" <<'STUB'
 #!/bin/sh
 echo "settings $*" >> /tmp/calls
 case "$*" in
-    "get global airplane_mode_on") cat /tmp/airplane ;;
+    "get global airplane_mode_on")
+        # As on a phone: the settings service may not write to a file in /data/adb
+        case "$(readlink /proc/$$/fd/1)" in /data/adb/*) echo "Failed transaction"; exit 1 ;; esac
+        cat /tmp/airplane ;;
     "put global airplane_mode_on "*) echo "$4" > /tmp/airplane ;;
 esac
 exit 0
@@ -331,6 +334,21 @@ ctl recover "$PH" >/dev/null; ctl set panic_reboot off >/dev/null
 # Seen on a phone: Android keeps linking its USB data functions, before and after the
 # recovery. That must not bring the panic back (and with restart on panic, a boot loop).
 rm -f "$R/tmp/slow"
+# The full eviction is slow on a phone with many apps. The phrase has to stop it.
+mkdir -p "$R/data/data/app/cache"
+cp "$R$A/common/key_eviction.sh" "$R/tmp/eviction.good"
+sed -i 's|find_during_panic /data/data/\*/cache -type f -name "\*token\*".* .. return|find_during_panic /data/data/ -maxdepth 0 -exec sleep 60 \\; \|\| return|' "$R$A/common/key_eviction.sh"
+ctl panic >/dev/null; sleep 4
+check "the full eviction is searching" yes "$(in_sh 'pgrep -f "^slee[p] 60" >/dev/null && echo yes')"
+echo session > "$R/data/data/app/cache/my_session"
+check "recover during the eviction" '"ok":true' "$(ctl recover "$PH")"
+sleep 3
+check "the eviction stops" gone "$(in_sh 'pgrep -f "key_eviction.sh evict-al[l]" >/dev/null || echo gone')"
+check "and the trace says so" "eviction stopped by the recovery" "$(cat "$R/data/adb/custos/trace.log")"
+check "without deleting anything more" session "$(cat "$R/data/data/app/cache/my_session")"
+cp "$R/tmp/eviction.good" "$R$A/common/key_eviction.sh"
+ctl panic >/dev/null; sleep 4; ctl recover "$PH" >/dev/null
+check "an eviction left alone still deletes sessions" gone "$([ -e "$R/data/data/app/cache/my_session" ] || echo gone)"
 G=/config/usb_gadget/g1/configs/b.1; mkdir -p "$R$G" "$R/sys/class/udc/musb-hdrc"
 UDC="$R/config/usb_gadget/g1/UDC"; : > "$R$G/ffs.mtp"; echo musb-hdrc > "$UDC"
 ctl panic >/dev/null; sleep 3

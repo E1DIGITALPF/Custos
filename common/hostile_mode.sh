@@ -77,7 +77,7 @@ get_trigger_window() {
 ##########################################################################################
 
 activate_hostile_mode() {
-    local trigger_source="${1:-manual}"
+    local trigger_source="${1:-manual}" airplane
     
     log_warn "=== HOSTILE MODE ACTIVATION ==="
     log_warn "Trigger source: $trigger_source"
@@ -118,22 +118,25 @@ activate_hostile_mode() {
     # Kill any exposed processes
     pkill -9 -f "adbd" 2>/dev/null
     
-    # PHASE 2: KEY EVICTION
-    log_info "Phase 2: Key eviction"
+    # PHASE 2: NETWORK ISOLATION
+    # Before the heavier phases: competing with them, the radios took ten seconds to go off.
+    log_info "Phase 2: Network isolation"
+    # Through a variable: Android refuses to write its answer to a file in /data/adb.
+    airplane=$(settings get global airplane_mode_on 2>/dev/null)
+    echo "$airplane" > "$AIRPLANE_BEFORE"
+    enable_airplane_mode &
+    
+    # PHASE 3: KEY EVICTION
+    log_info "Phase 3: Key eviction"
     sh "${MODDIR}/common/key_eviction.sh" quick &
     
-    # PHASE 3: USB LOCKDOWN
-    log_info "Phase 3: USB lockdown"
+    # PHASE 4: USB LOCKDOWN
+    log_info "Phase 4: USB lockdown"
     sh "${MODDIR}/common/usb_defense.sh" enforce &
     
-    # PHASE 4: ADB NEUTRALIZATION
-    log_info "Phase 4: ADB neutralization"
+    # PHASE 5: ADB NEUTRALIZATION
+    log_info "Phase 5: ADB neutralization"
     sh "${MODDIR}/common/adb_neutralizer.sh" neutralize &
-    
-    # PHASE 5: NETWORK ISOLATION
-    log_info "Phase 5: Network isolation"
-    settings get global airplane_mode_on 2>/dev/null > "$AIRPLANE_BEFORE"
-    enable_airplane_mode
     
     # PHASE 6: BIOMETRIC DISABLE
     log_info "Phase 6: Disabling biometrics"

@@ -36,7 +36,9 @@ enforce_charge_only() {
     mkdir -p "$(dirname "$LOCK_DIR")" 2>/dev/null
     if ! mkdir "$LOCK_DIR" 2>/dev/null; then
         # Reclaim a stale lock left by a crashed run (older than 60s)
-        lock_age=$(( $(date +%s 2>/dev/null || echo 0) - $(stat -c %Y "$LOCK_DIR" 2>/dev/null || echo 0) ))
+        # No date means that its owner has just released it
+        lock_since=$(stat -c %Y "$LOCK_DIR" 2>/dev/null) || return 1
+        lock_age=$(( $(date +%s) - lock_since ))
         if [ "$lock_age" -gt 60 ] 2>/dev/null; then
             log_warn "Stale USB lock (${lock_age}s) - reclaiming"
             rmdir "$LOCK_DIR" 2>/dev/null

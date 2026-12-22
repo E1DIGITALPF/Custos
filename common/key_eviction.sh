@@ -17,6 +17,17 @@ MODDIR="${0%/*}/.."
 # this is the ONLY reliable way to evict the live user's FBE key from RAM.
 PANIC_REBOOT_FLAG="/data/adb/custos/panic_reboot.enabled"
 
+STARTED_AT=$(date +%s)
+
+# True once the phrase has ended the panic this eviction belongs to. The full eviction takes
+# a while, and must not go on deleting sessions from a phone that is back to normal.
+panic_is_over() {
+    local since
+    case "$(get_current_state)" in RECOVERY|NORMAL|ALERT|TRAVELER) ;; *) return 1 ;; esac
+    since=$(cat /data/adb/custos/.recovered_at 2>/dev/null)
+    [ -n "$since" ] && [ "$since" -ge "$STARTED_AT" ]
+}
+
 ##########################################################################################
 # KEY EVICTION FUNCTIONS
 #
@@ -135,7 +146,7 @@ repeated_automatic_panic() {
 # Reboot only if the operator opted in via the flag file (see top of this file).
 maybe_panic_reboot() {
     # The slow part of the eviction may finish after the phrase has ended the panic.
-    case "$(get_current_state)" in NORMAL|ALERT|TRAVELER) return ;; esac
+    case "$(get_current_state)" in RECOVERY|NORMAL|ALERT|TRAVELER) return ;; esac
     if [ -f "$PANIC_REBOOT_FLAG" ] && panic_test_running; then
         log_info "panic test running; skipping BFU reboot"
     elif [ -f "$PANIC_REBOOT_FLAG" ] && repeated_automatic_panic; then
@@ -171,6 +182,20 @@ evict_keystore_keys() {
 # SESSION AND TOKEN PURGE
 ##########################################################################################
 
+# A search through every app can take a minute. This one ends when the panic does.
+find_during_panic() {
+    local search
+    find "$@" 2>/dev/null &
+    search=$!
+    while kill -0 "$search" 2>/dev/null; do
+        if panic_is_over; then
+            kill "$search" 2>/dev/null
+            return 1
+        fi
+        sleep 1
+    done
+}
+
 purge_session_tokens() {
     log_info "Purging session tokens and auth data"
     
@@ -193,18 +218,21 @@ purge_session_tokens() {
     # Clear shared preferences containing tokens
     set -f
     for pattern in $TOKEN_PATTERNS; do
+        panic_is_over && break
         find /data/data/*/shared_prefs -name "$pattern" -type f -exec rm -f {} \; 2>/dev/null
     done
 
     # Clear databases that might contain sessions
     for pattern in $TOKEN_PATTERNS; do
+        panic_is_over && break
         find /data/data/*/databases -name "$pattern" -type f -exec rm -f {} \; 2>/dev/null
     done
     set +f
+    panic_is_over && return
     
     # Clear cache directories that might contain tokens
-    find /data/data/*/cache -type f -name "*token*" -exec rm -f {} \; 2>/dev/null
-    find /data/data/*/cache -type f -name "*session*" -exec rm -f {} \; 2>/dev/null
+    find_during_panic /data/data/*/cache -type f -name "*token*" -exec rm -f {} \; || return
+    find_during_panic /data/data/*/cache -type f -name "*session*" -exec rm -f {} \; || return
     
     # Clear account manager cached credentials
     rm -rf /data/system_ce/*/accounts_ce.db-journal 2>/dev/null
@@ -225,6 +253,7 @@ com.discord
 org.thoughtcrime.securesms"
 
     for app in $SENSITIVE_APPS; do
+        panic_is_over && return
         app_dir="/data/data/$app"
         if [ -d "$app_dir" ]; then
             # Clear shared prefs with tokens
@@ -327,6 +356,11 @@ clear_sensitive_buffers() {
 # FULL EVICTION SEQUENCE
 ##########################################################################################
 
+eviction_cut_short() {
+    panic_is_over || return 1
+    trace "eviction stopped by the recovery"
+}
+
 execute_full_eviction() {
     log_info "=== EXECUTING FULL KEY EVICTION SEQUENCE ==="
     
@@ -336,24 +370,29 @@ execute_full_eviction() {
     log_info "Phase 1: Locking screen"
     lock_screen_now
     
+    eviction_cut_short && return
     # Phase 2: Evict encryption keys
     log_info "Phase 2: Evicting encryption keys"
     evict_fbe_keys
     evict_dm_crypt_keys
     evict_keystore_keys
     
+    eviction_cut_short && return
     # Phase 3: Invalidate biometrics
     log_info "Phase 3: Invalidating biometrics"
     invalidate_biometrics
     
+    eviction_cut_short && return
     # Phase 4: Purge tokens
     log_info "Phase 4: Purging session tokens"
     purge_session_tokens
     
+    eviction_cut_short && return
     # Phase 5: Clear buffers
     log_info "Phase 5: Clearing sensitive buffers"
     clear_sensitive_buffers
     
+    eviction_cut_short && return
     # Phase 6: Memory scrub
     log_info "Phase 6: Scrubbing memory"
     scrub_sensitive_memory
