@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
@@ -125,6 +126,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (yes == true) await _do(command, done: done);
   }
 
+  void _useAppEngine() => _confirm(
+    _s.useAppEngine,
+    _s.useAppEngineBody,
+    widget.engine.takeover,
+    done: _s.rebootPending,
+  );
+
   void _editPhrase() {
     showModalBottomSheet<void>(
       context: context,
@@ -177,16 +185,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final engine = widget.engine;
     final locked = _busy || status.hostile || status.lockdown;
     final items = <(String, VoidCallback)>[
-      if (status.owner == EngineOwner.module)
-        (
-          _s.useAppEngine,
-          () => _confirm(
-            _s.useAppEngine,
-            _s.useAppEngineBody,
-            engine.takeover,
-            done: _s.rebootPending,
-          ),
-        ),
+      (
+        _s.copyDiagnostics,
+        () => _do(() async {
+          await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
+        }, done: _s.diagnosticsCopied),
+      ),
+      if (status.owner == EngineOwner.module) (_s.useAppEngine, _useAppEngine),
       if (status.owner == EngineOwner.app) ...[
         if (status.moduleInstalled)
           (
@@ -209,7 +214,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ],
     ];
-    if (items.isEmpty) return const SizedBox.shrink();
     return PopupMenuButton<VoidCallback>(
       enabled: !locked,
       onSelected: (action) => action(),
@@ -318,6 +322,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _headline(Icons.shield, s.alert, s.alertBody, amber)
       else
         _headline(Icons.shield, s.protected, s.protectedBody, colors.primary),
+      if (!status.allRunning && status.owner == EngineOwner.module)
+        _notice(s.moduleFault, action: s.useAppEngine, onAction: _useAppEngine),
       if (status.rebootPending) _notice(s.rebootPending),
       if (status.updateAvailable && !status.rebootPending)
         _notice(

@@ -95,6 +95,11 @@ sleep 2
 check "enforcement loop ended" 0 "$(count 'hostile_mode.sh activate')"
 check "change phrase" '"ok":true' "$(ctl set-phrase "$(b64 'segunda frase')")"
 
+D="$(ctl diagnose | python3 -Ic 'import json,sys,base64; print(base64.b64decode(json.load(sys.stdin)["text"]).decode())')"
+check "diagnose lists the monitors" "adb_neutralizer.sh monitor" "$D"
+check "diagnose sees the fix" "fixed=1" "$D"
+check "diagnose hides the phrase hash" clean "$(grep -qF "$(cat "$R/data/adb/custos/recovery_phrase.enc")" <<<"$D" || echo clean)"
+
 # --- lockdown never hangs the app ---
 ctl panic >/dev/null; sleep 1
 ctl recover "$(b64 'mal uno..')" >/dev/null; ctl recover "$(b64 'mal dos..')" >/dev/null

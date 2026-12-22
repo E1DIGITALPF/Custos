@@ -33,6 +33,15 @@ class Strings {
     'Some monitors are not running. Restart the phone. If this stays, open Custos again to check.',
     'Hay vigilantes parados. Reinicia el teléfono y abre Custos otra vez para comprobarlo.',
   );
+  String get moduleFault => _t(
+    'The installed module can stop its own ADB blocker. The engine in this app has the fix.',
+    'El módulo instalado puede parar su propio bloqueo de ADB. El motor de esta app trae el arreglo.',
+  );
+  String get copyDiagnostics => _t('Copy diagnostics', 'Copiar diagnóstico');
+  String get diagnosticsCopied => _t(
+    'Copied. Paste it in the chat. It does not include your phrase.',
+    'Copiado. Pégalo en el chat. No incluye tu frase.',
+  );
   String get hostile => _t('Panic mode is on', 'Modo pánico activado');
   String get hostileBody => _t(
     'USB, ADB, radios and fingerprint are off. Enter your recovery phrase to go back to normal.',

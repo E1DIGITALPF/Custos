@@ -59,6 +59,8 @@ class FakeEngine implements Engine {
   @override
   Future<void> remove() => _call('remove');
   @override
+  Future<String> diagnose() async => 'report';
+  @override
   void close() {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

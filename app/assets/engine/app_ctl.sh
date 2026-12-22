@@ -16,6 +16,7 @@
 #   set-phrase <b64>   change the recovery phrase
 #   recover <b64>      leave hostile mode
 #   remove             uninstall the app's engine
+#   diagnose           what is running and the recent Custos log, for bug reports
 #
 # POSIX sh only: no arrays, no [[ ]], no flock (see the notes in common/).
 ##########################################################################################
@@ -282,7 +283,32 @@ cmd_remove() {
     ok
 }
 
+lock_age() {
+    local since
+    since=$(stat -c %Y "$1" 2>/dev/null) || { echo none; return; }
+    echo "$(($(date +%s) - since))s"
+}
+
+cmd_diagnose() {
+    local text
+    # No phrase, hash, account or serial number here: the person may paste it anywhere.
+    text=$(
+        cmd_status
+        echo "android $(getprop ro.build.version.release), $(magisk -c 2>/dev/null)"
+        echo "module $(sed -n 's/^version=//p' "${MODULE_DIR}/module.prop" 2>/dev/null)"
+        echo "uptime $(cut -d. -f1 /proc/uptime)s"
+        echo "locks adb=$(lock_age "${DATA_DIR}/.adb_lock.d") usb=$(lock_age "${DATA_DIR}/.usb_lock.d")"
+        echo "adb_neutralizer fixed=$(grep -c 'adbd\$/ {print' "$(engine_root)/common/adb_neutralizer.sh" 2>/dev/null)"
+        echo "-- processes"
+        ps -A -o pid,args 2>/dev/null | grep -E 'custos(-app)?/(common|service)' | grep -v grep
+        echo "-- log"
+        logcat -d -s CUSTOS 2>/dev/null | tail -n 80
+    )
+    printf '{"ok":true,"text":"%s"}\n' "$(printf '%s' "$text" | base64 | tr -d '\n')"
+}
+
 case "$1" in
+    diagnose)   cmd_diagnose ;;
     status)     cmd_status ;;
     setup)      cmd_setup "$2" ;;
     takeover)   cmd_takeover "$2" ;;

@@ -89,6 +89,12 @@ class Engine {
   Future<void> recover(String phrase) => _run('recover', phrase);
   Future<void> remove() => _run('remove');
 
+  /// Plain text for a bug report. Never holds the phrase.
+  Future<String> diagnose() async => utf8.decode(
+    base64.decode((await _run('diagnose'))['text'] as String),
+    allowMalformed: true,
+  );
+
   void close() {
     _shell?.kill();
     _shell = null;

@@ -118,6 +118,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a stopped module monitor offers the app engine', (tester) async {
+    final engine = FakeEngine({
+      'engine': 'module',
+      'module_installed': true,
+      'module_running': true,
+      'app_running': false,
+      'adb_running': false,
+    });
+    await open(tester, engine);
+    await tester.tap(find.text('Use the app engine'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Use the app engine').last,
+    );
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['takeover']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no root explains what to do, in Spanish too', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
