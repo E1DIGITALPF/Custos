@@ -137,6 +137,21 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the panic test asks first', (tester) async {
+    final engine = FakeEngine();
+    await open(tester, engine);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test panic mode'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('5 minutes'), findsOneWidget);
+    expect(engine.calls, isEmpty);
+    await tester.tap(find.widgetWithText(TextButton, 'Test panic mode'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['panic-test']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no root explains what to do, in Spanish too', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);

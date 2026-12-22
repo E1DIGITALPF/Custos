@@ -191,6 +191,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
         }, done: _s.diagnosticsCopied),
       ),
+      if (status.owner == EngineOwner.app && status.phraseReady)
+        (
+          _s.panicTest,
+          () => _confirm(_s.panicTest, _s.panicTestBody, engine.panicTest),
+        ),
       if (status.owner == EngineOwner.module) (_s.useAppEngine, _useAppEngine),
       if (status.owner == EngineOwner.app) ...[
         if (status.moduleInstalled)

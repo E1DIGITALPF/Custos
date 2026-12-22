@@ -49,6 +49,9 @@ class FakeEngine implements Engine {
   }
 
   @override
+  Future<void> panicTest() => _call('panic-test');
+
+  @override
   Future<void> setPhrase(String phrase) => _call('set-phrase $phrase');
   @override
   Future<void> recover(String phrase) async {

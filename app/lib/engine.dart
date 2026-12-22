@@ -85,6 +85,9 @@ class Engine {
   Future<void> takeover([String? phrase]) => _run('takeover', phrase);
   Future<void> handback() => _run('handback');
   Future<void> panic() => _run('panic');
+
+  /// Real panic mode that undoes itself after five minutes.
+  Future<void> panicTest() => _run('panic-test');
   Future<void> setPhrase(String phrase) => _run('set-phrase', phrase);
   Future<void> recover(String phrase) => _run('recover', phrase);
   Future<void> remove() => _run('remove');

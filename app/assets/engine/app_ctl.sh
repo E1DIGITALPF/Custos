@@ -13,6 +13,7 @@
 #   takeover [b64]     setup + disable the Custos Magisk module (after a reboot)
 #   handback           undo takeover: module on again, app's engine removed
 #   panic              enter hostile mode
+#   panic-test         the same, but it undoes itself after 5 minutes
 #   set-phrase <b64>   change the recovery phrase
 #   recover <b64>      leave hostile mode
 #   remove             uninstall the app's engine
@@ -227,6 +228,25 @@ cmd_panic() {
     fail panic_failed
 }
 
+TEST_SECONDS=300
+
+cmd_panic_test() {
+    locked_state && fail hostile_active
+    [ -n "$(engine_root)" ] || fail no_engine
+    phrase_ready || fail phrase_required
+    start_detached sh "$0" rescue
+    cmd_panic
+}
+
+# Ends a test the person could not end with the phrase. Does not survive a reboot.
+cmd_rescue() {
+    sleep "$TEST_SECONDS"
+    case "$(current_state)" in HOSTILE|RECOVERY) ;; *) return ;; esac
+    touch "${DATA_DIR}/.recovery_validated"
+    sh "$(engine_root)/common/hostile_mode.sh" deactivate
+    rm -f "${DATA_DIR}/.recovery_failures" "${DATA_DIR}/.recovery_lockout"
+}
+
 cmd_set_phrase() {
     local root
     locked_state && fail hostile_active
@@ -300,6 +320,8 @@ cmd_diagnose() {
         echo "locks adb=$(age_of "${DATA_DIR}/.adb_lock.d") usb=$(age_of "${DATA_DIR}/.usb_lock.d")"
         echo "alert reason: $(cat "${DATA_DIR}/.alert_reason" 2>/dev/null), sim: $(getprop gsm.sim.state)"
         echo "last boot anomaly ($(age_of "${DATA_DIR}/boot_anomaly.log") ago): $(cat "${DATA_DIR}/boot_anomaly.log" 2>/dev/null)"
+        echo "screen: $(dumpsys power 2>/dev/null | grep -m1 'Display Power')"
+        echo "lock: $(dumpsys window 2>/dev/null | grep -oE '(mDreamingLockscreen|mShowingLockscreen|mInputRestricted|mIsShowing)=[a-z]+' | tr '\n' ' ')"
         echo "adb_neutralizer fixed=$(grep -c 'adbd\$/ {print' "$(engine_root)/common/adb_neutralizer.sh" 2>/dev/null)"
         echo "-- processes"
         ps -A -o pid,args 2>/dev/null | grep -E 'custos(-app)?/(common|service)' | grep -v grep
@@ -316,6 +338,8 @@ case "$1" in
     takeover)   cmd_takeover "$2" ;;
     handback)   cmd_handback ;;
     panic)      cmd_panic ;;
+    panic-test) cmd_panic_test ;;
+    rescue)     cmd_rescue ;;
     set-phrase) cmd_set_phrase "$2" ;;
     recover)    cmd_recover "$2" ;;
     remove)     cmd_remove ;;

@@ -99,6 +99,13 @@ class Strings {
     'Bloquea la pantalla, corta USB, ADB y redes, desactiva la huella y cierra la sesión de tus apps. '
         'Solo tu frase de recuperación lo desactiva.',
   );
+  String get panicTest => _t('Test panic mode', 'Probar el modo pánico');
+  String get panicTestBody => _t(
+    'This is the real thing, and it signs you out of apps. The difference: if you cannot leave with your '
+        'phrase, it ends by itself after 5 minutes. Do not restart the phone during the test.',
+    'Es el modo pánico real y cierra la sesión de tus apps. La diferencia: si no puedes salir con tu '
+        'frase, termina solo a los 5 minutos. No reinicies el teléfono durante la prueba.',
+  );
   String get panicNeedsPhrase => _t(
     'Choose your own recovery phrase first. Without it you could not leave panic mode.',
     'Elige antes tu propia frase de recuperación. Sin ella no podrías salir del modo pánico.',

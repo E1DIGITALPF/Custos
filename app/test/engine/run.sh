@@ -140,6 +140,30 @@ check "remove" '"ok":true' "$(ctl remove)"
 check "nothing left behind" 0 "$(in_sh "ls $A /data/adb/*.d 2>/dev/null | grep -c custos-app" || true)"
 check "nothing left running" 0 "$(count "$A/")"
 
+# --- the phrase can be typed in hostile mode ---
+stop_all
+in_sh "rm -rf $M"
+ctl setup >/dev/null
+sed -i 's/^UNLOCK_GRACE=.*/UNLOCK_GRACE=6/' "$R$A/common/functions.sh"
+printf '#!/bin/sh\ncat "/tmp/dumpsys.$1" 2>/dev/null\nexit 0\n' > "$R/stub/dumpsys"
+echo 'Display Power: state=ON' > "$R/tmp/dumpsys.power"
+echo 'mInputRestricted=true' > "$R/tmp/dumpsys.window"
+presses() { grep -c 'input keyevent' "$R/tmp/calls" || true; }
+ctl panic >/dev/null; sleep 4
+check "panic locks with the sleep key" "input keyevent 223" "$(cat "$R/tmp/calls")"
+check "PIN screen is left alone" "$(presses)" "$(sleep 3; presses)"
+echo 'mInputRestricted=false' > "$R/tmp/dumpsys.window"
+check "no lock right after unlocking" "$(presses)" "$(sleep 3; presses)"
+N="$(presses)"; sleep 6
+check "locks again after the grace period" more "$([ "$(presses)" -gt "$N" ] && echo more)"
+check "recover after unlocking" '"ok":true' "$(ctl recover "$PH")"
+
+sed -i 's/^TEST_SECONDS=.*/TEST_SECONDS=6/' "$R/data/app/app_ctl.sh"
+check "panic test" '"ok":true' "$(ctl panic-test)"
+sleep 2; check "panic test is real" '"state":"HOSTILE"' "$(ctl status)"
+sleep 8; check "panic test ends by itself" '"state":"NORMAL"' "$(ctl status)"
+sleep 2; check "its enforcement loop ended" 0 "$(count 'hostile_mode.sh activate')"
+
 # --- boot alerts ---
 stop_all
 in_sh "rm -rf $M"
