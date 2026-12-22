@@ -122,12 +122,35 @@ is_screen_on() {
 }
 
 is_device_locked() {
-    local locked=$(dumpsys window 2>/dev/null | grep -c "mDreamingLockscreen=true")
+    # mDreamingLockscreen / mShowingLockscreen do not report the lock on every build
+    # since Android 10; mInputRestricted (keyguard state monitor) does.
+    local locked=$(dumpsys window 2>/dev/null | \
+        grep -cE "mDreamingLockscreen=true|mShowingLockscreen=true|mInputRestricted=true|mCurrentFocus.*Keyguard")
     [ "$locked" -gt 0 ]
 }
 
 lock_screen_now() {
-    input keyevent 26  # KEYCODE_POWER
+    # KEYCODE_SLEEP, not KEYCODE_POWER: power is a toggle, so on a screen that is
+    # already off it would turn it on.
+    input keyevent 223
+}
+
+# Keep the screen locked in hostile mode, but leave whoever unlocks it with the PIN time
+# to enter the recovery phrase. Locking on every pass made the phrase impossible to type.
+# The first pass locks at once if the screen is still open. Call it once per loop pass.
+UNLOCK_GRACE=120
+UNLOCKED_SINCE=0
+relock_screen() {
+    if ! is_screen_on || is_device_locked; then
+        UNLOCKED_SINCE=""
+        return
+    fi
+    [ -n "$UNLOCKED_SINCE" ] || UNLOCKED_SINCE=$(date +%s)
+    if [ $(($(date +%s) - UNLOCKED_SINCE)) -ge "$UNLOCK_GRACE" ]; then
+        log_warn "Screen left unlocked in hostile mode - locking"
+        lock_screen_now
+        UNLOCKED_SINCE=""
+    fi
 }
 
 # Process management
