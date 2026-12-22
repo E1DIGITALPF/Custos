@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'home.dart';
+import 'tutorial.dart';
 
 void main() => runApp(CustosApp(engine: Engine()));
 
@@ -43,7 +44,50 @@ class CustosApp extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
         ),
       ),
-      home: HomePage(engine: engine),
+      home: FirstRun(engine: engine),
     );
   }
+}
+
+/// Shows the tutorial once. The home page comes after it, and with it the root prompt, so
+/// people know what Magisk is asking about.
+class FirstRun extends StatefulWidget {
+  const FirstRun({super.key, required this.engine});
+
+  final Engine engine;
+
+  @override
+  State<FirstRun> createState() => _FirstRunState();
+}
+
+class _FirstRunState extends State<FirstRun> {
+  bool? _seen;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    var seen = true;
+    try {
+      seen = await widget.engine.tutorialSeen();
+    } on Exception {
+      // Never let the tutorial stand between someone and the way out of panic mode.
+    }
+    if (mounted) setState(() => _seen = seen);
+  }
+
+  void _done() {
+    widget.engine.markTutorialSeen().ignore();
+    setState(() => _seen = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => switch (_seen) {
+    null => const Scaffold(),
+    false => TutorialPage(onDone: _done),
+    true => HomePage(engine: widget.engine),
+  };
 }
