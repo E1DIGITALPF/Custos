@@ -167,10 +167,14 @@ detect_abnormal_boot() {
     fi
     
     # 5. Debug tracing enabled (could be developer setting)
-    if [ -n "$(getprop debug.atrace.tags.enableflags 2>/dev/null)" ]; then
-        weak_anomaly=1
-        weak_reasons="${weak_reasons}debug_tracing_enabled;"
-    fi
+    # Android itself sets this to 0 (no tags) at every boot; only a real value counts.
+    case "$(getprop debug.atrace.tags.enableflags 2>/dev/null)" in
+        ""|0|0x0) ;;
+        *)
+            weak_anomaly=1
+            weak_reasons="${weak_reasons}debug_tracing_enabled;"
+            ;;
+    esac
     
     ####################################################################################
     # DETERMINE RESULT
