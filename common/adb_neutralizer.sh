@@ -101,8 +101,10 @@ kill_adbd_process() {
         rm -f /dev/.adbd.pid 2>/dev/null
     fi
     
-    # Find and kill any process with adb in cmdline
-    for pid in $(ps -A -o pid,args 2>/dev/null | grep -i "adb" | grep -v grep | awk '{print $1}'); do
+    # Find and kill adbd under any path or argv form. Match the program name, never
+    # the bare text "adb": every Custos script lives under /data/adb, so a loose
+    # match also kills our own monitors, the watchdog and this very script.
+    for pid in $(ps -A -o pid,args 2>/dev/null | awk '$2 ~ /(^|\/)adbd$/ {print $1}'); do
         kill -9 "$pid" 2>/dev/null && killed=1
     done
     
