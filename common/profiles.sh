@@ -201,7 +201,7 @@ apply_hostile_custody_profile() {
     # but reads configuration from the profile
     
     # Immediate screen lock
-    input keyevent 26
+    lock_screen_now
     
     # Key eviction
     local immediate=$(parse_profile_value "$profile_file" "key_eviction" "immediate")
@@ -266,10 +266,8 @@ start_hostile_enforcement() {
         sh "${MODDIR}/common/usb_defense.sh" enforce >/dev/null 2>&1
         pkill -9 -x "adbd" 2>/dev/null
         
-        # Ensure screen stays locked
-        if is_screen_on && ! is_device_locked; then
-            input keyevent 26
-        fi
+        # Ensure screen lock, with time to type the recovery phrase
+        relock_screen
         
         sleep "$sleep_time"
     done
