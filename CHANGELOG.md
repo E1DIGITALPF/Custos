@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.3](https://github.com/E1DIGITALPF/Custos/compare/v1.3.2...v1.3.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* leave time to type the recovery phrase in hostile mode ([#20](https://github.com/E1DIGITALPF/Custos/issues/20)) ([2029d18](https://github.com/E1DIGITALPF/Custos/commit/2029d18c59c4835f04a154afdb3570ee01f32ab1))
+* stop false alerts at boot ([#19](https://github.com/E1DIGITALPF/Custos/issues/19)) ([0e6b70d](https://github.com/E1DIGITALPF/Custos/commit/0e6b70de8bde889c06729c4de65bf303c8f7b2be))
+* stop the ADB neutralizer from killing Custos itself ([#17](https://github.com/E1DIGITALPF/Custos/issues/17)) ([6b74353](https://github.com/E1DIGITALPF/Custos/commit/6b74353cff20cc0e2250847ce75c54738731fa88))
+
 ## [1.3.2](https://github.com/E1DIGITALPF/Custos/compare/v1.3.1...v1.3.2) (2026-12-21)
 
 
