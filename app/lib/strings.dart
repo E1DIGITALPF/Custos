@@ -1,0 +1,172 @@
+import 'dart:ui';
+
+/// UI text in English and Spanish, picked from the phone's language.
+class Strings {
+  const Strings._(this._es);
+
+  factory Strings.of(Locale locale) => Strings._(locale.languageCode == 'es');
+
+  final bool _es;
+  String _t(String en, String es) => _es ? es : en;
+
+  String get retry => _t('Try again', 'Reintentar');
+  String get cancel => _t('Cancel', 'Cancelar');
+
+  String get noRootTitle => _t('Custos needs root', 'Custos necesita root');
+  String get noRootBody => _t(
+    'Open Magisk, go to Superuser and allow Custos. Then try again.',
+    'Abre Magisk, entra en Superusuario y permite Custos. Después, reintenta.',
+  );
+
+  String get protected => _t('Protected', 'Protegido');
+  String get protectedBody => _t(
+    'Custos is watching USB, ADB and the panic buttons.',
+    'Custos vigila el USB, ADB y los botones de pánico.',
+  );
+  String get alert => _t('Alert', 'Alerta');
+  String get alertBody => _t(
+    'Something unusual happened. Custos returns to normal by itself if nothing else does.',
+    'Ha pasado algo inusual. Custos vuelve solo a la normalidad si no ocurre nada más.',
+  );
+  String get partial => _t('Not fully protected', 'Protección incompleta');
+  String get partialBody => _t(
+    'Some monitors are not running. Restart the phone. If this stays, open Custos again to check.',
+    'Hay vigilantes parados. Reinicia el teléfono y abre Custos otra vez para comprobarlo.',
+  );
+  String get hostile => _t('Panic mode is on', 'Modo pánico activado');
+  String get hostileBody => _t(
+    'USB, ADB, radios and fingerprint are off. Enter your recovery phrase to go back to normal.',
+    'USB, ADB, redes y huella están desactivados. Escribe tu frase de recuperación para volver a la normalidad.',
+  );
+  String get lockdown => _t('Permanently locked', 'Bloqueo permanente');
+  String get lockdownBody => _t(
+    'Too many wrong phrases. The recovery phrase was erased and the app can no longer undo panic mode.',
+    'Demasiadas frases incorrectas. La frase de recuperación se ha borrado y la app ya no puede salir del modo pánico.',
+  );
+  String get notInstalled => _t('Not protected yet', 'Aún sin protección');
+  String get notInstalledBody => _t(
+    'Choose a recovery phrase to turn Custos on. It is the only way out of panic mode, so memorize it.',
+    'Elige una frase de recuperación para activar Custos. Es la única forma de salir del modo pánico, así que memorízala.',
+  );
+  String get notInstalledReadyBody => _t(
+    'You already have a recovery phrase on this phone. Turn Custos on to keep using it.',
+    'Ya tienes una frase de recuperación en este teléfono. Activa Custos para seguir usándola.',
+  );
+
+  String get triggers => _t('Panic buttons', 'Botones de pánico');
+  String get usb => _t('USB blocking', 'Bloqueo de USB');
+  String get adb => _t('ADB blocking', 'Bloqueo de ADB');
+  String get running => _t('Active', 'Activo');
+  String get stopped => _t('Stopped', 'Parado');
+  String get phraseRow => _t('Recovery phrase', 'Frase de recuperación');
+  String get phraseOk => _t('Yours', 'Personal');
+  String get phraseMissing => _t('Not set', 'Sin configurar');
+  String get engineRow => _t('Engine', 'Motor');
+  String get engineModule => _t('Magisk module', 'Módulo de Magisk');
+  String get engineApp => _t('This app', 'Esta app');
+
+  String get changePhrase => _t('Change phrase', 'Cambiar frase');
+  String get choosePhrase => _t('Choose phrase', 'Elegir frase');
+  String get phraseLabel => _t('Recovery phrase', 'Frase de recuperación');
+  String get phraseAgain => _t('Repeat the phrase', 'Repite la frase');
+  String get phraseShort =>
+      _t('Use at least 8 characters.', 'Usa al menos 8 caracteres.');
+  String get phraseBackslash => _t(
+    r'The \ character is not allowed.',
+    r'No se puede usar el carácter \.',
+  );
+  String get phraseMismatch =>
+      _t('The phrases do not match.', 'Las frases no coinciden.');
+  String get phraseSaved => _t('Phrase saved', 'Frase guardada');
+  String get show => _t('Show', 'Mostrar');
+  String get hide => _t('Hide', 'Ocultar');
+
+  String get activate => _t('Turn on Custos', 'Activar Custos');
+  String get activated => _t('Custos is on', 'Custos activado');
+  String get panic => _t('Hold for panic mode', 'Mantén pulsado: modo pánico');
+  String get panicBody => _t(
+    'Locks the screen, cuts USB, ADB and radios, turns the fingerprint off and signs you out of apps. '
+        'Only your recovery phrase undoes it.',
+    'Bloquea la pantalla, corta USB, ADB y redes, desactiva la huella y cierra la sesión de tus apps. '
+        'Solo tu frase de recuperación lo desactiva.',
+  );
+  String get panicNeedsPhrase => _t(
+    'Choose your own recovery phrase first. Without it you could not leave panic mode.',
+    'Elige antes tu propia frase de recuperación. Sin ella no podrías salir del modo pánico.',
+  );
+
+  String get recover => _t('Leave panic mode', 'Salir del modo pánico');
+  String get recovered => _t('Back to normal', 'Todo vuelve a la normalidad');
+  String attemptsLeft(int n) => n <= 1
+      ? _t(
+          'Last attempt. If you fail, the lock is permanent.',
+          'Último intento. Si fallas, el bloqueo será permanente.',
+        )
+      : _t('$n attempts left', 'Quedan $n intentos');
+  String lockedOut(int seconds) => _t(
+    'Too many attempts. Wait ${_clock(seconds)}.',
+    'Demasiados intentos. Espera ${_clock(seconds)}.',
+  );
+
+  String get rebootPending => _t(
+    'Restart the phone to finish the engine change.',
+    'Reinicia el teléfono para terminar el cambio de motor.',
+  );
+  String get updateAvailable => _t(
+    'This app brings a different engine version.',
+    'Esta app trae otra versión del motor.',
+  );
+  String get update => _t('Update engine', 'Actualizar motor');
+  String get updated => _t(
+    'Engine updated. Restart the phone to use it.',
+    'Motor actualizado. Reinicia el teléfono para usarlo.',
+  );
+
+  String get useAppEngine =>
+      _t('Use the app engine', 'Usar el motor de la app');
+  String get useAppEngineBody => _t(
+    'The app starts Custos by itself and the Magisk module is disabled, not deleted. '
+        'Your phrase and settings stay. You need to restart the phone.',
+    'La app arrancará Custos por sí sola y el módulo de Magisk quedará desactivado, sin borrarse. '
+        'Se conservan tu frase y tus ajustes. Hay que reiniciar el teléfono.',
+  );
+  String get useModule => _t('Go back to the module', 'Volver al módulo');
+  String get useModuleBody => _t(
+    'The Magisk module is enabled again and the app engine is removed. You need to restart the phone.',
+    'Se reactiva el módulo de Magisk y se quita el motor de la app. Hay que reiniciar el teléfono.',
+  );
+  String get removeEngine => _t('Remove the engine', 'Quitar el motor');
+  String get removeEngineBody => _t(
+    'Custos stops protecting this phone. Do this before you uninstall the app: '
+        'uninstalling alone leaves the engine running.',
+    'Custos dejará de proteger este teléfono. Hazlo antes de desinstalar la app: '
+        'si solo la desinstalas, el motor sigue funcionando.',
+  );
+  String get removed => _t(
+    'Engine removed. Restart the phone to finish.',
+    'Motor quitado. Reinicia el teléfono para terminar.',
+  );
+
+  String error(String code) => switch (code) {
+    'invalid_phrase' => _t('Wrong phrase', 'Frase incorrecta'),
+    'locked_out' => _t(
+      'Too many attempts. Wait a few minutes.',
+      'Demasiados intentos. Espera unos minutos.',
+    ),
+    'lockdown' => lockdown,
+    'no_busybox' => _t(
+      'Magisk BusyBox was not found.',
+      'No se encuentra el BusyBox de Magisk.',
+    ),
+    'hostile_active' => _t(
+      'Leave panic mode first.',
+      'Sal antes del modo pánico.',
+    ),
+    'phrase_required' => panicNeedsPhrase,
+    'no_root' => noRootTitle,
+    _ => _t('Something failed ($code)', 'Algo ha fallado ($code)'),
+  };
+
+  static String _clock(int s) =>
+      '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}

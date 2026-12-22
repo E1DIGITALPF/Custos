@@ -1,0 +1,295 @@
+#!/system/bin/sh
+##########################################################################################
+#
+# Custos app - root-side controller
+#
+# The app runs this as root for everything it does. It installs the Custos engine without
+# a Magisk module (boot hooks in /data/adb/*.d) and steps aside when the Custos module is
+# active, so the same monitors never run twice.
+#
+# Usage: app_ctl.sh <command> [base64 phrase]
+#   status             one line of JSON
+#   setup [b64]        install/update the app's engine, optionally setting the phrase
+#   takeover [b64]     setup + disable the Custos Magisk module (after a reboot)
+#   handback           undo takeover: module on again, app's engine removed
+#   panic              enter hostile mode
+#   set-phrase <b64>   change the recovery phrase
+#   recover <b64>      leave hostile mode
+#   remove             uninstall the app's engine
+#
+# POSIX sh only: no arrays, no [[ ]], no flock (see the notes in common/).
+##########################################################################################
+
+SELF_DIR="${0%/*}"
+
+# Run under the root manager's BusyBox in standalone mode, the environment Magisk gives
+# boot scripts, so the engine behaves here exactly as it does at boot.
+if [ -z "$CUSTOS_BB" ]; then
+    for bb in /data/adb/magisk/busybox /data/adb/ksu/bin/busybox /data/adb/ap/bin/busybox; do
+        if [ -x "$bb" ]; then
+            export CUSTOS_BB="$bb" ASH_STANDALONE=1
+            exec "$bb" sh "$0" "$@"
+        fi
+    done
+    echo '{"ok":false,"error":"no_busybox"}'
+    exit 1
+fi
+
+MODULE_DIR="/data/adb/modules/custos"
+ENGINE_DIR="/data/adb/custos-app"
+DATA_DIR="/data/adb/custos"
+HOOK_POST="/data/adb/post-fs-data.d/custos-app.sh"
+HOOK_SERVICE="/data/adb/service.d/custos-app.sh"
+PHRASE_FILE="${DATA_DIR}/recovery_phrase.enc"
+DEFAULT_PHRASE_HASH=$(printf '%s' 'custos_recovery_2025' | sha512sum | cut -d' ' -f1)
+
+ok()   { echo '{"ok":true}'; exit 0; }
+fail() { echo "{\"ok\":false,\"error\":\"$1\"}"; exit 1; }
+bool() { if "$@"; then echo true; else echo false; fi; }
+
+# --- facts -----------------------------------------------------------------
+
+module_installed() { [ -f "${MODULE_DIR}/service.sh" ] && [ ! -e "${MODULE_DIR}/remove" ]; }
+module_active()    { module_installed && [ ! -e "${MODULE_DIR}/disable" ]; }
+app_installed()    { [ -f "${ENGINE_DIR}/service.sh" ] && [ -x "$HOOK_SERVICE" ]; }
+running_from()     { pgrep -f "$1/common/hostile_mode.sh monitor" >/dev/null 2>&1; }
+monitor_running()  { pgrep -f "$1.sh monitor" >/dev/null 2>&1; }
+
+current_state() { cut -d: -f1 "${DATA_DIR}/state.db" 2>/dev/null; }
+
+# States that only a valid phrase (or the failsafe) may end.
+locked_state() {
+    case "$(current_state)" in
+        HOSTILE|RECOVERY|LOCKDOWN) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+phrase_ready() {
+    [ -s "$PHRASE_FILE" ] && [ "$(cat "$PHRASE_FILE")" != "$DEFAULT_PHRASE_HASH" ]
+}
+
+# The copy of the engine that commands must use: the one that owns the boot.
+engine_root() {
+    if module_active; then echo "$MODULE_DIR"
+    elif app_installed; then echo "$ENGINE_DIR"
+    fi
+}
+
+lockout_remaining() {
+    local since left
+    since=$(cat "${DATA_DIR}/.recovery_lockout" 2>/dev/null)
+    [ -n "$since" ] || { echo 0; return; }
+    left=$((since + 300 - $(date +%s)))
+    [ "$left" -gt 0 ] && echo "$left" || echo 0
+}
+
+max_failures() {
+    local n
+    n=$(grep '^recovery_max_attempts:' "${DATA_DIR}/triggers.conf" 2>/dev/null | cut -d: -f2)
+    echo "${n:-3}"
+}
+
+number_in() {
+    local n
+    n=$(cat "$1" 2>/dev/null | tr -dc '0-9')
+    echo "${n:-0}"
+}
+
+# --- commands --------------------------------------------------------------
+
+cmd_status() {
+    local root engine state
+    root=$(engine_root)
+    case "$root" in
+        "$MODULE_DIR") engine=module ;;
+        "$ENGINE_DIR") engine=app ;;
+        *)             engine=none ;;
+    esac
+    state=$(current_state)
+    printf '{"ok":true,"engine":"%s","state":"%s",' "$engine" "${state:-UNKNOWN}"
+    printf '"module_installed":%s,' "$(bool module_installed)"
+    printf '"app_engine_id":"%s",' "$(cat "${ENGINE_DIR}/engine.id" 2>/dev/null)"
+    printf '"bundled_engine_id":"%s",' "$(cat "${SELF_DIR}/engine.id" 2>/dev/null)"
+    printf '"module_running":%s,' "$(bool running_from "$MODULE_DIR")"
+    printf '"app_running":%s,' "$(bool running_from "$ENGINE_DIR")"
+    printf '"triggers_running":%s,' "$(bool monitor_running hostile_mode)"
+    printf '"usb_running":%s,' "$(bool monitor_running usb_defense)"
+    printf '"adb_running":%s,' "$(bool monitor_running adb_neutralizer)"
+    printf '"phrase_ready":%s,' "$(bool phrase_ready)"
+    printf '"failures":%s,' "$(number_in "${DATA_DIR}/.recovery_failures")"
+    printf '"max_failures":%s,' "$(max_failures)"
+    printf '"lockout_seconds":%s}\n' "$(lockout_remaining)"
+}
+
+set_phrase_with() {
+    # set_phrase_with <engine root> <b64>
+    local result
+    mkdir -p "$DATA_DIR" && chmod 700 "$DATA_DIR"
+    result=$(sh "$1/common/webui_backend.sh" set-phrase "$2" 2>/dev/null)
+    case "$result" in *'"ok":true'*) return 0 ;; *) return 1 ;; esac
+}
+
+write_hook() {
+    # write_hook <hook file> <engine script>
+    mkdir -p "${1%/*}"
+    cat > "$1" <<HOOK
+#!/system/bin/sh
+# Installed by the Custos app. Starts the app's engine unless the Custos module is active.
+M=${MODULE_DIR}
+[ -f "\$M/service.sh" ] && [ ! -e "\$M/disable" ] && [ ! -e "\$M/remove" ] && exit 0
+[ -f "${ENGINE_DIR}/$2" ] || exit 0
+exec sh "${ENGINE_DIR}/$2"
+HOOK
+    chown 0:0 "$1"
+    chmod 755 "$1"
+}
+
+install_engine() {
+    # install_engine [b64 phrase]
+    local new="${ENGINE_DIR}.new" boot
+    rm -rf "$new"
+    mkdir -p "$new" || fail install_failed
+    tar -xf "${SELF_DIR}/engine.tar" -C "$new" || { rm -rf "$new"; fail install_failed; }
+    [ -f "$new/service.sh" ] && [ -f "$new/common/hostile_mode.sh" ] \
+        || { rm -rf "$new"; fail install_failed; }
+    cp "${SELF_DIR}/engine.id" "$new/engine.id"
+    chown -R 0:0 "$new"
+    chmod -R 755 "$new"
+
+    # Never arm the triggers with no phrase, or with the publicly known default one.
+    if [ -n "$1" ]; then
+        set_phrase_with "$new" "$1" || { rm -rf "$new"; fail phrase_rejected; }
+    fi
+    phrase_ready || { rm -rf "$new"; fail phrase_required; }
+
+    [ -f "${DATA_DIR}/state.db" ] || echo "NORMAL:$(date +%s)" > "${DATA_DIR}/state.db"
+    [ -f "${DATA_DIR}/triggers.conf" ] || cp "$new/config/triggers.conf" "${DATA_DIR}/triggers.conf"
+    chmod 600 "${DATA_DIR}/state.db" "${DATA_DIR}/triggers.conf"
+
+    echo UNKNOWN > "$new/config/boot_hash.txt"
+    for boot in /dev/block/by-name/boot /dev/block/bootdevice/by-name/boot; do
+        if [ -e "$boot" ]; then
+            sha256sum "$boot" 2>/dev/null | cut -d' ' -f1 > "$new/config/boot_hash.txt"
+            break
+        fi
+    done
+
+    rm -rf "$ENGINE_DIR"
+    mv "$new" "$ENGINE_DIR" || fail install_failed
+    write_hook "$HOOK_POST" post-fs-data.sh
+    write_hook "$HOOK_SERVICE" service.sh
+}
+
+start_detached() { setsid "$@" </dev/null >/dev/null 2>&1 & }
+
+cmd_setup() {
+    locked_state && fail hostile_active
+    module_active && fail module_active
+    install_engine "$1"
+    # Start now only if nothing runs yet; otherwise the next reboot swaps the engine.
+    if ! running_from "$MODULE_DIR" && ! running_from "$ENGINE_DIR"; then
+        start_detached sh "${ENGINE_DIR}/service.sh"
+    fi
+    ok
+}
+
+cmd_takeover() {
+    locked_state && fail hostile_active
+    module_installed || fail no_module
+    install_engine "$1"
+    touch "${MODULE_DIR}/disable" || fail install_failed
+    ok
+}
+
+cmd_handback() {
+    locked_state && fail hostile_active
+    module_installed || fail no_module
+    rm -f "$HOOK_POST" "$HOOK_SERVICE" "${MODULE_DIR}/disable"
+    # A running engine keeps its files until the reboot that brings the module back.
+    running_from "$ENGINE_DIR" || rm -rf "$ENGINE_DIR"
+    ok
+}
+
+cmd_panic() {
+    local root i=0
+    root=$(engine_root)
+    [ -n "$root" ] || fail no_engine
+    phrase_ready || fail phrase_required
+    [ "$(current_state)" = LOCKDOWN ] && fail lockdown
+    start_detached sh "${root}/common/hostile_mode.sh" activate app_button
+    while [ "$i" -lt 25 ]; do
+        [ "$(current_state)" = HOSTILE ] && ok
+        sleep 0.2
+        i=$((i + 1))
+    done
+    fail panic_failed
+}
+
+cmd_set_phrase() {
+    local root
+    locked_state && fail hostile_active
+    root=$(engine_root)
+    [ -n "$root" ] || fail no_engine
+    set_phrase_with "$root" "$1" || fail phrase_rejected
+    ok
+}
+
+cmd_recover() {
+    local root out result i=0
+    root=$(engine_root)
+    [ -n "$root" ] || fail no_engine
+    [ "$(current_state)" = LOCKDOWN ] && fail lockdown
+    [ "$(lockout_remaining)" -gt 0 ] && fail locked_out
+    # Detached with a deadline: the failure that reaches LOCKDOWN never returns.
+    out="${DATA_DIR}/.app_recover.$$"
+    ( umask 077; : > "$out" )
+    setsid sh "${root}/common/webui_backend.sh" recover "$1" </dev/null >"$out" 2>/dev/null &
+    while [ "$i" -lt 150 ]; do
+        result=$(cat "$out")
+        [ -n "$result" ] && break
+        [ "$(current_state)" = LOCKDOWN ] && break
+        sleep 0.2
+        i=$((i + 1))
+    done
+    rm -f "$out"
+    case "$result" in
+        *'"ok":true'*)
+            # The engine never clears this counter, so old typos would add up to LOCKDOWN.
+            rm -f "${DATA_DIR}/.recovery_failures"
+            ok ;;
+    esac
+    [ "$(current_state)" = LOCKDOWN ] && fail lockdown
+    [ -n "$result" ] || fail recover_timeout
+    [ "$(lockout_remaining)" -gt 0 ] && fail locked_out
+    fail invalid_phrase
+}
+
+cmd_remove() {
+    locked_state && fail hostile_active
+    rm -f "$HOOK_POST" "$HOOK_SERVICE"
+    if running_from "$ENGINE_DIR"; then
+        pkill -9 -f "${ENGINE_DIR}/" 2>/dev/null
+        if ! running_from "$MODULE_DIR"; then
+            sh "${ENGINE_DIR}/common/usb_defense.sh" restore --force >/dev/null 2>&1
+            # The engine's restore turns USB debugging on; leave it off, the safe default.
+            settings put global adb_enabled 0 >/dev/null 2>&1
+            # Undo the one change of the ADB neutralizer that outlives a reboot.
+            pm enable com.android.systemui/.usb.UsbDebuggingActivity >/dev/null 2>&1
+        fi
+    fi
+    rm -rf "$ENGINE_DIR" "${ENGINE_DIR}.new"
+    ok
+}
+
+case "$1" in
+    status)     cmd_status ;;
+    setup)      cmd_setup "$2" ;;
+    takeover)   cmd_takeover "$2" ;;
+    handback)   cmd_handback ;;
+    panic)      cmd_panic ;;
+    set-phrase) cmd_set_phrase "$2" ;;
+    recover)    cmd_recover "$2" ;;
+    remove)     cmd_remove ;;
+    *)          fail unknown_command ;;
+esac

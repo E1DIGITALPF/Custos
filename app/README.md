@@ -1,0 +1,29 @@
+# Custos app (prototype)
+
+A Flutter app that installs and controls the Custos engine on a rooted phone, with no Magisk module to flash. It shows the current state, has a hold-to-activate panic button, and sets or uses the recovery phrase.
+
+Root is required (Magisk; KernelSU and APatch are untested). Android 8.0 or later. The app has no internet permission.
+
+## How it works
+
+- `tool/pack_engine.sh` packs the module's own scripts (`common/`, `config/`, `service.sh`, `post-fs-data.sh`) into the app's assets, so there is one engine for both.
+- `assets/engine/app_ctl.sh` is the only thing the app runs as root. It installs the engine in `/data/adb/custos-app` and starts it at boot from `/data/adb/post-fs-data.d` and `/data/adb/service.d`.
+- State, phrase and triggers stay in `/data/adb/custos`, shared with the module.
+- **Next to the module:** while the Custos module is enabled, the app controls the module's engine and the boot hooks do nothing, so monitors never run twice. "Use the app engine" disables the module (it is not deleted); "Go back to the module" reverses it. Both need a restart.
+- The module's `sepolicy.rule` is not applied in app mode. The engine runs in Magisk's own root domain and does not depend on it; the extra restrictions it puts on `adbd` and other apps are missing.
+- Commands reach the root shell over stdin. Magisk logs `su -c` arguments, and that would record the phrase.
+
+Remove the engine from the app's menu **before** uninstalling the app. Uninstalling alone leaves the engine running.
+
+## Build
+
+```sh
+cd app
+tool/pack_engine.sh      # again after any change to the engine scripts
+flutter test
+flutter build apk --release --target-platform android-arm64
+```
+
+Release signing reads `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without it the debug key is used.
+
+`sudo test/engine/run.sh` runs the controller and the real engine scripts in a throwaway root file system with stubbed Android commands (needs `busybox-static`, `pgrep` and `pkill`).
