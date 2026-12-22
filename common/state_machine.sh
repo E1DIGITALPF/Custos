@@ -184,7 +184,7 @@ handle_state_lockdown() {
     
     # Lock forever
     while true; do
-        input keyevent 26  # Keep screen locked
+        lock_screen_now  # Keep screen locked
         sleep 10
     done
 }

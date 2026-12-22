@@ -306,7 +306,7 @@ execute_full_eviction() {
     
     # Phase 1: Lock screen immediately
     log_info "Phase 1: Locking screen"
-    input keyevent 26  # KEYCODE_POWER (screen off)
+    lock_screen_now
     
     # Phase 2: Evict encryption keys
     log_info "Phase 2: Evicting encryption keys"
@@ -352,7 +352,7 @@ execute_quick_eviction() {
     log_info "=== EXECUTING QUICK KEY EVICTION ==="
     
     # Lock screen
-    input keyevent 26
+    lock_screen_now
     
     # Critical evictions only
     evict_fbe_keys &

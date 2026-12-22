@@ -82,7 +82,7 @@ activate_hostile_mode() {
     log_info "Phase 1: Immediate defensive actions"
     
     # Lock screen instantly
-    input keyevent 26
+    lock_screen_now
     
     # Kill any exposed processes
     pkill -9 -f "adbd" 2>/dev/null
@@ -143,10 +143,8 @@ enforce_hostile_mode() {
         # Kill ADB
         pkill -9 -x "adbd" 2>/dev/null
         
-        # Ensure screen lock
-        if is_screen_on && ! is_device_locked; then
-            input keyevent 26
-        fi
+        # Ensure screen lock, with time to type the recovery phrase
+        relock_screen
         
         # Ensure airplane mode
         airplane=$(settings get global airplane_mode_on 2>/dev/null)
