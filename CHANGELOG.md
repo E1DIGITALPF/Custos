@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/E1DIGITALPF/Custos/compare/v1.6.0...v1.7.0) (2026-12-22)
+
+
+### Features
+
+* add an optional PIN to open the app ([#31](https://github.com/E1DIGITALPF/Custos/issues/31)) ([4a272a1](https://github.com/E1DIGITALPF/Custos/commit/4a272a15ea07a2f7df5bf7a41b42b1334f4a8bfb))
+
+
+### Bug Fixes
+
+* keep blocking USB and ADB after a script is killed ([#33](https://github.com/E1DIGITALPF/Custos/issues/33)) ([aee4747](https://github.com/E1DIGITALPF/Custos/commit/aee4747dc4f4dba5585c03cb3619321afc31eb97))
+
 ## [1.6.0](https://github.com/E1DIGITALPF/Custos/compare/v1.5.0...v1.6.0) (2026-12-22)
 
 
