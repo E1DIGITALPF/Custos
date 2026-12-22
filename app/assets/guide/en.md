@@ -1,0 +1,319 @@
+# What Custos does
+> The idea in one minute
+
+Custos makes it harder to copy the data on your phone through the USB port, and gives you a panic mode for when someone is about to take the phone from you.
+
+While Custos is on, it does two things all the time:
+
+- It blocks data over USB. The phone only charges.
+- It blocks ADB, the Android debugging channel that phone-extraction tools often use.
+
+When you start panic mode, it also locks the screen, turns off the radios, turns the fingerprint off and signs you out of apps. Only your recovery phrase brings the phone back to normal.
+
+Custos needs a phone with root. It works by itself: you do not need to install the old Magisk module.
+
+**Good to know:** Custos is a prototype. It has been tested on one phone, with Android 13 and Magisk. Other phones and versions may behave differently, so test yours before you rely on it.
+
+# Getting started
+> Turn Custos on for the first time
+
+1. Open Custos. Magisk asks for superuser permission: allow it, with no time limit.
+2. Choose a recovery phrase and type it twice. It needs at least 8 characters. Longer is better.
+3. Tap **Turn on Custos**.
+4. Restart the phone and open Custos again. The screen should say **Protected**, with the three monitors **Active**.
+5. Try it at home before you need it: open the ⋮ menu and choose **Test panic mode**.
+
+Before the test, back up anything you cannot lose. Panic mode deletes sign-in files from your apps. The topic **Panic mode** explains it.
+
+From then on Custos starts with the phone. You do not need to keep the app open.
+
+# The main screen
+> What each word and colour means
+
+- **Protected**: everything is running.
+- **Alert**: something unusual happened, such as the SIM being removed. It returns to normal by itself after about 30 seconds.
+- **Not fully protected**: at least one monitor is stopped. Restart the phone and check again.
+- **Panic mode is on**: the phone is closed down until you enter your phrase.
+- **Permanently locked**: there were too many wrong phrases. See **Leaving panic mode**.
+- **Not protected yet**: Custos is installed but not turned on.
+
+## The rows below
+
+- **Panic buttons**: watches the volume and power buttons.
+- **USB blocking**: keeps the USB port on charging only.
+- **ADB blocking**: closes Android debugging whenever it opens.
+- **Recovery phrase**: says **Yours** once you have chosen one.
+- **Engine**: the part of Custos that does the work, and its version. **This app** is the normal value. **Magisk module** means the old module is doing the work.
+
+# Panic mode
+> How to start it and what it does
+
+There are two ways to start it yourself:
+
+- Press volume down 5 times within 3 seconds. The app does not need to be open.
+- Hold the red button in the app for a little over a second. A short tap does nothing.
+
+The phone vibrates three times when it is done.
+
+## What it does
+
+- Locks the screen.
+- Blocks USB data and ADB, and keeps checking every second.
+- Turns airplane mode on, and turns it on again if someone turns it off.
+- Turns off the fingerprint setting. Your PIN, pattern or password still unlocks the phone.
+- Signs you out of apps, clears the clipboard, the notifications and the words your keyboard has learned.
+
+Panic mode survives a restart. Turning the phone off and on does not end it.
+
+## What you can lose
+
+To sign you out, Custos deletes files inside your apps whose names look like sign-in data, for example with "token", "session" or "auth" in them. It does not touch your photos, videos or documents. But an app can lose its settings, or data that it kept in one of those files, and it may not sign you out of every app. Keep a backup of what matters.
+
+## Avoid accidents
+
+Turning the volume down fast with the button can start panic mode. If that happens, enter your phrase in the app.
+
+# Leaving panic mode
+> With your phrase, or by waiting
+
+1. Unlock the phone with your PIN, pattern or password.
+2. Open Custos.
+3. Type your recovery phrase and tap **Leave panic mode**.
+
+After each unlock you have about 2 minutes before the screen locks again. If you run out of time, unlock it and carry on.
+
+## You have three attempts
+
+The third wrong phrase is final. Custos erases the phrase and the app can no longer leave panic mode. The app shows how many attempts are left. If you are not sure, stop and wait.
+
+## If you forgot the phrase
+
+Panic mode ends by itself after 72 hours, with the phone turned on. **Every restart begins the 72 hours again**, so leave the phone charging and do not restart it.
+
+This only works while you still have attempts left. After the third wrong phrase there is no automatic exit.
+
+## If it says "Permanently locked"
+
+Your files are still there. You need a terminal app with root, such as Termux:
+
+1. Restart the phone and unlock it with your PIN.
+2. Run this command in the terminal:
+
+    su -c 'rm -f /data/adb/custos/state.db /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
+
+3. Restart the phone, open Custos and choose a new phrase.
+4. Turn airplane mode off, and turn the fingerprint on again in the Android settings.
+
+# The recovery phrase
+> How to choose it and look after it
+
+It is not your PIN. The PIN unlocks the screen. The phrase takes Custos out of panic mode.
+
+- Choose several words that you can remember under stress.
+- Do not reuse your PIN or another password.
+- Capital letters, spaces and accents count.
+- The \ character is not allowed.
+- Do not keep it on this phone. A written copy in a safe place, away from the phone, can save you.
+
+Custos does not store the phrase itself, only a fingerprint of it (a SHA-512 hash). Nobody can recover it for you. Someone with root on your phone could copy that hash and try to guess the phrase, so a short phrase is a weak one.
+
+To change it, tap **Change phrase** on the main screen. You cannot change it during panic mode.
+
+# What sets Custos off
+> Buttons, SIM, USB and startup
+
+## Starts panic mode
+
+- Volume down 5 times within 3 seconds.
+- The red button in the app.
+- The SIM is removed and the phone is getting power from a USB cable, or gets it while the alert lasts.
+- The phone starts in a way that points to tampering: recovery or EDL mode, a failed verified boot, or files that extraction tools leave behind.
+
+## Starts an alert
+
+- The SIM is removed.
+- The power button is pressed 7 times within 5 seconds. On many phones, pressing it 5 times calls emergency services.
+- Airplane mode is switched 3 times within 5 seconds.
+- Something small changed at startup, for example after a system update.
+
+An alert only makes the phone vibrate and watch more closely. It ends after about 30 seconds.
+
+## Do not count on these
+
+- **Wrong PINs.** There is a check for 5 wrong attempts, but it depends on a message that many phones do not write, and it can miss it. Do not rely on it.
+- **A cable with the screen off.** Nothing happens. USB data is blocked anyway.
+
+# USB and debugging
+> Why your computer no longer sees the phone
+
+While Custos is on, USB is for charging only, all the time and not just in panic mode. That means:
+
+- No copying files to a computer by cable.
+- No USB tethering, no Android Auto by cable, and no ADB.
+- On some phones, USB headphones, keyboards and drives may also stop working.
+- Custos turns off the developer options, and forgets the computers you had authorized for debugging.
+
+To copy files, use Wi-Fi or a memory card. If you need the cable, choose **Remove the engine** in the ⋮ menu, restart, and turn Custos on again afterwards. You will not be protected in between.
+
+On most phones, Android itself can try to open the port again for a moment. Custos checks every couple of seconds and closes it.
+
+# Before a checkpoint
+> Borders, police checks and other risky moments
+
+1. **Turn the phone off before you arrive.** This is the strongest step. Until you enter your PIN after switching it on, most of your data stays encrypted and the key is not in memory.
+2. Use a long PIN or a password, not a pattern.
+3. Carry less. What is not on the phone cannot be taken from it.
+4. Make a backup and leave it at home.
+5. Check that Custos says **Protected** the day before.
+6. Know your phrase by heart, and know your rights in that country.
+
+If the phone is on and they are about to take it, press volume down 5 times.
+
+## Think about this first
+
+- Panic mode is visible. Whoever holds the phone sees a locked phone in airplane mode, and the Custos and Magisk icons if they get past the lock.
+- Custos has no fake profile and no decoy PIN. It does not hide that you use it.
+- In some countries, refusing to unlock a phone or deleting data can have legal consequences. Panic mode deletes sign-in files. Custos cannot tell you what is legal where you are. Ask a lawyer.
+
+# What Custos cannot do
+> Limits you should know
+
+- **It cannot help if you unlock the phone for them.** With the phone open, everything you see can be seen or copied by hand.
+- **It cannot stop someone who has your PIN.** They can unlock the phone, use root and undo Custos.
+- **It does not remove the encryption key from memory.** While the phone is on and has been unlocked once, the key stays there. Only turning it off or restarting removes it.
+- **It cannot stop attacks on the hardware**, or unknown flaws in Android or in the chip.
+- **It does not run in Android's safe mode.** Someone who starts the phone that way still needs your PIN, but USB is no longer blocked by Custos.
+- **It does not make root safe.** A rooted phone with an unlocked bootloader is easier to attack than an untouched one.
+- **It does not protect what is in the cloud.** Signing out of an app on the phone does not close your account elsewhere.
+- **It is not proven against any forensic product.** It closes the ways in that they commonly use, but nobody has tested Custos against them.
+
+# The ⋮ menu
+> What each option does
+
+- **Copy diagnostics**: copies a technical report that you can paste when you ask for help. It does not include your phrase. It does include your Android version and recent Custos activity, so read it before you share it.
+- **Test panic mode**: the real panic mode. If you cannot leave with your phrase, it ends by itself after 5 minutes. Do not restart during the test, because then it stays on.
+- **Use the app engine**: appears if the old Magisk module is doing the work. It hands the work over to the app.
+- **Delete the Magisk module**: appears once the app is doing the work. The old module is no longer needed.
+- **Go back to the module**: undoes the change, if the module is still there.
+- **Remove the engine**: turns Custos off.
+
+The menu is closed during panic mode.
+
+# Updating
+> New versions of the app
+
+1. Download the new APK from the Releases page of the project on GitHub: E1DIGITALPF/Custos.
+2. Install it over the old one. Your phrase and settings stay.
+3. Open Custos. If it says **This app brings a different engine version**, tap **Update engine**.
+4. Restart the phone.
+
+The app has no internet permission, so it cannot tell you when there is a new version.
+
+If Android refuses to install it, the APK is signed with another key. Do not uninstall the old one before you have used **Remove the engine**.
+
+# Removing Custos
+> In this order
+
+1. Open the ⋮ menu and choose **Remove the engine**.
+2. Restart the phone.
+3. Uninstall the app.
+
+If you only uninstall the app, Custos keeps running and you no longer have a screen to control it. If that happens, install the app again and start at step 1.
+
+Your phrase, settings and activity records stay in a private folder. To delete them too, run this in a terminal with root:
+
+    su -c 'rm -rf /data/adb/custos'
+
+# When something fails
+> Common problems and what to try
+
+## "Custos needs root"
+
+Open Magisk, go to Superuser and allow Custos. Then tap **Try again**.
+
+## "Not fully protected"
+
+Restart the phone and wait a minute. If a monitor is still stopped, use **Copy diagnostics** to ask for help.
+
+## The volume buttons do nothing
+
+Check that **Panic buttons** says **Active**. Press all five within 3 seconds, without holding. Some phones may name their buttons differently. In that case use the red button in the app.
+
+## It keeps going into alert
+
+It is normal for about 30 seconds after a system update or a SIM change. If it happens every day, copy the diagnostics.
+
+## The network does not come back after panic mode
+
+Switch airplane mode on and off. If that is not enough, restart the phone.
+
+## The fingerprint does not work after panic mode
+
+Unlock once with your PIN. If it still does not work, check the fingerprint in the Android settings.
+
+## The computer does not see the phone
+
+That is what Custos does. See **USB and debugging**.
+
+## The phone does not start properly
+
+Start Android in safe mode. With Magisk, Custos does not start there. Then restart normally. If the problem comes back, delete the engine from a terminal with root and restart:
+
+    su -c 'rm -rf /data/adb/custos-app'
+
+# Advanced settings
+> For people who use a terminal
+
+These settings have no button in the app yet. You need a terminal with root.
+
+## Restart when panic starts
+
+This takes the encryption key out of memory, which nothing else in panic mode does. The phone restarts at once, so signing out of apps may not finish.
+
+    su -c 'touch /data/adb/custos/panic_reboot.enabled'
+
+To undo it, delete that file. Turn it off before you use **Test panic mode**: the 5-minute exit does not survive a restart.
+
+## Triggers
+
+They are in this file, and changes apply at once:
+
+    /data/adb/custos/triggers.conf
+
+- `volume_down:5:3:enabled` means 5 presses within 3 seconds. To make accidents less likely, raise the first number.
+- `sim_removed:alert` can be `enabled` (panic at once) or `disabled`.
+- `alert_timeout:30` is how long an alert lasts, in seconds.
+- `failsafe_hours:72` is when panic mode ends by itself. With 0 it never does.
+
+**Careful:** writing `disabled` does not turn off `volume_down`, and on `power_button` and `airplane_toggle` it makes them start panic mode instead of an alert. To stop using one of these three, set its first number to 99.
+
+# Your privacy
+> What Custos stores and what it sends
+
+Custos sends nothing. The app does not have the internet permission, there are no accounts, no ads and no statistics. This guide is inside the app and works without a connection.
+
+On the phone, in a folder that only root can read, it stores:
+
+- The hash of your phrase, not the phrase.
+- The current state and your settings.
+- Records with the date of each panic, each attempt to leave it and each startup problem.
+
+Those records can show that you used panic mode. If you prefer, delete them:
+
+    su -c 'rm -f /data/adb/custos/*.log'
+
+Screenshots are blocked while a phrase box is on the screen. Android does not include Custos in its backups.
+
+# How it works inside
+> For the curious
+
+The app contains the engine: a set of shell scripts, the same ones the old Magisk module used. When you turn Custos on, the app copies them to `/data/adb/custos-app` and leaves two small files in Magisk's startup folders, `post-fs-data.d` and `service.d`. That is why it starts with the phone without a module.
+
+- An early check looks for signs of tampering before Android finishes starting.
+- One monitor looks after USB, another after ADB, and another after the buttons.
+- A watchdog checks every 30 seconds and starts a monitor again if it stops.
+- A timer ends panic mode after 72 hours.
+
+The app only talks to the engine. If you close it, or if Android closes it, the protection stays.
+
+It is free software. The code and the technical documentation are on GitHub, in E1DIGITALPF/Custos.
