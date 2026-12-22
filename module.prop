@@ -1,7 +1,7 @@
 id=custos
 name=Custos Anti-Forensic Defense
-version=v1.5.0
-versionCode=10500
+version=v1.6.0
+versionCode=10600
 author=E1DIGITAL
 description=Retired: the Custos app replaces this module. Open the app, choose Use the app engine, restart, and then delete the module there. It keeps protecting the phone until you do.
 updateJson=https://raw.githubusercontent.com/E1DIGITALPF/Custos/master/update.json
