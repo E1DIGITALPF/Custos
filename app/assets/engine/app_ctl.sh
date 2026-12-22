@@ -12,6 +12,7 @@
 #   setup [b64]        install/update the app's engine, optionally setting the phrase
 #   takeover [b64]     setup + disable the Custos Magisk module (after a reboot)
 #   handback           undo takeover: module on again, app's engine removed
+#   remove-module      delete the disabled module, now that the app does its work
 #   panic              enter hostile mode
 #   panic-test         the same, but it undoes itself after 5 minutes
 #   set-phrase <b64>   change the recovery phrase
@@ -213,6 +214,18 @@ cmd_handback() {
     ok
 }
 
+cmd_remove_module() {
+    locked_state && fail hostile_active
+    module_installed || fail no_module
+    # Only once the app's engine has really taken over, after the reboot.
+    app_installed && ! module_active && ! running_from "$MODULE_DIR" || fail module_active
+    # The module's uninstaller kills every Custos process and drops the shared state.
+    # That is the app's engine now, so let Magisk delete the module without running it.
+    rm -f "${MODULE_DIR}/uninstall.sh"
+    touch "${MODULE_DIR}/remove" || fail install_failed
+    ok
+}
+
 cmd_panic() {
     local root i=0
     root=$(engine_root)
@@ -337,6 +350,7 @@ case "$1" in
     setup)      cmd_setup "$2" ;;
     takeover)   cmd_takeover "$2" ;;
     handback)   cmd_handback ;;
+    remove-module) cmd_remove_module ;;
     panic)      cmd_panic ;;
     panic-test) cmd_panic_test ;;
     rescue)     cmd_rescue ;;

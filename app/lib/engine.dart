@@ -83,6 +83,7 @@ class Engine {
   Future<EngineStatus> status() async => EngineStatus(await _run('status'));
   Future<void> setup([String? phrase]) => _run('setup', phrase);
   Future<void> takeover([String? phrase]) => _run('takeover', phrase);
+  Future<void> removeModule() => _run('remove-module');
   Future<void> handback() => _run('handback');
   Future<void> panic() => _run('panic');
 

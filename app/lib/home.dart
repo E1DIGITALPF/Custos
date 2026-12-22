@@ -198,6 +198,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       if (status.owner == EngineOwner.module) (_s.useAppEngine, _useAppEngine),
       if (status.owner == EngineOwner.app) ...[
+        if (status.moduleInstalled && !status.moduleRunning)
+          (
+            _s.removeModule,
+            () => _confirm(
+              _s.removeModule,
+              _s.removeModuleBody,
+              engine.removeModule,
+              done: _s.moduleRemoved,
+            ),
+          ),
         if (status.moduleInstalled)
           (
             _s.useModule,

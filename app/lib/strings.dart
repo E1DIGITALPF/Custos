@@ -151,6 +151,18 @@ class Strings {
     'The Magisk module is enabled again and the app engine is removed. You need to restart the phone.',
     'Se reactiva el módulo de Magisk y se quita el motor de la app. Hay que reiniciar el teléfono.',
   );
+  String get removeModule =>
+      _t('Delete the Magisk module', 'Borrar el módulo de Magisk');
+  String get removeModuleBody => _t(
+    'The app already does everything the module did. Your phrase and settings stay. '
+        'The module disappears when you restart the phone, and you can no longer go back to it from here.',
+    'La app ya hace todo lo que hacía el módulo. Se conservan tu frase y tus ajustes. '
+        'El módulo desaparece al reiniciar el teléfono y ya no podrás volver a él desde aquí.',
+  );
+  String get moduleRemoved => _t(
+    'Restart the phone to finish deleting the module.',
+    'Reinicia el teléfono para terminar de borrar el módulo.',
+  );
   String get removeEngine => _t('Remove the engine', 'Quitar el motor');
   String get removeEngineBody => _t(
     'Custos stops protecting this phone. Do this before you uninstall the app: '

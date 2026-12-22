@@ -41,6 +41,8 @@ class FakeEngine implements Engine {
   @override
   Future<void> takeover([String? phrase]) => _call('takeover');
   @override
+  Future<void> removeModule() => _call('remove-module');
+  @override
   Future<void> handback() => _call('handback');
   @override
   Future<void> panic() async {

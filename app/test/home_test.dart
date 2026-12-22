@@ -152,6 +152,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the module can be deleted only after the switch', (
+    tester,
+  ) async {
+    final engine = FakeEngine({'module_installed': true});
+    await open(tester, engine);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete the Magisk module'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Delete the Magisk module'),
+    );
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['remove-module']);
+
+    engine.json['module_running'] = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete the Magisk module'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no root explains what to do, in Spanish too', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);

@@ -140,6 +140,51 @@ check "remove" '"ok":true' "$(ctl remove)"
 check "nothing left behind" 0 "$(in_sh "ls $A /data/adb/*.d 2>/dev/null | grep -c custos-app" || true)"
 check "nothing left running" 0 "$(count "$A/")"
 
+# --- deleting the module ---
+# Same order as Magisk at boot: general post-fs-data scripts, then modules marked for
+# removal (running their uninstall.sh), then the service scripts.
+boot_removing() {
+    stop_all
+    in_sh "sh /data/adb/post-fs-data.d/custos-app.sh </dev/null >/dev/null 2>&1"
+    in_sh "[ -f $M/uninstall.sh ] && sh $M/uninstall.sh </dev/null >/dev/null 2>&1; rm -rf $M" || true
+    in_sh "setsid sh /data/adb/service.d/custos-app.sh </dev/null >/dev/null 2>&1 &"
+    sleep 1.5
+}
+add_module() {
+    in_sh "rm -rf $M; mkdir -p $M"
+    tar -C "$R$M" -xf "$APP/assets/engine/engine.tar"
+    cp "$APP/../uninstall.sh" "$R$M/"
+}
+for how in app magisk; do
+    stop_all
+    in_sh "rm -rf $A /data/adb/custos"
+    add_module
+    check "[$how] takeover" '"ok":true' "$(ctl takeover "$PH")"
+    in_sh "setsid sh $M/service.sh </dev/null >/dev/null 2>&1 &"; sleep 1
+    check "[$how] module cannot go while it runs" module_active "$(ctl remove-module)"
+    boot
+    if [ $how = app ]; then check "[$how] delete module" '"ok":true' "$(ctl remove-module)"
+    else in_sh "touch $M/remove"; fi
+    boot_removing
+    S="$(ctl status)"
+    check "[$how] module gone" '"module_installed":false' "$S"
+    check "[$how] app engine running" '"app_running":true' "$S"
+    check "[$how] usb and adb running" '"usb_running":true,"adb_running":true' "$S"
+    check "[$how] phrase kept" '"phrase_ready":true' "$S"
+    check "[$how] state kept" '"state":"NORMAL"' "$S"
+    ctl panic >/dev/null; sleep 1
+    check "[$how] same phrase leaves panic" '"ok":true' "$(ctl recover "$PH")"
+done
+
+# --- a phone that never had the module, across a reboot ---
+stop_all
+in_sh "rm -rf $M $A /data/adb/custos /data/adb/modules /data/adb/service.d /data/adb/post-fs-data.d"
+check "clean setup" '"ok":true' "$(ctl setup "$PH")"
+boot
+S="$(ctl status)"
+check "clean setup survives a reboot" '"engine":"app","state":"NORMAL"' "$S"
+check "clean setup runs everything" '"triggers_running":true,"usb_running":true,"adb_running":true,"phrase_ready":true' "$S"
+
 # --- the phrase can be typed in hostile mode ---
 stop_all
 in_sh "rm -rf $M"
