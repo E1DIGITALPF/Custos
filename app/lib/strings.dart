@@ -203,6 +203,38 @@ class Strings {
     'El modo pánico también reinicia el teléfono, para que las claves de tus datos salgan de la memoria. '
         'Después necesitas tu PIN para desbloquearlo y tu frase para salir del modo pánico. Es tan rápido que puede quedar alguna sesión abierta en tus apps. La prueba no reinicia.',
   );
+  String get pinSwitch => _t('PIN to open Custos', 'PIN para abrir Custos');
+  String get pinSwitchBody => _t(
+    'Custos asks for it every time you come back to the app. The panic button and your recovery phrase work without it.',
+    'Custos lo pide cada vez que vuelves a la app. El botón de pánico y tu frase de recuperación funcionan sin él.',
+  );
+  String get pinAdvice => _t(
+    'Use a different PIN from the one of your screen. If you forget it, your recovery phrase turns it off.',
+    'Usa un PIN distinto al de la pantalla. Si lo olvidas, tu frase de recuperación lo quita.',
+  );
+  String get pinLabel => 'PIN';
+  String get pinAgain => _t('Repeat the PIN', 'Repite el PIN');
+  String get pinShort =>
+      _t('Use at least 4 digits.', 'Usa al menos 4 números.');
+  String get pinMismatch =>
+      _t('The PINs do not match.', 'Los PIN no coinciden.');
+  String get pinSave => _t('Save PIN', 'Guardar PIN');
+  String get pinSaved => _t('PIN saved', 'PIN guardado');
+  String get locked => _t('Custos is locked', 'Custos está cerrado');
+  String get lockedBody => _t(
+    'Enter the PIN of this app. It is not the one of your screen.',
+    'Escribe el PIN de esta app. No es el de la pantalla.',
+  );
+  String get open => _t('Open', 'Abrir');
+  String get pinForgot => _t('I forgot the PIN', 'He olvidado el PIN');
+  String get pinForgotBody => _t(
+    'Your recovery phrase turns the PIN off. You can choose another one in Settings. A mistake here only makes you wait.',
+    'Tu frase de recuperación quita el PIN. Después puedes elegir otro en Ajustes. Si te equivocas aquí, solo tienes que esperar.',
+  );
+  String get pinBack => _t('Enter the PIN', 'Escribir el PIN');
+  String get pinRemove => _t('Turn the PIN off', 'Quitar el PIN');
+  String get pinRemoved => _t('The PIN is off', 'PIN quitado');
+
   String get newVersions =>
       _t('Look for a new version', 'Buscar una versión nueva');
   String get newVersionsBody => _t(
@@ -326,7 +358,8 @@ class Strings {
 
   String error(String code) => switch (code) {
     'invalid_phrase' => _t('Wrong phrase', 'Frase incorrecta'),
-    'locked_out' => _t(
+    'wrong_pin' => _t('Wrong PIN', 'PIN incorrecto'),
+    'locked_out' || 'pin_wait' => _t(
       'Too many attempts. Wait a few minutes.',
       'Demasiados intentos. Espera unos minutos.',
     ),

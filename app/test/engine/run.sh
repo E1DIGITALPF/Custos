@@ -13,7 +13,7 @@ fi
 
 R="$(mktemp -d)"
 mount -t tmpfs tmpfs "$R"
-mkdir -p "$R"/{bin,system/bin,proc,dev,tmp,data/adb/magisk,data/app,data/local/tmp,data/misc/adb,stub}
+mkdir -p "$R"/{bin,system/bin,proc,dev,tmp,data/adb/magisk,data/app,data/local/tmp,data/misc/adb,data/misc_ce/0,stub}
 mount -t proc -o ro proc "$R/proc"
 mknod -m 666 "$R/dev/null" c 1 3
 cp "$(command -v busybox)" "$R/data/adb/magisk/busybox"
@@ -100,6 +100,53 @@ check "diagnose lists the monitors" "adb_neutralizer.sh monitor" "$D"
 check "diagnose sees the fix" "fixed=1" "$D"
 check "diagnose hides the phrase hash" clean "$(grep -qF "$(cat "$R/data/adb/custos/recovery_phrase.enc")" <<<"$D" || echo clean)"
 
+# --- PIN of the app ---
+CE="$R/data/misc_ce/0/custos"
+P2="$(b64 'segunda frase')"
+ago() { awk -v s="$1" '{print $1, $2, $3 - s}' "$CE/app_pin_failures" > "$R/tmp/f"; cat "$R/tmp/f" > "$CE/app_pin_failures"; }
+check "no PIN by default" '"pin_set":false' "$(ctl status)"
+check "a PIN needs 4 digits" bad_arg "$(ctl set-pin "$(b64 123)")"
+check "a PIN is only digits" bad_arg "$(ctl set-pin "$(b64 '12a4')")"
+check "set the PIN" '"ok":true' "$(ctl set-pin "$(b64 0123)")"
+check "status knows the PIN" '"pin_set":true,"pin_wait":0' "$(ctl status)"
+check "PIN file is private" "700 600" "$(stat -c %a "$CE") $(stat -c %a "$CE/app_pin")"
+check "PIN is not stored" clean "$(grep -q '0123$' "$CE/app_pin" || echo clean)"
+check "right PIN" '"ok":true' "$(ctl check-pin "$(b64 0123)")"
+check "wrong PIN" wrong_pin "$(ctl check-pin "$(b64 123)")"
+check "empty PIN" wrong_pin "$(ctl check-pin)"
+check "a wrong phrase does not reset it" invalid_phrase "$(ctl reset-pin "$(b64 'no es esta')")"
+check "the third mistake makes it wait" pin_wait "$(ctl check-pin "$(b64 0123)")"
+check "the phrase waits too" pin_wait "$(ctl reset-pin "$P2")"
+S="$(ctl status)"
+check "PIN mistakes never count for the lockdown" '"failures":0' "$S"
+check "nor change the state" '"state":"NORMAL"' "$S"
+echo "3 another-boot 0" > "$CE/app_pin_failures"
+check "a restart does not shorten the wait" "$(awk '{print ($1 < 30) ? "pin_wait" : "\"ok\":true"}' /proc/uptime)" "$(ctl check-pin "$(b64 0123)")"
+echo "3 $(cat /proc/sys/kernel/random/boot_id) $(cut -d. -f1 /proc/uptime)" > "$CE/app_pin_failures"
+ago 31
+check "the wait ends" '"pin_wait":0' "$(ctl status)"
+check "the next mistake" wrong_pin "$(ctl check-pin "$(b64 9999)")"
+ago 31
+check "waits longer" pin_wait "$(ctl check-pin "$(b64 0123)")"
+ago 31
+check "right PIN after the wait" '"ok":true' "$(ctl check-pin "$(b64 0123)")"
+check "forgets the mistakes" gone "$([ -e "$CE/app_pin_failures" ] || echo gone)"
+check "panic does not ask for the PIN" '"ok":true' "$(ctl panic)"
+sleep 1
+check "no phrase guessing through the PIN in a panic" hostile_active "$(ctl reset-pin "$P2")"
+check "nor a new PIN" hostile_active "$(ctl set-pin "$(b64 5555)")"
+check "recovery does not ask for the PIN" '"ok":true' "$(ctl recover "$P2")"
+check "the PIN outlives a panic" '"pin_set":true' "$(ctl status)"
+mv "$R/data/adb/custos/recovery_phrase.enc" "$R/tmp/phrase"
+check "no phrase, no PIN" '"pin_set":false' "$(ctl status)"
+mv "$R/tmp/phrase" "$R/data/adb/custos/recovery_phrase.enc"
+check "the phrase resets it" '"ok":true' "$(ctl reset-pin "$P2")"
+check "PIN gone" '"pin_set":false' "$(ctl status)"
+ctl set-pin "$(b64 0123)" >/dev/null
+check "switch it off" '"ok":true' "$(ctl clear-pin)"
+check "PIN gone again" '"pin_set":false' "$(ctl status)"
+ctl set-pin "$(b64 0123)" >/dev/null
+
 # --- lockdown never hangs the app ---
 ctl panic >/dev/null; sleep 1
 ctl recover "$(b64 'mal uno..')" >/dev/null; ctl recover "$(b64 'mal dos..')" >/dev/null
@@ -137,6 +184,7 @@ in_sh "touch $M/disable"; stop_all
 check "setup next to disabled module" '"ok":true' "$(ctl setup)"
 sleep 1
 check "remove" '"ok":true' "$(ctl remove)"
+check "the PIN goes with the engine" gone "$([ -e "$CE" ] || echo gone)"
 check "nothing left behind" 0 "$(in_sh "ls $A /data/adb/*.d 2>/dev/null | grep -c custos-app" || true)"
 check "nothing left running" 0 "$(count "$A/")"
 

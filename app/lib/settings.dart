@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'phrase_form.dart';
 import 'strings.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -15,6 +16,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   EngineSettings? _settings;
+  bool _pin = false;
   String? _error;
   bool _busy = false;
 
@@ -27,25 +29,60 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _load() async {
     try {
       final settings = await widget.engine.settings();
-      if (mounted) setState(() => _settings = settings);
+      final status = await widget.engine.status();
+      if (mounted) {
+        setState(() {
+          _settings = settings;
+          _pin = status.pinSet;
+        });
+      }
     } on EngineException catch (e) {
       if (mounted) setState(() => _error = e.code);
     }
   }
 
-  Future<void> _set(String name, bool on) async {
+  void _say(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<bool> _do(Future<void> Function() command, String? done) async {
     setState(() => _busy = true);
+    var success = false;
     try {
-      await widget.engine.setSetting(name, on);
+      await command();
+      success = true;
+      if (done != null) _say(done);
     } on EngineException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text(widget.strings.error(e.code))));
-      }
+      _say(widget.strings.error(e.code));
     }
     await _load(); // show what the engine stored
     if (mounted) setState(() => _busy = false);
+    return success;
+  }
+
+  void _setPin(bool on) {
+    final s = widget.strings;
+    if (!on) {
+      _do(widget.engine.clearPin, s.pinRemoved);
+      return;
+    }
+    showSecretSheet(
+      context,
+      text: s.pinAdvice,
+      form: (close) => PhraseForm(
+        strings: s,
+        action: s.pinSave,
+        pin: true,
+        onSubmit: (pin) async {
+          final ok = await _do(() => widget.engine.setPin(pin), s.pinSaved);
+          if (ok) close();
+          return ok;
+        },
+      ),
+    );
   }
 
   Widget _switch(String name, String title, String body, bool value) =>
@@ -53,7 +90,9 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(title),
         subtitle: Text(body),
         value: value,
-        onChanged: _busy ? null : (on) => _set(name, on),
+        onChanged: _busy
+            ? null
+            : (on) => _do(() => widget.engine.setSetting(name, on), null),
       );
 
   @override
@@ -86,6 +125,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     s.panicReboot,
                     s.panicRebootBody,
                     settings.panicReboot,
+                  ),
+                  SwitchListTile(
+                    title: Text(s.pinSwitch),
+                    subtitle: Text(s.pinSwitchBody),
+                    value: _pin,
+                    onChanged: _busy ? null : _setPin,
                   ),
                 ],
               ),

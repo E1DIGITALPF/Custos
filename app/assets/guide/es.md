@@ -119,6 +119,25 @@ Custos no guarda la frase, solo una huella matemática de ella (un hash SHA-512)
 
 Para cambiarla, toca **Cambiar frase** en la pantalla principal. No se puede cambiar durante el modo pánico.
 
+# El PIN de la app
+> Para que nadie toque tus ajustes
+
+Es opcional y viene apagado. Enciéndelo en **Ajustes**, con **PIN para abrir Custos**. Necesita al menos 4 números. Para cambiarlo, apágalo y enciéndelo otra vez.
+
+Custos lo pide al abrir la app y cada vez que vuelves a ella. Frena a quien coja tu teléfono desbloqueado y quiera cambiar los ajustes o quitar el motor.
+
+- **En una emergencia no estorba.** El botón rojo y el atajo del volumen funcionan sin el PIN. Para salir del modo pánico solo hace falta tu frase.
+- **Usa un PIN distinto al de la pantalla.** Si alguien lo descubre, que no le sirva para desbloquear el teléfono.
+- **Fallar no bloquea ni borra nada.** Al tercer fallo hay que esperar 30 segundos, y después cada vez más, hasta 15 minutos.
+
+## Si lo olvidas
+
+Toca **He olvidado el PIN** y escribe tu frase de recuperación. Los fallos aquí no cuentan para el bloqueo permanente. Después puedes elegir otro PIN en **Ajustes**.
+
+## Lo que no hace
+
+No oculta que Custos está instalado. Tampoco detiene a quien sepa usar el root, porque puede anular Custos sin abrir la app.
+
 # Qué hace saltar a Custos
 > Botones, SIM, USB y arranque
 
@@ -191,7 +210,7 @@ Si el teléfono está encendido y están a punto de quitártelo, pulsa bajar vol
 > Qué hace cada opción
 
 - **Repetir el tutorial**: muestra otra vez el tutorial del primer uso. Tiene un ensayo que no toca tu teléfono.
-- **Ajustes**: interruptores para **Bajar volumen 5 veces**, **Extraer la SIM** y **Reiniciar al entrar en pánico**. Aparece cuando el motor de la app está activo y al día.
+- **Ajustes**: interruptores para **Bajar volumen 5 veces**, **Extraer la SIM**, **Reiniciar al entrar en pánico** y **PIN para abrir Custos**. Aparece cuando el motor de la app está activo y al día.
 - **Buscar una versión nueva**: abre la página de descargas en tu navegador. La visita queda en el historial.
 - **Copiar diagnóstico**: copia un informe técnico que puedes pegar cuando pidas ayuda. No incluye tu frase. Sí incluye tu versión de Android y la actividad reciente de Custos, así que léelo antes de compartirlo.
 - **Probar el modo pánico**: es el modo pánico real. Si no puedes salir con tu frase, termina solo a los 5 minutos. Nunca reinicia el teléfono. No lo reinicies tú durante la prueba, porque entonces el modo pánico se queda activado.
@@ -223,7 +242,7 @@ Si Android se niega a instalarlo, el APK está firmado con otra clave. No desins
 
 Si solo desinstalas la app, Custos sigue funcionando y te quedas sin pantalla para controlarlo. Si te pasa, instala la app otra vez y empieza por el paso 1.
 
-Tu frase, tus ajustes y los registros de actividad se quedan en una carpeta privada. Para borrarlos también, ejecuta esto en una terminal con root:
+El PIN de la app se borra al quitar el motor. Tu frase, tus ajustes y los registros de actividad se quedan en una carpeta privada. Para borrarlos también, ejecuta esto en una terminal con root:
 
     su -c 'rm -rf /data/adb/custos'
 
@@ -295,13 +314,14 @@ En el teléfono, en una carpeta que solo puede leer root, guarda:
 
 - El hash de tu frase, no la frase.
 - El estado actual y tus ajustes.
+- El hash del PIN de la app, si lo usas. Está en otra carpeta, cifrada hasta que desbloqueas el teléfono por primera vez.
 - Registros con la fecha de cada pánico, cada intento de salir y cada problema de arranque.
 
 Esos registros pueden mostrar que usaste el modo pánico. Si lo prefieres, bórralos:
 
     su -c 'rm -f /data/adb/custos/*.log'
 
-Las capturas de pantalla están bloqueadas mientras se ve una casilla de la frase. Android no incluye Custos en sus copias de seguridad.
+Las capturas de pantalla están bloqueadas mientras se ve una casilla de la frase o del PIN. Android no incluye Custos en sus copias de seguridad.
 
 # Cómo funciona por dentro
 > Para curiosos

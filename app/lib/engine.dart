@@ -20,6 +20,8 @@ class EngineStatus {
       phraseReady = json['phrase_ready'] as bool,
       attemptsLeft = (json['max_failures'] as int) - (json['failures'] as int),
       lockoutSeconds = json['lockout_seconds'] as int,
+      pinSet = json['pin_set'] as bool,
+      pinWait = json['pin_wait'] as int,
       appEngineId = json['app_engine_id'] as String,
       bundledEngineId = json['bundled_engine_id'] as String;
 
@@ -34,6 +36,12 @@ class EngineStatus {
   final bool phraseReady;
   final int attemptsLeft;
   final int lockoutSeconds;
+
+  /// The app asks for its own PIN when it opens.
+  final bool pinSet;
+
+  /// Seconds until the next try, after several wrong ones.
+  final int pinWait;
   final String appEngineId;
   final String bundledEngineId;
 
@@ -97,8 +105,14 @@ class Engine {
   Future<void> _queue = Future.value();
   int _serial = 0;
 
-  static Future<void> setSecure(bool on) =>
-      _host.invokeMethod<void>('secure', on);
+  static int _secrets = 0;
+
+  /// Blocks screenshots while at least one secret field is on the screen. Counted, because
+  /// a new form appears before the one it replaces is gone.
+  static Future<void> setSecure(bool on) {
+    _secrets += on ? 1 : -1;
+    return _host.invokeMethod<void>('secure', _secrets > 0);
+  }
 
   /// The version Android has installed, e.g. `1.3.3`.
   Future<String?> appVersion() => _host.invokeMethod<String>('version');
@@ -136,6 +150,16 @@ class Engine {
   Future<void> recover(String phrase) => _run('recover', phrase);
   Future<void> remove() => _run('remove');
 
+  Future<void> setPin(String pin) => _run('set-pin', pin);
+  Future<void> clearPin() => _run('clear-pin');
+
+  /// Fails with `wrong_pin`, or `pin_wait` when it is too soon to try again.
+  Future<void> checkPin(String pin) => _run('check-pin', pin);
+
+  /// Turns the PIN off with the recovery phrase. Mistakes only make the wait longer: they
+  /// do not count towards the permanent lock.
+  Future<void> resetPin(String phrase) => _run('reset-pin', phrase);
+
   /// Plain text for a bug report. Never holds the phrase.
   Future<String> diagnose() async => utf8.decode(
     base64.decode((await _run('diagnose'))['text'] as String),
@@ -149,19 +173,19 @@ class Engine {
   }
 
   /// Runs one command at a time, in call order.
-  Future<Map<String, dynamic>> _run(String command, [String? phrase]) {
-    final result = _queue.then((_) => _send(command, phrase));
+  Future<Map<String, dynamic>> _run(String command, [String? secret]) {
+    final result = _queue.then((_) => _send(command, secret));
     _queue = result.then((_) {}, onError: (_) {});
     return result;
   }
 
-  Future<Map<String, dynamic>> _send(String command, String? phrase) async {
+  Future<Map<String, dynamic>> _send(String command, String? secret) async {
     try {
       await _open();
       final end = 'custos-end-${++_serial}';
-      final argument = phrase == null
+      final argument = secret == null
           ? ''
-          : ' ${base64.encode(utf8.encode(phrase))}';
+          : ' ${base64.encode(utf8.encode(secret))}';
       _shell!.stdin.writeln(
         "sh '$filesDir/engine/app_ctl.sh' $command$argument </dev/null 2>/dev/null; echo; echo $end",
       );

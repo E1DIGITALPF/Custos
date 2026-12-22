@@ -1,9 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'strings.dart';
 
-/// Asks for the recovery phrase: twice when choosing a new one, once to leave panic mode.
+/// Asks for the recovery phrase: twice when choosing a new one, once to
+/// leave panic mode. With [pin], asks for the app's PIN in the same way.
 class PhraseForm extends StatefulWidget {
   const PhraseForm({
     super.key,
@@ -11,12 +13,14 @@ class PhraseForm extends StatefulWidget {
     required this.action,
     required this.onSubmit,
     this.confirm = true,
+    this.pin = false,
     this.enabled = true,
   });
 
   final Strings strings;
   final String action;
   final bool confirm;
+  final bool pin;
   final bool enabled;
 
   /// Returns true when the phrase was accepted.
@@ -49,6 +53,10 @@ class _PhraseFormState extends State<PhraseForm> {
 
   String? _check(String phrase) {
     final s = widget.strings;
+    if (widget.pin) {
+      if (phrase.length < 4) return s.pinShort;
+      return widget.confirm && phrase != _again.text ? s.pinMismatch : null;
+    }
     // An existing phrase may be shorter: the module accepts 6 characters.
     if (!widget.confirm) return phrase.isEmpty ? s.phraseShort : null;
     if (phrase.length < 8) return s.phraseShort;
@@ -67,7 +75,7 @@ class _PhraseFormState extends State<PhraseForm> {
     final accepted = await widget.onSubmit(phrase);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (accepted) {
+    if (accepted || widget.pin) {
       _phrase.clear();
       _again.clear();
     }
@@ -82,6 +90,10 @@ class _PhraseFormState extends State<PhraseForm> {
           controller: text,
           enabled: ready,
           obscureText: _hidden,
+          keyboardType: widget.pin ? TextInputType.number : null,
+          inputFormatters: [
+            if (widget.pin) FilteringTextInputFormatter.digitsOnly,
+          ],
           autocorrect: false,
           enableSuggestions: false,
           enableIMEPersonalizedLearning: false,
@@ -94,7 +106,7 @@ class _PhraseFormState extends State<PhraseForm> {
       children: [
         field(
           _phrase,
-          s.phraseLabel,
+          widget.pin ? s.pinLabel : s.phraseLabel,
           eye: IconButton(
             tooltip: _hidden ? s.show : s.hide,
             icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
@@ -103,7 +115,7 @@ class _PhraseFormState extends State<PhraseForm> {
         ),
         if (widget.confirm) ...[
           const SizedBox(height: 12),
-          field(_again, s.phraseAgain),
+          field(_again, widget.pin ? s.pinAgain : s.phraseAgain),
         ],
         if (_problem != null)
           Padding(
@@ -126,4 +138,35 @@ class _PhraseFormState extends State<PhraseForm> {
       ],
     );
   }
+}
+
+/// Shows a [PhraseForm] over the page, with room for the keyboard. The form gets a function
+/// that closes the sheet.
+void showSecretSheet(
+  BuildContext context, {
+  String? text,
+  required Widget Function(VoidCallback close) form,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        24 + MediaQuery.viewInsetsOf(sheet).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (text != null) ...[Text(text), const SizedBox(height: 16)],
+          form(() {
+            if (sheet.mounted) Navigator.pop(sheet);
+          }),
+        ],
+      ),
+    ),
+  );
 }

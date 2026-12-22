@@ -7,7 +7,7 @@
 # a Magisk module (boot hooks in /data/adb/*.d) and steps aside when the Custos module is
 # active, so the same monitors never run twice.
 #
-# Usage: app_ctl.sh <command> [base64 phrase]
+# Usage: app_ctl.sh <command> [base64 phrase or PIN]
 #   status             one line of JSON
 #   setup [b64]        install/update the app's engine, optionally setting the phrase
 #   takeover [b64]     setup + disable the Custos Magisk module (after a reboot)
@@ -20,6 +20,10 @@
 #   set-phrase <b64>   change the recovery phrase
 #   recover <b64>      leave hostile mode
 #   remove             uninstall the app's engine
+#   set-pin <b64>      ask for this PIN when the app opens
+#   check-pin <b64>    is this the PIN?
+#   clear-pin          stop asking for it
+#   reset-pin <b64>    the same with the recovery phrase, for a forgotten PIN
 #   diagnose           what is running and the recent Custos log, for bug reports
 #
 # POSIX sh only: no arrays, no [[ ]], no flock (see the notes in common/).
@@ -47,6 +51,12 @@ HOOK_POST="/data/adb/post-fs-data.d/custos-app.sh"
 HOOK_SERVICE="/data/adb/service.d/custos-app.sh"
 PANIC_FLAG="${DATA_DIR}/panic_reboot.enabled"
 PHRASE_FILE="${DATA_DIR}/recovery_phrase.enc"
+# Encrypted until the phone is first unlocked, unlike /data/adb: a PIN is short enough to
+# guess from its hash, and people reuse the one of their screen. Clearing the app's data
+# does not remove it either.
+PIN_DIR="/data/misc_ce/0/custos"
+PIN_FILE="${PIN_DIR}/app_pin"
+PIN_FAILURES="${PIN_DIR}/app_pin_failures"
 DEFAULT_PHRASE_HASH=$(printf '%s' 'custos_recovery_2025' | sha512sum | cut -d' ' -f1)
 
 ok()   { echo '{"ok":true}'; exit 0; }
@@ -73,6 +83,35 @@ locked_state() {
 
 phrase_ready() {
     [ -s "$PHRASE_FILE" ] && [ "$(cat "$PHRASE_FILE")" != "$DEFAULT_PHRASE_HASH" ]
+}
+
+# Without a phrase a forgotten PIN could not be reset, so then it does not count.
+pin_set() { [ -s "$PIN_FILE" ] && phrase_ready; }
+
+boot_id()   { cat /proc/sys/kernel/random/boot_id; }
+uptime_s()  { cut -d. -f1 /proc/uptime; }
+hash_of()   { printf '%s' "$1" | sha512sum | cut -d' ' -f1; }
+
+# Longer after each mistake, but it always ends and nothing is ever erased.
+pin_delay() {
+    case "$1" in
+        0|1|2) echo 0 ;;
+        3) echo 30 ;;
+        4) echo 60 ;;
+        5) echo 120 ;;
+        6) echo 300 ;;
+        *) echo 900 ;;
+    esac
+}
+
+# Counts by uptime, so changing the clock does not skip the wait. A restart begins it again.
+pin_wait() {
+    local left
+    set -- $(cat "$PIN_FAILURES" 2>/dev/null) # failures, boot id, uptime
+    [ $# -eq 3 ] || { echo 0; return; }
+    left=$(($(pin_delay "$1") - $(uptime_s)))
+    [ "$2" = "$(boot_id)" ] && left=$((left + $3))
+    [ "$left" -gt 0 ] && echo "$left" || echo 0
 }
 
 # The copy of the engine that commands must use: the one that owns the boot.
@@ -123,6 +162,8 @@ cmd_status() {
     printf '"usb_running":%s,' "$(bool monitor_running usb_defense)"
     printf '"adb_running":%s,' "$(bool monitor_running adb_neutralizer)"
     printf '"phrase_ready":%s,' "$(bool phrase_ready)"
+    printf '"pin_set":%s,' "$(bool pin_set)"
+    printf '"pin_wait":%s,' "$(pin_wait)"
     printf '"failures":%s,' "$(number_in "${DATA_DIR}/.recovery_failures")"
     printf '"max_failures":%s,' "$(max_failures)"
     printf '"lockout_seconds":%s}\n' "$(lockout_remaining)"
@@ -353,7 +394,63 @@ cmd_remove() {
             pm enable com.android.systemui/.usb.UsbDebuggingActivity >/dev/null 2>&1
         fi
     fi
-    rm -rf "$ENGINE_DIR" "${ENGINE_DIR}.new"
+    rm -rf "$ENGINE_DIR" "${ENGINE_DIR}.new" "$PIN_DIR"
+    ok
+}
+
+# --- PIN of the app -----------------------------------------------------------
+
+cmd_set_pin() {
+    local pin salt
+    locked_state && fail hostile_active
+    phrase_ready || fail phrase_required
+    pin=$(printf '%s' "$1" | base64 -d 2>/dev/null)
+    case "$pin" in *[!0-9]*|'') fail bad_arg ;; esac
+    [ "${#pin}" -ge 4 ] || fail bad_arg
+    salt=$(cat /proc/sys/kernel/random/uuid)
+    mkdir -p "$PIN_DIR" && chmod 700 "$PIN_DIR" || fail pin_failed
+    ( umask 077; echo "$salt $(hash_of "$salt$pin")" > "${PIN_FILE}.new" ) || fail pin_failed
+    mv "${PIN_FILE}.new" "$PIN_FILE" || fail pin_failed
+    rm -f "$PIN_FAILURES"
+    ok
+}
+
+# Counts the try as failed before looking at it, so killing the app does not save it.
+start_pin_attempt() {
+    local n
+    [ "$(pin_wait)" -eq 0 ] || fail pin_wait
+    n=$(cut -d' ' -f1 "$PIN_FAILURES" 2>/dev/null)
+    ( umask 077; echo "$((${n:-0} + 1)) $(boot_id) $(uptime_s)" > "$PIN_FAILURES" ) \
+        || fail pin_failed
+}
+
+cmd_check_pin() {
+    local pin salt hash
+    pin_set || ok
+    start_pin_attempt
+    pin=$(printf '%s' "$1" | base64 -d 2>/dev/null)
+    read -r salt hash < "$PIN_FILE"
+    [ "$(hash_of "$salt$pin")" = "$hash" ] || fail wrong_pin
+    rm -f "$PIN_FAILURES"
+    ok
+}
+
+cmd_reset_pin() {
+    local phrase
+    # In panic mode this would be a way around the three attempts.
+    locked_state && fail hostile_active
+    pin_set || ok
+    start_pin_attempt
+    # Compared here: the engine's validator counts mistakes towards the permanent lock.
+    phrase=$(printf '%s' "$1" | base64 -d 2>/dev/null)
+    [ "$(echo -n "$phrase" | sha512sum | cut -d' ' -f1)" = "$(cat "$PHRASE_FILE")" ] \
+        || fail invalid_phrase
+    rm -rf "$PIN_DIR"
+    ok
+}
+
+cmd_clear_pin() {
+    rm -rf "$PIN_DIR"
     ok
 }
 
@@ -410,5 +507,9 @@ case "$1" in
     set-phrase) cmd_set_phrase "$2" ;;
     recover)    cmd_recover "$2" ;;
     remove)     cmd_remove ;;
+    set-pin)    cmd_set_pin "$2" ;;
+    check-pin)  cmd_check_pin "$2" ;;
+    clear-pin)  cmd_clear_pin ;;
+    reset-pin)  cmd_reset_pin "$2" ;;
     *)          fail unknown_command ;;
 esac

@@ -28,6 +28,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _error;
   bool _busy = false;
   bool _refreshing = false;
+
+  /// The PIN was entered, or was not needed, since the app was last opened.
+  bool _unlocked = false;
+  bool _forgotPin = false;
+  int _visit = 0;
+
+  /// Panic mode is never behind the PIN: its way out is the recovery phrase.
+  bool get _locked {
+    final status = _status;
+    return status != null &&
+        status.pinSet &&
+        !_unlocked &&
+        !status.hostile &&
+        !status.lockdown;
+  }
+
   Timer? _timer;
 
   Strings get _s => Strings.of(View.of(context).platformDispatcher.locale);
@@ -56,7 +72,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _resume();
     } else if (state == AppLifecycleState.paused) {
       _timer?.cancel();
+      _visit++;
+      setState(() => _unlocked = _forgotPin = false);
+      _hideIfLocked();
     }
+  }
+
+  /// Closes whatever is open over the home page, which shows the PIN box.
+  void _hideIfLocked() {
+    if (_locked) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   void _resume() {
@@ -71,13 +95,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     if (_refreshing) return;
     _refreshing = true;
+    final visit = _visit;
     try {
       final status = await widget.engine.status();
       if (mounted) {
+        final wasLocked = _locked;
         setState(() {
           _status = status;
           _error = null;
+          // Someone already inside keeps going when the PIN is switched on.
+          if (!status.pinSet && visit == _visit) _unlocked = true;
         });
+        if (!wasLocked) _hideIfLocked();
       }
     } on EngineException catch (e) {
       if (mounted) setState(() => _error = e.code);
@@ -147,31 +176,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ),
   );
 
-  void _editPhrase() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          24,
-          24,
-          24 + MediaQuery.viewInsetsOf(sheet).bottom,
-        ),
-        child: PhraseForm(
-          strings: _s,
-          action: _s.changePhrase,
-          onSubmit: (phrase) async {
-            final ok = await _do(
-              () => widget.engine.setPhrase(phrase),
-              done: _s.phraseSaved,
-            );
-            if (ok && sheet.mounted) Navigator.pop(sheet);
-            return ok;
-          },
-        ),
-      ),
-    );
+  void _editPhrase() => showSecretSheet(
+    context,
+    form: (close) => PhraseForm(
+      strings: _s,
+      action: _s.changePhrase,
+      onSubmit: (phrase) async {
+        final ok = await _do(
+          () => widget.engine.setPhrase(phrase),
+          done: _s.phraseSaved,
+        );
+        if (ok) close();
+        return ok;
+      },
+    ),
+  );
+
+  /// Runs a command that proves who is there, and opens the app if it works.
+  Future<bool> _unlock(Future<void> Function() command, {String? done}) {
+    final visit = _visit;
+    return _do(() async {
+      await command();
+      // Not if the person left the app in the meantime.
+      if (visit == _visit) _unlocked = true;
+      _forgotPin = false;
+    }, done: done);
   }
 
   @override
@@ -203,7 +232,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               MaterialPageRoute<void>(builder: (_) => const GuidePage()),
             ),
           ),
-          if (status != null && _error == null) _menu(status),
+          if (status != null && _error == null && !_locked) _menu(status),
         ],
       ),
       body: SafeArea(
@@ -357,8 +386,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           confirm: false,
           enabled: status.lockoutSeconds == 0,
           onSubmit: (phrase) =>
-              _do(() => widget.engine.recover(phrase), done: s.recovered),
+              _unlock(() => widget.engine.recover(phrase), done: s.recovered),
         ),
+      ];
+    }
+    if (_locked) {
+      return [
+        _headline(
+          Icons.lock_outline,
+          _forgotPin ? s.pinForgot : s.locked,
+          _forgotPin ? s.pinForgotBody : s.lockedBody,
+          colors.primary,
+        ),
+        const SizedBox(height: 24),
+        if (status.pinWait > 0) ...[
+          Text(s.lockedOut(status.pinWait)),
+          const SizedBox(height: 12),
+        ],
+        PhraseForm(
+          key: ValueKey(_forgotPin ? 'forgot' : 'pin'),
+          strings: s,
+          action: _forgotPin ? s.pinRemove : s.open,
+          confirm: false,
+          pin: !_forgotPin,
+          enabled: status.pinWait == 0,
+          onSubmit: (secret) => _forgotPin
+              ? _unlock(
+                  () => widget.engine.resetPin(secret),
+                  done: s.pinRemoved,
+                )
+              : _unlock(() => widget.engine.checkPin(secret)),
+        ),
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() => _forgotPin = !_forgotPin),
+          child: Text(_forgotPin ? s.pinBack : s.pinForgot),
+        ),
+        const SizedBox(height: 28),
+        ..._panic(status),
       ];
     }
     if (status.owner == EngineOwner.none) {
@@ -406,17 +472,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           onAction: () => _do(widget.engine.setup, done: s.updated),
         ),
       const SizedBox(height: 28),
-      PanicButton(
-        label: s.panic,
-        onPanic: status.phraseReady && !_busy
-            ? () => _do(widget.engine.panic)
-            : null,
-      ),
-      const SizedBox(height: 10),
-      Text(
-        status.phraseReady ? s.panicBody : s.panicNeedsPhrase,
-        style: TextStyle(color: colors.onSurfaceVariant),
-      ),
+      ..._panic(status),
       const SizedBox(height: 28),
       _row(
         s.triggers,
@@ -445,6 +501,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
     ];
   }
+
+  List<Widget> _panic(EngineStatus status) => [
+    PanicButton(
+      label: _s.panic,
+      onPanic: status.phraseReady && !_busy
+          ? () => _do(widget.engine.panic)
+          : null,
+    ),
+    const SizedBox(height: 10),
+    Text(
+      status.phraseReady ? _s.panicBody : _s.panicNeedsPhrase,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
+  ];
 
   Widget _headline(IconData icon, String title, String body, Color color) =>
       Column(
