@@ -12,6 +12,9 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "filesDir" -> result.success(filesDir.absolutePath)
+                    "version" -> result.success(
+                        packageManager.getPackageInfo(packageName, 0).versionName
+                    )
                     // Keeps a typed phrase out of screenshots and the recent-apps preview.
                     "secure" -> {
                         if (call.arguments == true) window.addFlags(FLAG_SECURE)

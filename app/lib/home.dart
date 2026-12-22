@@ -21,6 +21,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _refreshEvery = Duration(seconds: 4);
 
   EngineStatus? _status;
+  String? _version;
   String? _error;
   bool _busy = false;
   bool _refreshing = false;
@@ -32,6 +33,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.engine.appVersion().then((version) {
+      if (mounted) setState(() => _version = version);
+    }).ignore();
     _resume();
   }
 
@@ -165,7 +169,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final status = _status;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Custos'),
+        title: Text.rich(
+          TextSpan(
+            text: 'Custos',
+            children: [
+              if (_version != null)
+                TextSpan(
+                  text: '  v$_version',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
         actions: [if (status != null && _error == null) _menu(status)],
       ),
       body: SafeArea(
@@ -373,7 +391,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
       _row(
         s.engineRow,
-        status.owner == EngineOwner.module ? s.engineModule : s.engineApp,
+        status.owner == EngineOwner.module
+            ? s.engineModule
+            : '${s.engineApp} · ${status.appEngineVersion}',
         true,
       ),
       const SizedBox(height: 20),

@@ -91,7 +91,11 @@ A paranoid-level defensive Magisk module designed to neutralize forensic extract
 - Magisk 20.4+ installed
 - ARM64 device (recommended)
 
-### Steps
+### Option A: the app (no module)
+
+Download `custos-app-vX.Y.Z.apk` from the [latest release](https://github.com/E1DIGITALPF/Custos/releases/latest), install it, grant it root and follow the screen. It is a prototype for ARM64 phones, tested on one phone (Android 13 with Magisk). See `app/README.md`.
+
+### Option B: the Magisk module
 
 1. Download the latest release ZIP
 2. Open Magisk Manager

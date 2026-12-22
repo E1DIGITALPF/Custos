@@ -19,8 +19,8 @@ class FakeEngine implements Engine {
     'failures': 0,
     'max_failures': 3,
     'lockout_seconds': 0,
-    'app_engine_id': 'a',
-    'bundled_engine_id': 'a',
+    'app_engine_id': 'v1.2.3-abcd',
+    'bundled_engine_id': 'v1.2.3-abcd',
   };
   final calls = <String>[];
   String? failWith;
@@ -29,6 +29,9 @@ class FakeEngine implements Engine {
     calls.add(call);
     if (failWith != null) throw EngineException(failWith!);
   }
+
+  @override
+  Future<String?> appVersion() async => '9.8.7';
 
   @override
   Future<EngineStatus> status() async {

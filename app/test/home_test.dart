@@ -176,6 +176,13 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('shows the app and engine versions', (tester) async {
+    await open(tester, FakeEngine());
+    expect(find.textContaining('v9.8.7'), findsOneWidget);
+    expect(find.text('This app · v1.2.3'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no root explains what to do, in Spanish too', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);

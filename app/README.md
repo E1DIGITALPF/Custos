@@ -22,9 +22,13 @@ Remove the engine from the app's menu **before** uninstalling the app. Uninstall
 cd app
 tool/pack_engine.sh      # again after any change to the engine scripts
 flutter test
-flutter build apk --release --target-platform android-arm64
+tool/build_apk.sh        # packs the engine and builds with the version in module.prop
 ```
 
 Release signing reads `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without it the debug key is used.
+
+## Releases
+
+The app and the module share one version. Each release gets `custos-app-vX.Y.Z.apk` from `.github/workflows/app-apk.yml`, signed by `tool/sign_apk.sh` with the `APP_SIGNING_KEY` repository secret (base64 of a `tar.gz` with `release.jks` and `key.properties`). Losing that key means users must uninstall the app before they can update.
 
 `sudo test/engine/run.sh` runs the controller and the real engine scripts in a throwaway root file system with stubbed Android commands (needs `busybox-static`, `pgrep` and `pkill`).

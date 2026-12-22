@@ -23,6 +23,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: Run release-please
         id: release
@@ -45,3 +48,13 @@ jobs:
           PATCH: ${{ steps.release.outputs.patch }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tools/release/publish.sh
+
+  # Separate job: if the app fails to build, the module is already published.
+  app:
+    needs: release
+    if: ${{ needs.release.outputs.release_created }}
+    uses: ./.github/workflows/app-apk.yml
+    with:
+      tag: ${{ needs.release.outputs.tag_name }}
+    secrets:
+      APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}

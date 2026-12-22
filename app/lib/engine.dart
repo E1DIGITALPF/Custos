@@ -46,6 +46,10 @@ class EngineStatus {
       (owner == EngineOwner.app && moduleRunning) ||
       (owner != EngineOwner.app && appRunning);
 
+  /// `v1.3.3-0eb351c0` (version and content id) without the id. Empty for the module.
+  String get appEngineVersion =>
+      owner == EngineOwner.app ? appEngineId.split('-').first : '';
+
   bool get updateAvailable =>
       owner == EngineOwner.app && appEngineId != bundledEngineId;
 }
@@ -79,6 +83,9 @@ class Engine {
 
   static Future<void> setSecure(bool on) =>
       _host.invokeMethod<void>('secure', on);
+
+  /// The version Android has installed, e.g. `1.3.3`.
+  Future<String?> appVersion() => _host.invokeMethod<String>('version');
 
   Future<EngineStatus> status() async => EngineStatus(await _run('status'));
   Future<void> setup([String? phrase]) => _run('setup', phrase);
