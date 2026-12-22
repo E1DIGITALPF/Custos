@@ -307,6 +307,24 @@ check "empty state without a phrase cannot lock anyone out" NORMAL "$(after_boot
 mv "$R/tmp/phrase" "$R/data/adb/custos/recovery_phrase.enc"
 : > "$SF"; check "engine update repairs an empty state" '"ok":true' "$(ctl setup)"
 check "to normal" '"state":"NORMAL"' "$(ctl status)"
+
+# Seen on a phone: Android keeps linking its USB data functions, before and after the
+# recovery. That must not bring the panic back (and with restart on panic, a boot loop).
+rm -f "$R/tmp/slow"
+G=/config/usb_gadget/g1/configs/b.1; mkdir -p "$R$G"
+in_sh "setsid sh -c 'while [ -d $G ]; do : > $G/ffs.mtp; sleep 0.05; done' </dev/null >/dev/null 2>&1 &"
+ctl set panic_reboot on >/dev/null; ctl panic >/dev/null; sleep 1; boot; sleep 4
+N="$(reboots)"
+check "still in panic after the restart" HOSTILE "$(cut -d: -f1 "$SF")"
+L="$(wc -l < "$R/tmp/calls")"
+check "the phrase ends it with USB busy" '"ok":true' "$(ctl recover "$PH")"
+sleep 10
+check "the panic does not come back" "NORMAL 0" "$(cut -d: -f1 "$SF") $(airplane)"
+check "nor does the phone restart again" "$N" "$(reboots)"
+check "ADB is not opened by the recovery" closed "$(tail -n "+$L" "$R/tmp/calls" | grep -qE '^start adbd|adb_enabled 1' || echo closed)"
+check "a person can still panic right after" '"ok":true' "$(ctl panic)"
+sleep 1; ctl recover "$PH" >/dev/null; ctl set panic_reboot off >/dev/null
+rm -rf "$R/config"
 rm -f "$R/tmp/slow" "$R/tmp/prop.debug.atrace.tags.enableflags"
 printf '#!/bin/sh\necho "settings $*" >> /tmp/calls\nexit 0\n' > "$R/stub/settings"
 
@@ -328,6 +346,7 @@ boot
 check "weak anomaly alerts" ALERT "$(state)"
 sleep 4
 check "boot alert expires, charger does not escalate it" NORMAL "$(state)"
+rm -f "$R/data/adb/custos/.recovered_at" # automatic triggers rest for a minute after a recovery
 prop gsm.sim.state LOADED; sleep 2.5
 prop gsm.sim.state ABSENT; sleep 8
 check "real SIM removal + USB still escalates" HOSTILE "$(state)"

@@ -158,7 +158,7 @@ log_info "Starting lockscreen monitor..."
             # Check if we've exceeded threshold (5 failures)
             if [ "$FAIL_DIFF" -ge 5 ]; then
                 log_warn "Multiple unlock failures detected - activating hostile mode"
-                run_detached sh "${MODDIR}/common/hostile_mode.sh" activate
+                run_detached sh "${MODDIR}/common/hostile_mode.sh" activate lockscreen_fail
             fi
         fi
 

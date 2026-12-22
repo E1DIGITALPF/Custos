@@ -203,6 +203,7 @@ monitor_usb_state() {
     local check_interval=1
     local last_functions=""
     local data_attempt_count=0
+    local first_attempt=0 now
     
     while true; do
         # Check if hostile mode is active
@@ -231,7 +232,14 @@ monitor_usb_state() {
         # Detect data mode attempts
         if echo "$current_functions" | grep -qiE "(adb|mtp|ptp|rndis|ncm|mass_storage|accessory)"; then
             log_warn "USB data mode attempt detected: $current_functions"
-            data_attempt_count=$((data_attempt_count + 1))
+            # Three attempts in a minute, outside a panic. Attempts blocked during one must
+            # not count, or the panic starts again as soon as the phrase ends it.
+            now=$(date +%s)
+            if is_hostile_mode || [ $((now - first_attempt)) -gt 60 ]; then
+                data_attempt_count=0
+                first_attempt=$now
+            fi
+            is_hostile_mode || data_attempt_count=$((data_attempt_count + 1))
             
             # Immediately block
             enforce_charge_only
@@ -239,7 +247,7 @@ monitor_usb_state() {
             # If multiple attempts, escalate to hostile mode
             if [ $data_attempt_count -ge 3 ] && ! is_hostile_mode; then
                 log_warn "Multiple USB data attempts - activating hostile mode"
-                sh "${MODDIR}/common/hostile_mode.sh" activate
+                sh "${MODDIR}/common/hostile_mode.sh" activate usb_data
             fi
         fi
         
@@ -280,7 +288,7 @@ monitor_usb_inotify() {
             
             # Check for escalation to hostile mode
             if ! is_hostile_mode && is_alert_mode; then
-                sh "${MODDIR}/common/hostile_mode.sh" activate
+                sh "${MODDIR}/common/hostile_mode.sh" activate usb_data
             fi
         done
     else

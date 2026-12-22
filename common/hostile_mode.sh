@@ -18,6 +18,9 @@ TRIGGER_CONF="${DATA_DIR}/triggers.conf"
 # Airplane mode setting (0 or 1) from before the last panic
 AIRPLANE_BEFORE="${DATA_DIR}/.airplane_before"
 
+# When the last recovery happened
+RECOVERED_AT="${DATA_DIR}/.recovered_at"
+
 # Trigger state tracking
 VOLUME_DOWN_COUNT=0
 VOLUME_DOWN_FIRST=0
@@ -75,6 +78,17 @@ activate_hostile_mode() {
     
     log_warn "=== HOSTILE MODE ACTIVATION ==="
     log_warn "Trigger source: $trigger_source"
+    
+    # Android moves USB and radios around for a while after a recovery. Only a person may
+    # bring the panic back in that time.
+    case "$trigger_source" in
+        usb_data|lockscreen_fail|sim_*|boot_anomaly*)
+            if just_recovered; then
+                log_warn "Ignoring $trigger_source right after a recovery"
+                return 0
+            fi
+            ;;
+    esac
     
     # Already in hostile mode?
     if is_hostile_mode; then
@@ -142,6 +156,12 @@ activate_hostile_mode() {
 ##########################################################################################
 # HOSTILE MODE ENFORCEMENT
 ##########################################################################################
+
+just_recovered() {
+    local since
+    since=$(cat "$RECOVERED_AT" 2>/dev/null)
+    [ -n "$since" ] && [ $(($(date +%s) - since)) -lt 60 ]
+}
 
 # Undo what hostile mode did to the radios and the fingerprint. A pass of the enforcement
 # loop that began before the recovery can turn airplane mode on again after it, so the
@@ -534,16 +554,17 @@ deactivate_hostile_mode() {
     log_info "Deactivating hostile mode"
     
     # Stop enforcement
+    date +%s > "$RECOVERED_AT"
     set_state "NORMAL"
     
     # Remove recovery validation file
     rm -f "${DATA_DIR}/.recovery_validated"
     
-    # Restore USB
-    sh "${MODDIR}/common/usb_defense.sh" restore --force
-    
-    # Restore ADB
-    sh "${MODDIR}/common/adb_neutralizer.sh" restore --force
+    # USB data and ADB stay blocked, as they are in normal mode too. Opening them here
+    # only made the USB monitor see a data attempt and start the panic again.
+    if [ -w /proc/sys/kernel/deny_new_usb ]; then
+        echo 0 > /proc/sys/kernel/deny_new_usb 2>/dev/null
+    fi
     
     # Restore radios and fingerprint
     restore_connections
