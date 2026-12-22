@@ -1,0 +1,450 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'engine.dart';
+import 'panic_button.dart';
+import 'phrase_form.dart';
+import 'strings.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.engine});
+
+  final Engine engine;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  static const _refreshEvery = Duration(seconds: 4);
+
+  EngineStatus? _status;
+  String? _error;
+  bool _busy = false;
+  bool _refreshing = false;
+  Timer? _timer;
+
+  Strings get _s => Strings.of(View.of(context).platformDispatcher.locale);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _resume();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    widget.engine.close();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _resume();
+    } else if (state == AppLifecycleState.paused) {
+      _timer?.cancel();
+    }
+  }
+
+  void _resume() {
+    _timer?.cancel();
+    _timer = Timer.periodic(_refreshEvery, (_) {
+      // Without root, wait for the person: every try may show a Magisk prompt.
+      if (_error == null) _refresh();
+    });
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      final status = await widget.engine.status();
+      if (mounted) {
+        setState(() {
+          _status = status;
+          _error = null;
+        });
+      }
+    } on EngineException catch (e) {
+      if (mounted) setState(() => _error = e.code);
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<bool> _do(Future<void> Function() command, {String? done}) async {
+    setState(() => _busy = true);
+    var success = false;
+    try {
+      await command();
+      success = true;
+      if (mounted && done != null) _say(done);
+    } on EngineException catch (e) {
+      if (mounted) _say(_s.error(e.code));
+    }
+    await _refresh();
+    if (mounted) setState(() => _busy = false);
+    return success;
+  }
+
+  Future<void> _confirm(
+    String title,
+    String body,
+    Future<void> Function() command, {
+    String? done,
+  }) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_s.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(title),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await _do(command, done: done);
+  }
+
+  void _useAppEngine() => _confirm(
+    _s.useAppEngine,
+    _s.useAppEngineBody,
+    widget.engine.takeover,
+    done: _s.rebootPending,
+  );
+
+  void _editPhrase() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          24 + MediaQuery.viewInsetsOf(sheet).bottom,
+        ),
+        child: PhraseForm(
+          strings: _s,
+          action: _s.changePhrase,
+          onSubmit: (phrase) async {
+            final ok = await _do(
+              () => widget.engine.setPhrase(phrase),
+              done: _s.phraseSaved,
+            );
+            if (ok && sheet.mounted) Navigator.pop(sheet);
+            return ok;
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Custos'),
+        actions: [if (status != null && _error == null) _menu(status)],
+      ),
+      body: SafeArea(
+        child: _error != null
+            ? _failure(_error!)
+            : status == null
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: _content(status),
+              ),
+      ),
+    );
+  }
+
+  Widget _menu(EngineStatus status) {
+    final engine = widget.engine;
+    final locked = _busy || status.hostile || status.lockdown;
+    final items = <(String, VoidCallback)>[
+      (
+        _s.copyDiagnostics,
+        () => _do(() async {
+          await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
+        }, done: _s.diagnosticsCopied),
+      ),
+      if (status.owner == EngineOwner.app && status.phraseReady)
+        (
+          _s.panicTest,
+          () => _confirm(_s.panicTest, _s.panicTestBody, engine.panicTest),
+        ),
+      if (status.owner == EngineOwner.module) (_s.useAppEngine, _useAppEngine),
+      if (status.owner == EngineOwner.app) ...[
+        if (status.moduleInstalled && !status.moduleRunning)
+          (
+            _s.removeModule,
+            () => _confirm(
+              _s.removeModule,
+              _s.removeModuleBody,
+              engine.removeModule,
+              done: _s.moduleRemoved,
+            ),
+          ),
+        if (status.moduleInstalled)
+          (
+            _s.useModule,
+            () => _confirm(
+              _s.useModule,
+              _s.useModuleBody,
+              engine.handback,
+              done: _s.rebootPending,
+            ),
+          ),
+        (
+          _s.removeEngine,
+          () => _confirm(
+            _s.removeEngine,
+            _s.removeEngineBody,
+            engine.remove,
+            done: _s.removed,
+          ),
+        ),
+      ],
+    ];
+    return PopupMenuButton<VoidCallback>(
+      enabled: !locked,
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        for (final (label, action) in items)
+          PopupMenuItem(value: action, child: Text(label)),
+      ],
+    );
+  }
+
+  Widget _failure(String code) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _s.error(code),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          if (code == 'no_root') ...[
+            const SizedBox(height: 12),
+            Text(_s.noRootBody, textAlign: TextAlign.center),
+          ],
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: () {
+              setState(() {
+                _error = null;
+                _status = null;
+              });
+              _refresh();
+            },
+            child: Text(_s.retry),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  List<Widget> _content(EngineStatus status) {
+    final s = _s;
+    final colors = Theme.of(context).colorScheme;
+    const amber = Color(0xFFD29922);
+
+    if (status.lockdown) {
+      return [_headline(Icons.lock, s.lockdown, s.lockdownBody, colors.error)];
+    }
+    if (status.hostile) {
+      return [
+        _headline(Icons.gpp_maybe, s.hostile, s.hostileBody, colors.error),
+        const SizedBox(height: 24),
+        Text(
+          status.lockoutSeconds > 0
+              ? s.lockedOut(status.lockoutSeconds)
+              : s.attemptsLeft(status.attemptsLeft),
+          style: TextStyle(
+            color: status.attemptsLeft <= 1 || status.lockoutSeconds > 0
+                ? colors.error
+                : colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        PhraseForm(
+          key: const ValueKey('recover'),
+          strings: s,
+          action: s.recover,
+          confirm: false,
+          enabled: status.lockoutSeconds == 0,
+          onSubmit: (phrase) =>
+              _do(() => widget.engine.recover(phrase), done: s.recovered),
+        ),
+      ];
+    }
+    if (status.owner == EngineOwner.none) {
+      return [
+        _headline(
+          Icons.shield_outlined,
+          s.notInstalled,
+          status.phraseReady ? s.notInstalledReadyBody : s.notInstalledBody,
+          amber,
+        ),
+        const SizedBox(height: 24),
+        if (status.phraseReady)
+          FilledButton(
+            onPressed: _busy
+                ? null
+                : () => _do(widget.engine.setup, done: s.activated),
+            child: Text(s.activate),
+          )
+        else
+          PhraseForm(
+            key: const ValueKey('setup'),
+            strings: s,
+            action: s.activate,
+            onSubmit: (phrase) =>
+                _do(() => widget.engine.setup(phrase), done: s.activated),
+          ),
+      ];
+    }
+    return [
+      if (!status.allRunning)
+        _headline(Icons.gpp_maybe, s.partial, s.partialBody, amber)
+      else if (status.state == 'ALERT')
+        _headline(Icons.shield, s.alert, s.alertBody, amber)
+      else
+        _headline(Icons.shield, s.protected, s.protectedBody, colors.primary),
+      if (!status.allRunning && status.owner == EngineOwner.module)
+        _notice(s.moduleFault, action: s.useAppEngine, onAction: _useAppEngine),
+      if (status.rebootPending) _notice(s.rebootPending),
+      if (status.updateAvailable && !status.rebootPending)
+        _notice(
+          s.updateAvailable,
+          action: s.update,
+          onAction: () => _do(widget.engine.setup, done: s.updated),
+        ),
+      const SizedBox(height: 28),
+      PanicButton(
+        label: s.panic,
+        onPanic: status.phraseReady && !_busy
+            ? () => _do(widget.engine.panic)
+            : null,
+      ),
+      const SizedBox(height: 10),
+      Text(
+        status.phraseReady ? s.panicBody : s.panicNeedsPhrase,
+        style: TextStyle(color: colors.onSurfaceVariant),
+      ),
+      const SizedBox(height: 28),
+      _row(
+        s.triggers,
+        status.triggersRunning ? s.running : s.stopped,
+        status.triggersRunning,
+      ),
+      _row(s.usb, status.usbRunning ? s.running : s.stopped, status.usbRunning),
+      _row(s.adb, status.adbRunning ? s.running : s.stopped, status.adbRunning),
+      _row(
+        s.phraseRow,
+        status.phraseReady ? s.phraseOk : s.phraseMissing,
+        status.phraseReady,
+      ),
+      _row(
+        s.engineRow,
+        status.owner == EngineOwner.module ? s.engineModule : s.engineApp,
+        true,
+      ),
+      const SizedBox(height: 20),
+      OutlinedButton(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: _busy ? null : _editPhrase,
+        child: Text(status.phraseReady ? s.changePhrase : s.choosePhrase),
+      ),
+    ];
+  }
+
+  Widget _headline(IconData icon, String title, String body, Color color) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 12),
+          Icon(icon, size: 56, color: color),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: TextStyle(
+              fontSize: 16,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+
+  Widget _notice(String text, {String? action, VoidCallback? onAction}) =>
+      Container(
+        margin: const EdgeInsets.only(top: 20),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text),
+            if (action != null)
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: _busy ? null : onAction,
+                child: Text(action),
+              ),
+          ],
+        ),
+      );
+
+  Widget _row(String label, String value, bool good) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 16))),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            color: good
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : Theme.of(context).colorScheme.error,
+          ),
+        ),
+      ],
+    ),
+  );
+}
