@@ -124,11 +124,13 @@ Phrase hash, state, settings and records live in `/data/adb/custos`, readable by
 
 ## The Magisk module
 
-Custos began as a Magisk module with the same engine. The app replaces it, and **the module is being retired**. New users should install the app only.
+Custos began as a Magisk module with the same engine. The app replaces it, and **the module is retired**. New users should install the app only.
+
+The last version of the module installs the app for you and keeps protecting the phone until you switch. Your phrase, settings and state stay. On a phone without Custos, its ZIP installs only the app.
 
 If you still have the module:
 
-1. Install the app and choose ⋮ > **Use the app engine**. Your phrase and settings stay.
+1. Update the module in Magisk or install the app yourself. Restart, open the app and choose ⋮ > **Use the app engine**. Your phrase and settings stay.
 2. Restart and check that it says **Protected**.
 3. Choose ⋮ > **Delete the Magisk module** and restart.
 

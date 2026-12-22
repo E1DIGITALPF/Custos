@@ -2,9 +2,9 @@ name: Release
 
 # release-please reads the Conventional Commits landed on master and keeps an
 # open "release PR" that bumps the version and the CHANGELOG. Merging that PR
-# cuts the vX.Y.Z tag and a GitHub Release; the follow-up steps then sync
-# module.prop, build the flashable ZIP, attach it to the Release and publish
-# update.json so Magisk/KernelSU can offer the update in-app.
+# cuts the vX.Y.Z tag and a GitHub Release. The follow-up jobs sync module.prop,
+# build and sign the app, build the module ZIP with the app inside, and publish
+# update.json so Magisk can offer the update.
 
 on:
   push:
@@ -39,17 +39,15 @@ jobs:
         if: ${{ steps.release.outputs.release_created }}
         uses: actions/checkout@v4
 
-      - name: Publish module artifacts
+      - name: Sync the version
         if: ${{ steps.release.outputs.release_created }}
         env:
           TAG: ${{ steps.release.outputs.tag_name }}
           MAJOR: ${{ steps.release.outputs.major }}
           MINOR: ${{ steps.release.outputs.minor }}
           PATCH: ${{ steps.release.outputs.patch }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash tools/release/publish.sh
+        run: bash tools/release/sync_version.sh
 
-  # Separate job: if the app fails to build, the module is already published.
   app:
     needs: release
     if: ${{ needs.release.outputs.release_created }}
@@ -58,3 +56,19 @@ jobs:
       tag: ${{ needs.release.outputs.tag_name }}
     secrets:
       APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
+
+  # The module carries the signed app, so it waits for it. If the app fails, module users
+  # are not offered anything; fix it, re-run the failed jobs and this follows.
+  module:
+    needs: [release, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Publish the module
+        env:
+          TAG: ${{ needs.release.outputs.tag_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/publish_module.sh
