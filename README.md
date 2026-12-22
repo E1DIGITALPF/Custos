@@ -91,6 +91,7 @@ The app switches the volume and SIM triggers in ⋮ > **Settings**. All settings
 ### Known problems
 
 - **Version 1.4.0 and earlier can crash the phone when you leave panic mode.** Seen on one phone: it restarts after the right phrase, sometimes back into panic mode. Update before you use panic mode.
+- **In version 1.6.0 and earlier, USB and ADB blocking can pause for up to a minute.** It happens if the phone restarts, or Android ends Custos, just while it is closing the port. Seen in simulation only.
 - Signing out of apps is incomplete. The search through every app's settings and databases does not work, so only a few well-known apps and cached files are covered.
 - `lockscreen_fail` (5 wrong PINs) is not reliable. It needs all 5 failures within one 5-second check, depends on a log message that may not exist on your phone, and ignores the settings file.
 - `screen_off_usb`, `hostile_min_duration`, `trigger_cooldown`, `trusted_device_recovery` and the logging options in that file do nothing.

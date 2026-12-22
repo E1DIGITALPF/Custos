@@ -468,7 +468,7 @@ cmd_diagnose() {
         echo "android $(getprop ro.build.version.release), $(magisk -c 2>/dev/null)"
         echo "module $(sed -n 's/^version=//p' "${MODULE_DIR}/module.prop" 2>/dev/null)"
         echo "uptime $(cut -d. -f1 /proc/uptime)s"
-        echo "locks adb=$(age_of "${DATA_DIR}/.adb_lock.d") usb=$(age_of "${DATA_DIR}/.usb_lock.d")"
+        echo "locks adb=$(age_of "${DATA_DIR}/.adb_lock") usb=$(age_of "${DATA_DIR}/.usb_lock")"
         echo "alert reason: $(cat "${DATA_DIR}/.alert_reason" 2>/dev/null), sim: $(getprop gsm.sim.state)"
         echo "last boot anomaly ($(age_of "${DATA_DIR}/boot_anomaly.log") ago): $(cat "${DATA_DIR}/boot_anomaly.log" 2>/dev/null)"
         echo "screen: $(dumpsys power 2>/dev/null | grep -m1 'Display Power')"
