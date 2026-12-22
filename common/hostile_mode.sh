@@ -21,6 +21,9 @@ AIRPLANE_BEFORE="${DATA_DIR}/.airplane_before"
 # When the last recovery happened
 RECOVERED_AT="${DATA_DIR}/.recovered_at"
 
+# There while a recovery still has to bring the connections back
+RESTORING="${DATA_DIR}/.restoring"
+
 # Trigger state tracking
 VOLUME_DOWN_COUNT=0
 VOLUME_DOWN_FIRST=0
@@ -84,7 +87,7 @@ activate_hostile_mode() {
     case "$trigger_source" in
         usb_data|lockscreen_fail|sim_*|boot_anomaly*)
             if just_recovered; then
-                log_warn "Ignoring $trigger_source right after a recovery"
+                trace "ignoring $trigger_source right after a recovery"
                 return 0
             fi
             ;;
@@ -101,6 +104,9 @@ activate_hostile_mode() {
     
     # Record activation
     set_state "HOSTILE"
+    rm -f "$RESTORING"
+    trace "panic by $trigger_source"
+    export CUSTOS_TRIGGER="$trigger_source"
     echo "${trigger_source}:${timestamp}" >> "${DATA_DIR}/hostile_activations.log"
     
     # PHASE 1: IMMEDIATE ACTIONS (Critical Path)
@@ -159,6 +165,7 @@ activate_hostile_mode() {
 
 just_recovered() {
     local since
+    [ -e "$RESTORING" ] && return 0
     since=$(cat "$RECOVERED_AT" 2>/dev/null)
     [ -n "$since" ] && [ $(($(date +%s) - since)) -lt 60 ]
 }
@@ -544,6 +551,14 @@ monitor_all_triggers() {
 # DEACTIVATION (REQUIRES RECOVERY)
 ##########################################################################################
 
+finish_recovery() {
+    date +%s > "$RECOVERED_AT"
+    trace "restoring connections"
+    restore_connections
+    rm -f "$RESTORING"
+    trace "recovery finished"
+}
+
 deactivate_hostile_mode() {
     # This should only be called after recovery phrase validation
     if [ ! -f "${DATA_DIR}/.recovery_validated" ]; then
@@ -556,6 +571,12 @@ deactivate_hostile_mode() {
     # Stop enforcement
     date +%s > "$RECOVERED_AT"
     set_state "NORMAL"
+    touch "$RESTORING"
+    
+    # On disk before anything else is touched. If the phone restarts from here on, it
+    # comes back out of the panic and only finishes restoring.
+    timeout 10 sync 2>/dev/null || sync
+    trace "phrase accepted, state saved"
     
     # Remove recovery validation file
     rm -f "${DATA_DIR}/.recovery_validated"
@@ -567,7 +588,7 @@ deactivate_hostile_mode() {
     fi
     
     # Restore radios and fingerprint
-    restore_connections
+    finish_recovery
     
     log_info "Normal mode restored"
     
@@ -595,6 +616,10 @@ case "$1" in
         ;;
     "deactivate")
         deactivate_hostile_mode
+        ;;
+    "finish_recovery")
+        # Called by service.sh when a restart cut a recovery short
+        finish_recovery
         ;;
     "monitor")
         monitor_all_triggers

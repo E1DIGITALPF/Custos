@@ -202,7 +202,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _menu(EngineStatus status) {
     final engine = widget.engine;
-    final locked = _busy || status.hostile || status.lockdown;
+    final diagnostics = (
+      _s.copyDiagnostics,
+      () => _do(() async {
+        await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
+      }, done: _s.diagnosticsCopied),
+    );
     final items = <(String, VoidCallback)>[
       if (status.owner == EngineOwner.app && !status.updateAvailable)
         (
@@ -220,12 +225,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (!await engine.openReleases() && mounted) _say(_s.noBrowser);
         }),
       ),
-      (
-        _s.copyDiagnostics,
-        () => _do(() async {
-          await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
-        }, done: _s.diagnosticsCopied),
-      ),
+      diagnostics,
       if (status.owner == EngineOwner.app && status.phraseReady)
         (
           _s.panicTest,
@@ -265,10 +265,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ],
     ];
     return PopupMenuButton<VoidCallback>(
-      enabled: !locked,
+      enabled: !_busy,
       onSelected: (action) => action(),
       itemBuilder: (_) => [
-        for (final (label, action) in items)
+        // In a panic only the report: it is when something may need explaining.
+        for (final (label, action)
+            in status.hostile || status.lockdown ? [diagnostics] : items)
           PopupMenuItem(value: action, child: Text(label)),
       ],
     );

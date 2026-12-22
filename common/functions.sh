@@ -30,6 +30,15 @@ log_debug() {
     [ "$DEBUG" = "1" ] && log -t "$LOG_TAG" -p d "$1"
 }
 
+# What starts and ends a panic, written to disk at once: a phone that dies in the middle
+# of it leaves nothing in logcat. Never pass the phrase or anything personal here.
+TRACE_FILE="${DATA_DIR}/trace.log"
+trace() {
+    log_info "$*"
+    echo "$(date +%s) $*" >> "$TRACE_FILE"
+    dd if=/dev/null of="$TRACE_FILE" conv=notrunc,fsync 2>/dev/null
+}
+
 # State management
 get_current_state() {
     if [ -f "$STATE_FILE" ]; then
@@ -82,10 +91,10 @@ repair_state() {
     if [ ! -d "$PANIC_WITNESS" ] && [ ! -e "$STATE_FILE" ]; then
         write_state NORMAL
     elif [ -n "$phrase" ] && [ "$phrase" != "$default" ]; then
-        log_warn "State '$state' lost or cut short - returning to HOSTILE"
+        trace "state '$state' lost or cut short, back to HOSTILE"
         write_state HOSTILE
     else
-        log_warn "State '$state' lost and no personal phrase - returning to NORMAL"
+        trace "state '$state' lost and no personal phrase, back to NORMAL"
         write_state NORMAL
     fi
 }

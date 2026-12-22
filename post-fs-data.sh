@@ -247,6 +247,9 @@ activate_early_defense() {
 ##########################################################################################
 
 . "${MODDIR}/common/functions.sh"
+[ "$(wc -l < "$TRACE_FILE" 2>/dev/null || echo 0)" -gt 200 ] \
+    && tail -n 100 "$TRACE_FILE" > "${TRACE_FILE}.new" && mv -f "${TRACE_FILE}.new" "$TRACE_FILE"
+trace "boot: state $(get_current_state), reason $(getprop ro.boot.bootreason), $(getprop sys.boot.reason)"
 repair_state
 
 # Check for existing hostile state (persisted from previous boot)

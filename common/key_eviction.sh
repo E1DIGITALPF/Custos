@@ -104,6 +104,7 @@ panic_reboot_bfu() {
     # most effective "evict keys from memory" action we have.
     log_warn "PANIC: rebooting to Before-First-Unlock state to evict keys"
     echo "EVICTION:$(date +%s):REBOOT_BFU" >> /data/adb/custos/eviction.log
+    trace "restart on panic"
     state=$(get_current_state)
     write_state "${state:-HOSTILE}"
     sync
@@ -122,10 +123,23 @@ panic_test_running() {
     [ -n "$boot" ] && [ "${marker%% *}" = "$boot" ]
 }
 
+# Whatever goes wrong, automatic triggers must not trap the phone in a restart loop: for
+# ten minutes after a recovery only a person's own panic restarts it.
+repeated_automatic_panic() {
+    local since
+    case "$CUSTOS_TRIGGER" in app_button|volume_panic|power_button|manual|"") return 1 ;; esac
+    since=$(cat /data/adb/custos/.recovered_at 2>/dev/null)
+    [ -n "$since" ] && [ $(($(date +%s) - since)) -lt 600 ]
+}
+
 # Reboot only if the operator opted in via the flag file (see top of this file).
 maybe_panic_reboot() {
+    # The slow part of the eviction may finish after the phrase has ended the panic.
+    case "$(get_current_state)" in NORMAL|ALERT|TRAVELER) return ;; esac
     if [ -f "$PANIC_REBOOT_FLAG" ] && panic_test_running; then
         log_info "panic test running; skipping BFU reboot"
+    elif [ -f "$PANIC_REBOOT_FLAG" ] && repeated_automatic_panic; then
+        trace "no restart: automatic panic soon after a recovery"
     elif [ -f "$PANIC_REBOOT_FLAG" ]; then
         panic_reboot_bfu
     else

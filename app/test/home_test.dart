@@ -192,6 +192,18 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('in a panic the menu only offers the diagnostics', (
+    tester,
+  ) async {
+    await open(tester, FakeEngine({'state': 'HOSTILE'}));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy diagnostics'), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Remove the engine'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('settings show and change the switches', (tester) async {
     final engine = FakeEngine();
     await open(tester, engine);

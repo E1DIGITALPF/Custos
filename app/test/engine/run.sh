@@ -308,6 +308,26 @@ mv "$R/tmp/phrase" "$R/data/adb/custos/recovery_phrase.enc"
 : > "$SF"; check "engine update repairs an empty state" '"ok":true' "$(ctl setup)"
 check "to normal" '"state":"NORMAL"' "$(ctl status)"
 
+# The phone dies while the connections are being restored, right after a correct phrase.
+panic_and_restart 0; rm -f "$R/tmp/slow"
+cp "$R/stub/cmd" "$R/tmp/cmd.good"
+printf '#!/bin/sh\ncase "$*" in *"airplane-mode disable") pkill -9 -f "custos-app/|app_ctl" ;; esac\n' > "$R/stub/cmd"
+timeout 5 $IN /data/adb/magisk/busybox sh /data/app/app_ctl.sh recover "$PH" >/dev/null 2>&1 || true
+check "cut short with airplane mode still on" "NORMAL 1" "$(cut -d: -f1 "$SF") $(airplane)"
+cp "$R/tmp/cmd.good" "$R/stub/cmd"
+check "the restart ends the recovery, not brings the panic back" "NORMAL 0" "$(after_boot)"
+T="$(cat "$R/data/adb/custos/trace.log")"
+check "the trace shows it" "phrase accepted, state saved" "$T"
+check "and how it ended" "recovery finished" "$T"
+check "diagnostics include the trace" "phrase accepted" "$(ctl diagnose | python3 -Ic 'import json,sys,base64; print(base64.b64decode(json.load(sys.stdin)["text"]).decode())')"
+# Automatic panics after a recovery never restart the phone, whatever starts them.
+ctl set panic_reboot on >/dev/null; N="$(reboots)"
+date -d @$(($(date +%s) - 120)) +%s > "$R/data/adb/custos/.recovered_at"
+in_sh "setsid sh $A/common/hostile_mode.sh activate usb_data </dev/null >/dev/null 2>&1 &"; sleep 5
+check "an automatic panic two minutes later" HOSTILE "$(cut -d: -f1 "$SF")"
+check "does not restart the phone" "$N" "$(reboots)"
+ctl recover "$PH" >/dev/null; ctl set panic_reboot off >/dev/null
+
 # Seen on a phone: Android keeps linking its USB data functions, before and after the
 # recovery. That must not bring the panic back (and with restart on panic, a boot loop).
 rm -f "$R/tmp/slow"
