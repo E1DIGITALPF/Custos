@@ -103,6 +103,16 @@ class Engine {
   /// The version Android has installed, e.g. `1.3.3`.
   Future<String?> appVersion() => _host.invokeMethod<String>('version');
 
+  /// Whether the first-run tutorial was finished or skipped. Needs no root.
+  Future<bool> tutorialSeen() async => (await _tutorialMark()).exists();
+  Future<void> markTutorialSeen() async =>
+      (await _tutorialMark()).writeAsString('');
+
+  Future<File> _tutorialMark() async {
+    filesDir ??= await _host.invokeMethod<String>('filesDir');
+    return File('$filesDir/tutorial_seen');
+  }
+
   Future<EngineStatus> status() async => EngineStatus(await _run('status'));
   Future<void> setup([String? phrase]) => _run('setup', phrase);
   Future<void> takeover([String? phrase]) => _run('takeover', phrase);

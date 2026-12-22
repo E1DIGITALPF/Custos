@@ -24,6 +24,7 @@ class FakeEngine implements Engine {
   };
   final calls = <String>[];
   String? failWith;
+  bool seen = true;
 
   Future<void> _call(String call) async {
     calls.add(call);
@@ -34,7 +35,15 @@ class FakeEngine implements Engine {
   Future<String?> appVersion() async => '9.8.7';
 
   @override
+  Future<bool> tutorialSeen() async => seen;
+  @override
+  Future<void> markTutorialSeen() async => seen = true;
+
+  int statusCalls = 0;
+
+  @override
   Future<EngineStatus> status() async {
+    statusCalls++;
     if (failWith == 'no_root') throw const EngineException('no_root');
     return EngineStatus(json);
   }
