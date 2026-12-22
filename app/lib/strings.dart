@@ -175,6 +175,117 @@ class Strings {
     'Motor quitado. Reinicia el teléfono para terminar.',
   );
 
+  String get tourMenu => _t('Repeat the tutorial', 'Repetir el tutorial');
+  String get tourSkip => _t('Skip', 'Saltar');
+  String get tourBack => _t('Back', 'Atrás');
+  String get tourNext => _t('Next', 'Siguiente');
+  String get tourFinish => _t('Got it', 'Entendido');
+  String tourStep(int n, int total) =>
+      _t('Tutorial · $n of $total', 'Tutorial · $n de $total');
+
+  String get tourWelcome => _t('What Custos does', 'Qué hace Custos');
+  String get tourWelcomeUsb => _t(
+    'It blocks data over the USB cable, so a computer cannot copy what is on your phone.',
+    'Bloquea los datos por el cable USB, para que un ordenador no pueda copiar lo que hay en tu teléfono.',
+  );
+  String get tourWelcomeCharge => _t(
+    'Charging still works. If you want to move files by cable, you would have to remove the engine first.',
+    'Cargar sigue funcionando. Si quieres pasar archivos por cable, antes tendrías que quitar el motor.',
+  );
+  String get tourWelcomePanic => _t(
+    'If someone is about to take your phone, panic mode closes it down in seconds.',
+    'Si alguien va a quitarte el teléfono, el modo pánico lo cierra en segundos.',
+  );
+
+  String get tourPanic => _t('Panic mode', 'El modo pánico');
+  String get tourPanicButton => _t(
+    'In the app: hold the red button until it fills up. A short tap does nothing.',
+    'En la app: mantén pulsado el botón rojo hasta que se llene. Un toque corto no hace nada.',
+  );
+  String get tourPanicVolume => _t(
+    'Without opening the app: press volume down 5 times within 3 seconds.',
+    'Sin abrir la app: pulsa bajar volumen 5 veces en 3 segundos.',
+  );
+  String get tourPanicEffect => _t(
+    'The screen locks, the fingerprint stops working, apps are signed out, and there are no calls or internet.',
+    'La pantalla se bloquea, la huella deja de funcionar, se cierra la sesión de las apps y no hay llamadas ni internet.',
+  );
+  String get tourPanicWarning => _t(
+    'Once Custos is on, the volume shortcut is always real. Do not try it out for fun.',
+    'Con Custos activado, el atajo del volumen siempre va en serio. No lo pulses para probar.',
+  );
+
+  String get tourPhrase =>
+      _t('Your recovery phrase', 'Tu frase de recuperación');
+  String get tourPhraseMemorize => _t(
+    'You choose it. It is what takes your phone out of panic mode, so pick one you will not forget under stress.',
+    'La eliges tú. Es lo que saca al teléfono del modo pánico, así que usa una que no olvides con nervios.',
+  );
+  String get tourPhraseSecret => _t(
+    'Do not reuse your screen PIN, and do not keep the phrase on this phone.',
+    'No repitas el PIN de la pantalla ni guardes la frase en este teléfono.',
+  );
+  String get tourPhraseForgot => _t(
+    'If you forget it, do not guess. Leave the phone on: panic mode ends by itself after 72 hours.',
+    'Si la olvidas, no pruebes a adivinar. Deja el teléfono encendido: el modo pánico termina solo a las 72 horas.',
+  );
+  String get tourPhraseWarning => _t(
+    'The third wrong phrase locks the phone in panic mode for good. Nobody can undo it from the app.',
+    'La tercera frase incorrecta deja el teléfono en modo pánico para siempre. Nadie puede deshacerlo desde la app.',
+  );
+
+  /// Not a phrase anyone should use for real. Same in both languages.
+  static const practicePhrase = 'custos 123';
+  String get tourTry => _t('Try it safely', 'Pruébalo sin riesgo');
+  String get tourTrySafe => _t(
+    'This is a rehearsal. Nothing on this page changes your phone.',
+    'Esto es un ensayo. Nada de esta página cambia tu teléfono.',
+  );
+  String get tourTryButton =>
+      _t('Practice: hold here', 'Ensayo: mantén pulsado');
+  String get tourTryHint => _t(
+    'Keep your finger on the button until it fills up. Do not use the volume buttons here.',
+    'Deja el dedo en el botón hasta que se llene. Aquí no uses los botones de volumen.',
+  );
+  String get tourTryPanic =>
+      _t('This would be panic mode', 'Esto sería el modo pánico');
+  String get tourTryPanicBody => _t(
+    'Still a rehearsal. For real, the screen would lock now. You would unlock it with your PIN and open Custos to see this.',
+    'Sigue siendo un ensayo. De verdad, ahora se bloquearía la pantalla. La desbloquearías con tu PIN y abrirías Custos para ver esto.',
+  );
+  String tourTryPhrase(String phrase) => _t(
+    'To leave, type this practice phrase: $phrase',
+    'Para salir, escribe esta frase de ensayo: $phrase',
+  );
+  String get tourTryWrong => _t(
+    'That is not it. Here you can try as often as you want. For real, the third mistake is permanent.',
+    'No es esa. Aquí puedes probar las veces que quieras. De verdad, el tercer fallo es definitivo.',
+  );
+  String get tourTryDone => _t('That is all there is to it', 'Eso es todo');
+  String get tourTryDoneBody => _t(
+    'You entered and left panic mode. For real, you use your own phrase instead of the practice one.',
+    'Has entrado y salido del modo pánico. De verdad, usarás tu propia frase en lugar de la de ensayo.',
+  );
+  String get tourTryAgain => _t('Practice again', 'Repetir el ensayo');
+
+  String get tourStart => _t('Getting started', 'Para empezar');
+  String get tourStartRoot => _t(
+    'Magisk may ask whether to give Custos root access. Tap Grant.',
+    'Puede que Magisk pregunte si das acceso root a Custos. Toca Conceder.',
+  );
+  String get tourStartPhrase => _t(
+    'If you have no recovery phrase yet, choose it on the next screen and tap "Turn on Custos".',
+    'Si aún no tienes frase de recuperación, elígela en la siguiente pantalla y toca "Activar Custos".',
+  );
+  String get tourStartCheck => _t(
+    'A green shield and "Protected" mean that all is well. Check it after restarting the phone and before you travel.',
+    'Un escudo verde y "Protegido" indican que todo va bien. Compruébalo al reiniciar el teléfono y antes de viajar.',
+  );
+  String get tourStartMenu => _t(
+    'The three-dot menu lets you repeat this tutorial. Before uninstalling the app, use "Remove the engine" there.',
+    'En el menú de tres puntos puedes repetir este tutorial. Antes de desinstalar la app, usa ahí "Quitar el motor".',
+  );
+
   String error(String code) => switch (code) {
     'invalid_phrase' => _t('Wrong phrase', 'Frase incorrecta'),
     'locked_out' => _t(

@@ -14,6 +14,8 @@ Root is required (Magisk; KernelSU and APatch are untested). Android 8.0 or late
 - The module's `sepolicy.rule` is not applied in app mode. The engine runs in Magisk's own root domain and does not depend on it; the extra restrictions it puts on `adbd` and other apps are missing.
 - Commands reach the root shell over stdin. Magisk logs `su -c` arguments, and that would record the phrase.
 
+A short tutorial opens on first launch, before the root prompt, and can be repeated from the menu. Its panic mode rehearsal (`lib/tutorial.dart`) has no access to the engine, so it cannot start the real one.
+
 Remove the engine from the app's menu **before** uninstalling the app. Uninstalling alone leaves the engine running.
 
 ## Build
