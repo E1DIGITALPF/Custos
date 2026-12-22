@@ -1,6 +1,6 @@
 name: Upkeep watcher
 
-# Weekly check for upstream changes (Magisk, Android Security Bulletin, MMRL)
+# Weekly check for upstream changes (Magisk, Android Security Bulletin)
 # that may affect Custos. Opens or updates a single tracking issue when something
 # changes. Uses only the built-in GITHUB_TOKEN - no stored secrets.
 
@@ -43,7 +43,7 @@ jobs:
           BODY_FILE="$(mktemp)"
           {
             echo "The upkeep watcher found upstream changes that may affect Custos."
-            echo "Review each item and update the module where needed."
+            echo "Review each item and update Custos where needed."
             echo
             cat findings.md
             echo
@@ -64,10 +64,10 @@ jobs:
           set -euo pipefail
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A tools/upkeep/state.json prebuilt
+          git add -A tools/upkeep/state.json
           if git diff --cached --quiet; then
             echo "Nothing to commit."
             exit 0
           fi
-          git commit -m "chore(upkeep): refresh upstream state / bundled MMRL"
+          git commit -m "chore(upkeep): refresh upstream state"
           git push 2>&1 || echo "::warning::Could not push; findings may repeat until branch protection allows the Actions bot to push."

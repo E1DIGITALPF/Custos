@@ -14,17 +14,12 @@ Conventional Commits. No version number is bumped by hand.
    to `master`.
 5. `.github/workflows/app-apk.yml` tests and builds the app with that version, signs it
    and attaches `custos-app-vX.Y.Z.apk` (+ `.sha256`).
-6. `tools/release/publish_module.sh` puts that APK inside the module, builds the ZIP with
-   `build.sh`, attaches `custos-vX.Y.Z.zip` (+ `.sha256`) and moves `update.json`.
 
-If step 5 fails, nothing is offered to module users. Fix the cause and re-run the failed
-jobs of the **Release** run, which also does step 6.
+If step 5 fails, fix the cause and re-run the failed jobs of the **Release** run.
 
-The module is retired: its ZIP only hands over to the app. `test_module.sh` installs it in
-a sandbox for each kind of phone (needs root).
-
-`update.json` is the channel Magisk / KernelSU poll for in-app update prompts;
-`module.prop`'s `updateJson=` points at the copy on `master`.
+`update.json` is what installed copies of the old Magisk module ask for updates. It stays
+at v1.6.0, the last version with a module, which hands over to the app. Do not change it,
+and do not delete the module ZIP from that release.
 
 ## What decides the next version
 
@@ -41,8 +36,7 @@ those also proposes a patch release (v1.3.2 came from a single `docs:` commit).
 ## versionCode
 
 `versionCode` is derived as `major*10000 + minor*100 + patch` (e.g. `1.4.0` ->
-`10400`), which stays strictly increasing across releases - Magisk's requirement
-for the in-app updater. The app uses the same number, and Android also refuses to
-install a lower one over a higher one.
+`10400`), which stays strictly increasing across releases.
+Android refuses to install a lower one over a higher one.
 
 [release-please]: https://github.com/googleapis/release-please

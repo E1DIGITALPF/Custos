@@ -340,13 +340,6 @@ check_selinux() {
             print_info "SELinux status: $enforce"
             ;;
     esac
-    
-    # Check if sepolicy.rule exists
-    if [ -f "${MODDIR}/sepolicy.rule" ]; then
-        print_ok "SELinux policy rules installed"
-    else
-        print_warn "SELinux policy rules not found"
-    fi
 }
 
 check_logs() {

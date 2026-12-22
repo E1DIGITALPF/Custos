@@ -4,8 +4,8 @@
 #
 # Runs inside .github/workflows/release-please.yml, and only after release-please
 # has merged a release PR and created the GitHub Release + tag. It syncs module.prop
-# (version, versionCode, updateJson) to the new release and commits it. The app is built
-# from that commit, and tools/release/publish_module.sh then builds the module around it.
+# (version, versionCode) to the new release and commits it. The app is built from that
+# commit.
 #
 # Required env (set by the workflow): TAG, MAJOR, MINOR, PATCH.
 set -euo pipefail
@@ -18,10 +18,7 @@ cd "$ROOT"
 : "${MINOR:?missing MINOR}"
 : "${PATCH:?missing PATCH}"
 
-OWNER_REPO="E1DIGITALPF/Custos"
 BRANCH="master"
-RAW_BASE="https://raw.githubusercontent.com/${OWNER_REPO}/${BRANCH}"
-UPDATE_JSON_URL="${RAW_BASE}/update.json"
 
 # versionCode must be a strictly increasing integer. major*10000+minor*100+patch
 # stays monotonic across semver bumps (1.3.0 -> 10300, 1.4.0 -> 10400, ...).
@@ -31,7 +28,6 @@ echo "[release] ${TAG} -> versionCode ${VERSION_CODE}"
 # 1) Sync module.prop to the new release.
 sed -i -E "s|^version=.*|version=${TAG}|"                   module.prop
 sed -i -E "s|^versionCode=.*|versionCode=${VERSION_CODE}|"  module.prop
-sed -i -E "s|^updateJson=.*|updateJson=${UPDATE_JSON_URL}|" module.prop
 
 # 2) Commit it, so that the app builds with the new version.
 git config user.name  "github-actions[bot]"

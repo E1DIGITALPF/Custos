@@ -85,7 +85,7 @@ An early script looks for recovery or EDL mode, a failed verified boot, known to
 
 ### 3.7 SELinux
 
-The Magisk module ships `sepolicy.rule`. The app does not install it, and the engine does not depend on it. Its rules have not been verified on Android 13 to 17.
+Custos installs no SELinux rules. The engine runs in Magisk's own root domain.
 
 ### 3.8 The phrase
 

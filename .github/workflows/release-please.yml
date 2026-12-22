@@ -2,9 +2,8 @@ name: Release
 
 # release-please reads the Conventional Commits landed on master and keeps an
 # open "release PR" that bumps the version and the CHANGELOG. Merging that PR
-# cuts the vX.Y.Z tag and a GitHub Release. The follow-up jobs sync module.prop,
-# build and sign the app, build the module ZIP with the app inside, and publish
-# update.json so Magisk can offer the update.
+# cuts the vX.Y.Z tag and a GitHub Release. The follow-up jobs sync module.prop
+# and build, sign and attach the app.
 
 on:
   push:
@@ -56,19 +55,3 @@ jobs:
       tag: ${{ needs.release.outputs.tag_name }}
     secrets:
       APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
-
-  # The module carries the signed app, so it waits for it. If the app fails, module users
-  # are not offered anything; fix it, re-run the failed jobs and this follows.
-  module:
-    needs: [release, app]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: master
-      - name: Publish the module
-        env:
-          TAG: ${{ needs.release.outputs.tag_name }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash tools/release/publish_module.sh

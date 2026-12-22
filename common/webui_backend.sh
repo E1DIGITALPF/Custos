@@ -2,10 +2,9 @@
 ##########################################################################################
 #
 # Custos Anti-Forensic Defense Module
-# WebUI Backend
+# Status and settings backend
 #
-# Thin, GUI-facing command dispatcher used by webroot/index.html through the root
-# manager's WebUI bridge (KernelSU / APatch natively; Magisk via MMRL or KsuWebUI).
+# Thin command dispatcher that the app calls through app_ctl.sh.
 # It only reads state and flips simple, reversible settings — it never prints the
 # recovery phrase, and secrets are passed in base64 to avoid shell-metachar issues.
 #

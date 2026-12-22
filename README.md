@@ -124,9 +124,9 @@ Phrase hash, state, settings and records live in `/data/adb/custos`, readable by
 
 ## The Magisk module
 
-Custos began as a Magisk module with the same engine. The app replaces it, and **the module is retired**. New users should install the app only.
+Custos began as a Magisk module with the same engine. The app replaced it, and its files are no longer in this repository.
 
-The last version of the module installs the app for you and keeps protecting the phone until you switch. Your phrase, settings and state stay. On a phone without Custos, its ZIP installs only the app.
+[Version 1.6.0](https://github.com/E1DIGITALPF/Custos/releases/tag/v1.6.0) is the last one with a module. It installs the app for you and keeps protecting the phone until you switch, but it gets no more fixes. New users should install the app only.
 
 If you still have the module:
 
