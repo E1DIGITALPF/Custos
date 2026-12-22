@@ -456,5 +456,24 @@ prop gsm.sim.state ABSENT; sleep 8
 check "real SIM removal + USB still escalates" HOSTILE "$(state)"
 
 stop_all
+
+# --- locks left by a killed script ---
+# A restart or Android can kill a script at any moment. Its lock must not stop the next one.
+in_sh 'rm -rf /data/adb/custos/.*_lock*'
+mkdir -p "$R$G"; : > "$R$G/ffs.mtp"
+for c in svc settings; do cp "$R/stub/$c" "$R/tmp/$c.good"; printf '#!/bin/sh\nexec sleep 30\n' > "$R/stub/$c"; done
+cut_short() { in_sh "setsid sh $A/common/$1 </dev/null >/dev/null 2>&1 &"; sleep 1; } # still holds its lock
+cut_short "usb_defense.sh enforce"; cut_short "adb_neutralizer.sh neutralize"
+check "one USB blocker at a time" refused "$(in_sh "sh $A/common/usb_defense.sh enforce && echo ran || echo refused")"
+stop_all
+for c in svc settings; do cp "$R/tmp/$c.good" "$R/stub/$c"; done
+echo musb-hdrc > "$UDC"; : > "$R/tmp/calls"
+in_sh "sh $A/common/usb_defense.sh enforce" || true
+check "a killed USB blocker does not stop the next one" none "$(cat "$UDC")"
+in_sh "sh $A/common/adb_neutralizer.sh neutralize" || true
+check "nor does a killed ADB blocker" "stop adbd" "$(cat "$R/tmp/calls")"
+check "no lock is left behind" 0 "$(in_sh 'ls -d /data/adb/custos/.*_lock* 2>/dev/null | wc -l')"
+rm -rf "$R/config"
+
 echo "$PASS passed, $FAILED failed"
 [ "$FAILED" = 0 ]

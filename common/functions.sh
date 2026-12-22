@@ -141,6 +141,39 @@ safe_resetprop_delete() {
     return 1
 }
 
+# Locks
+#
+# A lock is a symbolic link that names its owner, "boot id:pid". Creating it is atomic and
+# works in every shell (Magisk's has no flock, nor descriptors like 200). A script can be
+# killed, or the phone restarted, while it holds one, so a lock counts only while its owner
+# is alive. The age limit is for an owner that hangs.
+LOCK_MAX_AGE=60
+
+lock_owner_alive() {
+    local owner since
+    owner=$(readlink "$1" 2>/dev/null)
+    [ "${owner%:*}" = "$(cat /proc/sys/kernel/random/boot_id)" ] || return 1
+    # The same script, in case another process has got the number since
+    tr '\0' ' ' < "/proc/${owner##*:}/cmdline" 2>/dev/null | grep -qF "${0##*/}" || return 1
+    since=$(stat -c %Y "$1" 2>/dev/null) || return 1
+    [ $(($(date +%s) - since)) -le "$LOCK_MAX_AGE" ]
+}
+
+take_lock() {
+    local me
+    me="$(cat /proc/sys/kernel/random/boot_id):$$"
+    mkdir -p "${1%/*}" 2>/dev/null
+    ln -s "$me" "$1" 2>/dev/null && return 0
+    lock_owner_alive "$1" && return 1
+    log_warn "Taking over a lock left behind: ${1##*/}"
+    rm -f "$1"
+    ln -s "$me" "$1" 2>/dev/null
+}
+
+release_lock() {
+    case "$(readlink "$1" 2>/dev/null)" in *":$$") rm -f "$1" ;; esac
+}
+
 # USB state helpers
 
 # The USB controller a ConfigFS gadget is bound to, or nothing when it is detached.
