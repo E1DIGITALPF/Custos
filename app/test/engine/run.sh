@@ -282,7 +282,32 @@ panic_and_restart 1
 check "recover with airplane mode on before" '"ok":true' "$(ctl recover "$PH")"
 sleep 6
 check "airplane mode from before the panic is kept" 1 "$(airplane)"
-rm -f "$R/tmp/slow"
+printf 0x10 > "$R/tmp/prop.debug.atrace.tags.enableflags"
+panic_and_restart 0
+check "an odd boot does not end the panic" HOSTILE "$(cut -d: -f1 "$R/data/adb/custos/state.db")"
+check "the phrase still ends it" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "airplane mode is off after an odd boot too" 0 "$(airplane)"
+rm -f "$R/tmp/prop.debug.atrace.tags.enableflags"
+SF="$R/data/adb/custos/state.db"
+after_boot() { boot; sleep 1; echo "$(cut -d: -f1 "$SF") $(airplane)"; }
+panic_and_restart 0; stop_all; : > "$SF"
+check "empty state after a panic is still a panic" "HOSTILE 1" "$(after_boot)"
+stop_all; : > "$SF"; rmdir "$R/data/adb/custos/.panic"
+check "also without the second witness" "HOSTILE 1" "$(after_boot)"
+stop_all; echo NORMAL:1 > "$SF"
+check "an old state brought back is still a panic" "HOSTILE 1" "$(after_boot)"
+check "the phrase ends a repaired panic" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "and brings the connections back" "NORMAL 0" "$(cut -d: -f1 "$SF") $(airplane)"
+check "no witness after recovering" gone "$([ -d "$R/data/adb/custos/.panic" ] || echo gone)"
+check "a normal restart stays normal" "NORMAL 0" "$(after_boot)"
+stop_all; : > "$SF"; mv "$R/data/adb/custos/recovery_phrase.enc" "$R/tmp/phrase"
+check "empty state without a phrase cannot lock anyone out" NORMAL "$(after_boot)"
+mv "$R/tmp/phrase" "$R/data/adb/custos/recovery_phrase.enc"
+: > "$SF"; check "engine update repairs an empty state" '"ok":true' "$(ctl setup)"
+check "to normal" '"state":"NORMAL"' "$(ctl status)"
+rm -f "$R/tmp/slow" "$R/tmp/prop.debug.atrace.tags.enableflags"
 printf '#!/bin/sh\necho "settings $*" >> /tmp/calls\nexit 0\n' > "$R/stub/settings"
 
 # --- boot alerts ---

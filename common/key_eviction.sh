@@ -97,12 +97,15 @@ evict_dm_crypt_keys() {
 ##########################################################################################
 
 panic_reboot_bfu() {
+    local state
     # A device that has been rebooted but not yet unlocked once (Before First
     # Unlock) holds NO usable CE key in RAM. This is the state forensic tools
     # (Cellebrite et al.) struggle with most. Rebooting is therefore the single
     # most effective "evict keys from memory" action we have.
     log_warn "PANIC: rebooting to Before-First-Unlock state to evict keys"
     echo "EVICTION:$(date +%s):REBOOT_BFU" >> /data/adb/custos/eviction.log
+    state=$(get_current_state)
+    write_state "${state:-HOSTILE}"
     sync
     # Prefer a clean framework reboot; fall back to the toolbox/kernel paths.
     svc power reboot 2>/dev/null || \

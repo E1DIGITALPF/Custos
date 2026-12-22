@@ -183,6 +183,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('an unreadable state is never shown as protected', (
+    tester,
+  ) async {
+    await open(tester, FakeEngine({'state': 'UNKNOWN'}));
+    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Not fully protected'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('settings show and change the switches', (tester) async {
     final engine = FakeEngine();
     await open(tester, engine);

@@ -33,6 +33,12 @@ class Strings {
     'Some monitors are not running. Restart the phone. If this stays, open Custos again to check.',
     'Hay vigilantes parados. Reinicia el teléfono y abre Custos otra vez para comprobarlo.',
   );
+  String get unreadableBody => _t(
+    'Custos cannot read its own state. Update the engine if the app offers it, then restart the phone. '
+        'Custos may come back in panic mode: your phrase ends it.',
+    'Custos no puede leer su propio estado. Actualiza el motor si la app lo ofrece y reinicia el teléfono. '
+        'Puede que Custos vuelva en modo pánico: tu frase lo termina.',
+  );
   String get moduleFault => _t(
     'The installed module can stop its own ADB blocker. The engine in this app has the fix.',
     'El módulo instalado puede parar su propio bloqueo de ADB. El motor de esta app trae el arreglo.',

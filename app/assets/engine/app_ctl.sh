@@ -169,7 +169,7 @@ install_engine() {
     fi
     phrase_ready || { rm -rf "$new"; fail phrase_required; }
 
-    [ -f "${DATA_DIR}/state.db" ] || echo "NORMAL:$(date +%s)" > "${DATA_DIR}/state.db"
+    [ -s "${DATA_DIR}/state.db" ] || echo "NORMAL:$(date +%s)" > "${DATA_DIR}/state.db"
     [ -f "${DATA_DIR}/triggers.conf" ] || cp "$new/config/triggers.conf" "${DATA_DIR}/triggers.conf"
     chmod 600 "${DATA_DIR}/state.db" "${DATA_DIR}/triggers.conf"
 
@@ -377,6 +377,12 @@ cmd_diagnose() {
         echo "screen: $(dumpsys power 2>/dev/null | grep -m1 'Display Power')"
         echo "lock: $(dumpsys window 2>/dev/null | grep -oE '(mDreamingLockscreen|mShowingLockscreen|mInputRestricted|mIsShowing)=[a-z]+' | tr '\n' ' ')"
         echo "adb_neutralizer fixed=$(grep -c 'adbd\$/ {print' "$(engine_root)/common/adb_neutralizer.sh" 2>/dev/null)"
+        echo "airplane now=$(settings get global airplane_mode_on 2>/dev/null) before panic=$(cat "${DATA_DIR}/.airplane_before" 2>/dev/null)"
+        echo "last panic: $(tail -n 1 "${DATA_DIR}/hostile_activations.log" 2>/dev/null), now $(date +%s)"
+        echo "state file: $(wc -c < "${DATA_DIR}/state.db" 2>/dev/null) bytes, witness $(age_of "${DATA_DIR}/.panic")"
+        echo "last eviction: $(tail -n 2 "${DATA_DIR}/eviction.log" 2>/dev/null | tr '\n' ' ')"
+        echo "-- state changes"
+        logcat -d -s CUSTOS 2>/dev/null | grep -E 'State |Airplane mode|phrase valid|BOOT ANOMALY' | tail -n 15
         echo "-- processes"
         ps -A -o pid,args 2>/dev/null | grep -E 'custos(-app)?/(common|service)' | grep -v grep
         echo "-- log"

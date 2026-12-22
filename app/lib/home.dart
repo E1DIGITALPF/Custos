@@ -366,7 +366,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ];
     }
     return [
-      if (!status.allRunning)
+      if (status.stateUnreadable)
+        _headline(Icons.gpp_maybe, s.partial, s.unreadableBody, amber)
+      else if (!status.allRunning)
         _headline(Icons.gpp_maybe, s.partial, s.partialBody, amber)
       else if (status.state == 'ALERT')
         _headline(Icons.shield, s.alert, s.alertBody, amber)

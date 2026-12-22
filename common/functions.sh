@@ -10,6 +10,7 @@
 MODDIR="${MODDIR:-/data/adb/modules/custos}"
 DATA_DIR="/data/adb/custos"
 STATE_FILE="${DATA_DIR}/state.db"
+PANIC_WITNESS="${DATA_DIR}/.panic"
 LOG_TAG="CUSTOS"
 
 # Logging functions
@@ -46,11 +47,52 @@ get_state_timestamp() {
     fi
 }
 
+# A panic can restart the phone within a second. A plain `echo > file` still in the page
+# cache then comes back EMPTY (seen on Android 13) and the panic is forgotten. So: flush a
+# temporary file, rename it over the old one, and keep a directory as a second witness.
+write_state() {
+    local tmp="${STATE_FILE}.tmp.$$" line
+    line="$1:$(date +%s)"
+    echo "$line" | dd of="$tmp" conv=fsync 2>/dev/null
+    [ -s "$tmp" ] || echo "$line" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$STATE_FILE"
+    case "$1" in
+        HOSTILE|RECOVERY|LOCKDOWN)
+            mkdir -p "$PANIC_WITNESS"
+            # In the background: locking the screen must not wait for a busy disk.
+            sync >/dev/null 2>&1 &
+            ;;
+        *) rmdir "$PANIC_WITNESS" 2>/dev/null ;;
+    esac
+    return 0
+}
+
+# At boot: decide what a lost state meant. An unreadable state is most likely a panic cut
+# short, so go back to it, but only if a phrase of the person's own can end it.
+repair_state() {
+    local state phrase default
+    state=$(get_current_state)
+    case "$state" in
+        HOSTILE|RECOVERY|LOCKDOWN) return 0 ;;
+        NORMAL|ALERT|TRAVELER) [ -d "$PANIC_WITNESS" ] || return 0 ;;
+    esac
+    phrase=$(cat "${DATA_DIR}/recovery_phrase.enc" 2>/dev/null)
+    default=$(printf '%s' 'custos_recovery_2025' | sha512sum | cut -d' ' -f1)
+    if [ ! -d "$PANIC_WITNESS" ] && [ ! -e "$STATE_FILE" ]; then
+        write_state NORMAL
+    elif [ -n "$phrase" ] && [ "$phrase" != "$default" ]; then
+        log_warn "State '$state' lost or cut short - returning to HOSTILE"
+        write_state HOSTILE
+    else
+        log_warn "State '$state' lost and no personal phrase - returning to NORMAL"
+        write_state NORMAL
+    fi
+}
+
 set_state() {
     local new_state="$1"
-    local timestamp=$(date +%s)
-    echo "${new_state}:${timestamp}" > "$STATE_FILE"
-    chmod 600 "$STATE_FILE"
+    write_state "$new_state"
     log_info "State changed to: $new_state"
 }
 

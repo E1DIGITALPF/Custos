@@ -38,6 +38,10 @@ class EngineStatus {
   final String bundledEngineId;
 
   bool get hostile => state == 'HOSTILE' || state == 'RECOVERY';
+
+  /// Neither calm nor panic: the state file is empty or damaged.
+  bool get stateUnreadable =>
+      !hostile && !lockdown && !{'NORMAL', 'ALERT', 'TRAVELER'}.contains(state);
   bool get lockdown => state == 'LOCKDOWN';
   bool get allRunning => triggersRunning && usbRunning && adbRunning;
 

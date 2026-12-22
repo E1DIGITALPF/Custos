@@ -109,6 +109,7 @@ settings put secure fingerprint_enabled 1 2>/dev/null
 # Instead, just clear the state
 log_info "Clearing module state..."
 rm -f "${DATA_DIR}/state.db" 2>/dev/null
+rmdir "${DATA_DIR}/.panic" 2>/dev/null
 rm -f "${DATA_DIR}/boot_anomaly.log" 2>/dev/null
 rm -f "${DATA_DIR}/.sim_was_present" 2>/dev/null
 
