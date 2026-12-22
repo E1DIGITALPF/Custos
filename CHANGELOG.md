@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/E1DIGITALPF/Custos/compare/v1.3.3...v1.4.0) (2026-12-22)
+
+
+### Features
+
+* show the app version and publish the APK with each release ([#22](https://github.com/E1DIGITALPF/Custos/issues/22)) ([b2eb714](https://github.com/E1DIGITALPF/Custos/commit/b2eb7144f11ac3dcb00fab758e18ea939cb53a7f))
+
 ## [1.3.3](https://github.com/E1DIGITALPF/Custos/compare/v1.3.2...v1.3.3) (2026-12-22)
 
 
