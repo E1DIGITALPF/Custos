@@ -249,6 +249,42 @@ sed -i 's/panic_test_running/gone/' "$R$A/common/key_eviction.sh"
 check "test refused on an old engine" engine_outdated "$(ctl panic-test)"
 check "restart off" '"ok":true' "$(ctl set panic_reboot off)"
 
+# --- connections come back after a panic that restarted the phone ---
+# Stateful airplane mode, and a slow USB step, so a pass of the enforcement loop that began
+# before the recovery ends after it.
+printf '#!/bin/sh\necho "cmd $*" >> /tmp/calls\ncase "$*" in *"airplane-mode enable") echo 1 > /tmp/airplane ;; *"airplane-mode disable") echo 0 > /tmp/airplane ;; esac\n' > "$R/stub/cmd"
+cat > "$R/stub/settings" <<'STUB'
+#!/bin/sh
+echo "settings $*" >> /tmp/calls
+case "$*" in
+    "get global airplane_mode_on") cat /tmp/airplane ;;
+    "put global airplane_mode_on "*) echo "$4" > /tmp/airplane ;;
+esac
+exit 0
+STUB
+airplane() { cat "$R/tmp/airplane"; }
+panic_and_restart() { # panic_and_restart <airplane mode before the panic>
+    stop_all
+    in_sh "rm -rf $A /data/adb/custos"
+    echo "$1" > "$R/tmp/airplane"
+    ctl setup "$PH" >/dev/null
+    ctl panic >/dev/null; sleep 2
+    sed -i 's/^enforce_charge_only() {/&\n    [ -e \/tmp\/slow ] \&\& sleep 3/' "$R$A/common/usb_defense.sh"
+    touch "$R/tmp/slow"
+    boot; sleep 1
+}
+panic_and_restart 0
+check "airplane mode stays on until the phrase" "1 HOSTILE" "$(airplane) $(cut -d: -f1 "$R/data/adb/custos/state.db")"
+check "recover after the restart" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "airplane mode is off again" 0 "$(airplane)"
+panic_and_restart 1
+check "recover with airplane mode on before" '"ok":true' "$(ctl recover "$PH")"
+sleep 6
+check "airplane mode from before the panic is kept" 1 "$(airplane)"
+rm -f "$R/tmp/slow"
+printf '#!/bin/sh\necho "settings $*" >> /tmp/calls\nexit 0\n' > "$R/stub/settings"
+
 # --- boot alerts ---
 stop_all
 in_sh "rm -rf $M"

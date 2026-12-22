@@ -15,6 +15,9 @@ MODDIR="${0%/*}/.."
 # Trigger configuration
 TRIGGER_CONF="${DATA_DIR}/triggers.conf"
 
+# Airplane mode setting (0 or 1) from before the last panic
+AIRPLANE_BEFORE="${DATA_DIR}/.airplane_before"
+
 # Trigger state tracking
 VOLUME_DOWN_COUNT=0
 VOLUME_DOWN_FIRST=0
@@ -109,6 +112,7 @@ activate_hostile_mode() {
     
     # PHASE 5: NETWORK ISOLATION
     log_info "Phase 5: Network isolation"
+    settings get global airplane_mode_on 2>/dev/null > "$AIRPLANE_BEFORE"
     enable_airplane_mode
     
     # PHASE 6: BIOMETRIC DISABLE
@@ -139,6 +143,16 @@ activate_hostile_mode() {
 # HOSTILE MODE ENFORCEMENT
 ##########################################################################################
 
+# Undo what hostile mode did to the radios and the fingerprint. A pass of the enforcement
+# loop that began before the recovery can turn airplane mode on again after it, so the
+# recovery and the end of every loop both call this: whichever is last leaves it right.
+restore_connections() {
+    is_normal_mode || return 0
+    # Someone who travels in airplane mode gets it back as it was.
+    [ "$(cat "$AIRPLANE_BEFORE" 2>/dev/null)" = "1" ] || disable_airplane_mode
+    enable_biometrics
+}
+
 enforce_hostile_mode() {
     log_info "Enforcing hostile mode"
     
@@ -153,6 +167,8 @@ enforce_hostile_mode() {
         
         # Ensure screen lock, with time to type the recovery phrase
         relock_screen
+        
+        is_hostile_mode || break
         
         # Ensure airplane mode
         airplane=$(settings get global airplane_mode_on 2>/dev/null)
@@ -169,6 +185,7 @@ enforce_hostile_mode() {
         sleep 1
     done
     
+    restore_connections
     log_info "Hostile mode enforcement stopped"
 }
 
@@ -528,11 +545,8 @@ deactivate_hostile_mode() {
     # Restore ADB
     sh "${MODDIR}/common/adb_neutralizer.sh" restore --force
     
-    # Disable airplane mode
-    disable_airplane_mode
-    
-    # Re-enable biometrics
-    enable_biometrics
+    # Restore radios and fingerprint
+    restore_connections
     
     log_info "Normal mode restored"
     
