@@ -9,6 +9,8 @@ class Strings {
   final bool _es;
   String _t(String en, String es) => _es ? es : en;
 
+  String get guide => _t('Guide', 'Guía');
+  String get guideAsset => 'assets/guide/${_t('en', 'es')}.md';
   String get retry => _t('Try again', 'Reintentar');
   String get cancel => _t('Cancel', 'Cancelar');
 

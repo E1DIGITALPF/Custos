@@ -1,496 +1,156 @@
-# Custos - Anti-Forensic Defense Module
+# Custos
 
-A paranoid-level defensive Magisk module designed to neutralize forensic extraction vectors used by commercial tools such as **Cellebrite UFED**, **Oxygen Forensic Detective**, and **MOBILedit Forensic**.
+Custos is an Android app for rooted phones. It blocks data over USB and ADB, and adds a **panic mode** that closes the phone down until you enter a recovery phrase. It is meant for people whose phone may be taken from them: at a border, at a checkpoint or in a robbery.
 
-> **DISCLAIMER**: This module is intended for legitimate privacy protection and security research. Use responsibly and in accordance with applicable laws.
+> **Prototype.** Tested on one phone, with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested. Custos has not been tested against any forensic product. Read [what it cannot do](#what-it-cannot-do) before you rely on it.
 
----
+- [What it does](#what-it-does)
+- [What it cannot do](#what-it-cannot-do)
+- [Install](#install)
+- [Use](#use)
+- [Update and remove](#update-and-remove)
+- [Triggers](#triggers)
+- [How it works](#how-it-works)
+- [The Magisk module](#the-magisk-module)
+- [Documentation](#documentation)
 
-## Table of Contents
+## What it does
 
-1. [Features](#features)
-2. [Threat Analysis](#threat-analysis)
-3. [Installation](#installation)
-4. [Configuration](#configuration)
-5. [Usage](#usage)
-6. [Recovery](#recovery)
-7. [Technical Details](#technical-details)
-8. [Architecture](#architecture)
-9. [SELinux Policies](#selinux-policies)
-10. [Troubleshooting](#troubleshooting)
-11. [FAQ](#faq)
+**All the time**, while Custos is on:
 
----
+- USB is for charging only. File transfer, tethering and wired Android Auto do not work.
+- ADB is shut down whenever it starts, developer options are switched off, and authorized computers are forgotten.
+- Volume and power buttons, the SIM and the way the phone started are watched for the [triggers](#triggers).
 
-## Features
+**In panic mode**, it also:
 
-### Core Defensive Capabilities
+- locks the screen, and locks it again 2 minutes after each unlock;
+- turns airplane mode on and keeps it on;
+- switches the fingerprint setting off;
+- signs you out of apps by deleting files that look like sign-in data, and clears the clipboard, notifications and learned keyboard words;
+- stays on after a restart.
 
-| Feature | Description |
-|---------|-------------|
-| **USB Lockdown** | Enforces charge-only mode, preventing data negotiation |
-| **ADB Neutralization** | Persistently kills and blocks Android Debug Bridge |
-| **Key Eviction** | Removes encryption keys from memory on hostile events |
-| **Boot Anomaly Detection** | Detects recovery mode, EDL, and tampered boot images |
-| **Hostile Custody Mode** | Panic mode for border/arrest scenarios |
-| **State Machine** | Managed transitions between security states |
-| **Failsafe Timer** | Prevents permanent self-lockout |
+Panic mode ends with your recovery phrase, or by itself after 72 hours. Each restart begins the 72 hours again.
 
-### What Gets Blocked
+## What it cannot do
 
-- ✅ USB data transfer (MTP, PTP, ADB)
-- ✅ Logical extraction via content providers
-- ✅ Physical extraction via ADB root
-- ✅ File system extraction
-- ✅ Cloud token extraction
-- ✅ Memory forensics (key eviction)
-- ✅ Recovery mode exploitation
+- **It does not remove the encryption key from memory.** On Android 10 and later, a root process cannot evict the key of the user who is unlocked. Only a restart or a shutdown does that. Turning the phone off before a checkpoint is the strongest step you can take. A [restart on panic](#restart-on-panic) can be switched on.
+- **It does not help once the phone is unlocked** for someone, or against someone who knows your PIN. They can use root and undo Custos.
+- **It does not run in Android's safe mode.** Magisk skips the start-up hooks there. The phone still needs its PIN, but nothing blocks USB or enforces panic mode until the next normal start.
+- **It has no decoy profile or duress PIN**, and does not hide that it is installed.
+- **It does not stop hardware attacks** (chip-off, JTAG, ISP), or exploits in the kernel, the bootloader or the chip.
+- **It does not make root safe.** An unlocked bootloader makes some attacks easier.
+- **Panic mode deletes some app files.** Photos, videos and documents are not touched, but an app can lose settings, or data that it keeps in a file with "token", "session", "auth" or a similar word in its name. Keep a backup.
 
----
+## Install
 
-## Threat Analysis
+You need Android 8.0 or later, an ARM64 phone and root with Magisk.
 
-### Cellebrite UFED
+1. Download `custos-app-vX.Y.Z.apk` from the [latest release](https://github.com/E1DIGITALPF/Custos/releases/latest) and install it.
+2. Open Custos and allow root.
+3. Choose a recovery phrase of at least 8 characters and tap **Turn on Custos**.
+4. Restart, open the app again and check that it says **Protected**.
+5. Back up what matters, then run **Test panic mode** from the ⋮ menu. It is the real panic mode, but it ends by itself after 5 minutes.
 
-| Attack Vector | Method | Status |
-|--------------|--------|--------|
-| Logical Extraction | ADB backup, content providers | **BLOCKED** |
-| Physical Extraction | Bootloader exploits, EDL mode | **BLOCKED** |
-| File System Extraction | Custom recovery | **BLOCKED** |
-| JTAG/Chip-off | Physical memory access | **MITIGATED** (BFU reboot drops keys from RAM) |
+There is nothing to flash.
 
-**Why Cellebrite Fails**: Without USB data negotiation, UFED cannot establish any communication channel. The device appears as a "dumb charger" with no enumerable interfaces.
+## Use
 
-### Oxygen Forensic Detective
+| To | Do this |
+|----|---------|
+| Start panic mode | Press volume down 5 times within 3 seconds, or hold the red button in the app |
+| Leave panic mode | Unlock with your PIN, open Custos and enter your recovery phrase |
+| Read the full guide | Tap **?** at the top of the app. It works offline, in English and Spanish |
+| Ask for help | ⋮ > **Copy diagnostics**. The report never holds your phrase |
 
-| Attack Vector | Method | Status |
-|--------------|--------|--------|
-| Cloud Extraction | Session tokens | **BLOCKED** (token purge) |
-| Logical Plus | ADB root shell | **BLOCKED** |
-| Physical Extraction | Chipset exploits | **BLOCKED** |
+**The third wrong phrase in panic mode is final.** Custos erases the phrase, and neither the app nor the 72-hour timer can end panic mode. Your files are kept. The guide explains how to reset Custos from a root terminal.
 
-**Why Oxygen Fails**: Oxygen relies heavily on ADB for Android extraction. With persistent ADB neutralization and USB lockdown, no extraction path is available. Cloud extraction is defeated by session token purge.
+## Update and remove
 
-### MOBILedit Forensic
+**Update:** install the new APK over the old one, open it, tap **Update engine** if it asks, and restart. The app has no internet permission, so it does not check for new versions.
 
-| Attack Vector | Method | Status |
-|--------------|--------|--------|
-| MTP/PTP Access | USB transfer protocols | **BLOCKED** |
-| ADB Extraction | Debug bridge | **BLOCKED** |
-| SIM Clone Detection | ICCID reading | **BLOCKED** |
+**Remove:** choose ⋮ > **Remove the engine** first, restart, and then uninstall the app. Uninstalling alone leaves the engine running. The phrase hash, settings and activity records stay in `/data/adb/custos` until you delete that folder.
 
-**Why MOBILedit Fails**: MOBILedit is entirely dependent on USB connectivity. With charge-only enforcement and ADB neutralization, the tool cannot interact with the device at all.
+## Triggers
 
----
+| Event | Result |
+|-------|--------|
+| Volume down 5 times in 3 seconds | Panic mode |
+| SIM removed while the USB port has power, or USB power within the alert that follows | Panic mode |
+| Start-up signs of tampering: recovery or EDL mode, verified boot `red`, known extraction-tool files | Panic mode |
+| SIM removed | Alert |
+| Power button 7 times in 5 seconds | Alert |
+| Airplane mode switched 3 times in 5 seconds | Alert |
+| Smaller start-up changes, such as a new boot image after an update | Alert |
 
-## Installation
+An alert lasts 30 seconds. It vibrates, and makes USB power after a removed SIM start panic mode.
 
-### Requirements
+Settings are in `/data/adb/custos/triggers.conf` and apply at once.
 
-- Android 8.0+ (API 26+)
-- Magisk 20.4+ installed
-- ARM64 device (recommended)
+### Known problems
 
-### Option A: the app (no module)
+- `volume_down` cannot be switched off with `disabled`. On `power_button` and `airplane_toggle`, `disabled` starts **panic mode** instead of an alert. To stop using one of these, set its count to 99.
+- `lockscreen_fail` (5 wrong PINs) is not reliable. It needs all 5 failures within one 5-second check, depends on a log message that may not exist on your phone, and ignores the settings file.
+- `screen_off_usb`, `hostile_min_duration`, `trigger_cooldown`, `trusted_device_recovery` and the logging options in that file do nothing.
 
-Download `custos-app-vX.Y.Z.apk` from the [latest release](https://github.com/E1DIGITALPF/Custos/releases/latest), install it, grant it root and follow the screen. It is a prototype for ARM64 phones, tested on one phone (Android 13 with Magisk). See `app/README.md`.
+### Restart on panic
 
-### Option B: the Magisk module
+This makes panic mode restart the phone, which takes the encryption key out of memory:
 
-1. Download the latest release ZIP
-2. Open Magisk Manager
-3. Go to Modules → Install from storage
-4. Select the ZIP file
-5. Reboot when prompted
-
-### First Boot
-
-On first boot after installation:
-
-1. The module initializes with a **default recovery phrase**: `custos_recovery_2025`
-2. **IMMEDIATELY** change this phrase — easiest from the control panel (see below), or:
-   ```bash
-   su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh set "your_secret_phrase"'
-   ```
-3. **MEMORIZE** your recovery phrase - it's the only way to exit hostile mode
-
-### Control panel (WebUI) — no terminal needed
-
-Custos ships a graphical control panel (`webroot/index.html`) for people who don't
-want to touch config files or run `su` commands. From it you can set your recovery
-phrase, turn each panic trigger on/off, enable the panic reboot, see live status, and
-exit hostile mode.
-
-| Root solution | How to open the panel |
-|---------------|-----------------------|
-| **KernelSU** / **APatch** | Open the manager app → Modules → Custos → **Open/WebUI**. Renders natively. |
-| **Magisk** | Magisk can't render a module WebUI by itself. Install the **MMRL** app (or **KsuWebUI**) and open Custos from there. Magisk's own **Action** button shows a quick status and this reminder. |
-
-Setting the recovery phrase and enabling panic reboot from the panel is the recommended
-path — nothing else needs the command line.
-
-> **Bundled on Magisk.** Custos ships the MMRL APK inside the module
-> (`prebuilt/mmrl.apk`) and installs it **offline** at flash time, after verifying its
-> SHA-256 — no network needed. The bundled build is kept current automatically by the
-> upkeep workflow (`tools/upkeep`). If MMRL is already installed, or no bundled APK is
-> present, the step is skipped. MMRL (`com.dergoogler.mmrl`) is third-party and
-> open-source (GPL-3.0); see `prebuilt/README.md` for its source and license.
-
-### Updates
-
-Releases are automated from the project's commit history, so each published ZIP
-carries an `updateJson` pointer. Magisk, KernelSU and APatch poll it and offer the
-new version in-app — no manual re-download needed. Every release also ships a
-`vX.Y.Z` tag, a changelog and a checksummed ZIP on the
-[Releases](https://github.com/E1DIGITALPF/Custos/releases) page. See
-`tools/release/README.md` for how the versioning works.
-
----
-
-## Configuration
-
-### Trigger Configuration
-
-Edit `/data/adb/custos/triggers.conf`:
-
-```ini
-# Hostile mode triggers (immediate activation)
-volume_down:5:3:enabled       # Vol- 5x in 3 seconds
-sim_removed:enabled           # SIM card removal
-lockscreen_fail:5:enabled     # 5 failed unlock attempts
-usb_data_attempt:enabled      # USB data mode detection
-boot_anomaly:enabled          # Abnormal boot detection
-
-# Alert mode triggers (warning level)
-airplane_toggle:3:alert       # Airplane toggle 3x
-power_button:7:5:alert        # Power 7x in 5 seconds
-
-# Timing configuration
-alert_timeout:30              # Seconds in alert before normal
-hostile_min_duration:60       # Minimum hostile mode duration
-failsafe_hours:72            # Auto-exit hostile after 72h
+```sh
+su -c 'touch /data/adb/custos/panic_reboot.enabled'
 ```
 
-### Disabling Specific Triggers
+The restart comes first, so signing out of apps may not finish. Delete the file to undo it, and do so before **Test panic mode**: its 5-minute exit does not survive a restart.
 
-To disable a trigger, comment it out or change `enabled` to `disabled`:
+## How it works
 
-```ini
-# sim_removed:disabled
-```
-
----
-
-## Usage
-
-### State Overview
+The app carries the engine, a set of POSIX shell scripts, and installs it in `/data/adb/custos-app`. Two small hooks in Magisk's `post-fs-data.d` and `service.d` start it with the phone. The app itself only sends commands and shows the state.
 
 ```
-┌─────────┐     suspicious      ┌─────────┐
-│ NORMAL  │ ─────────────────── │  ALERT  │
-└────┬────┘                     └────┬────┘
-     │                               │
-     │ immediate threat              │ confirmed
-     │                               │
-     ▼                               ▼
-┌─────────────────────────────────────────┐
-│              HOSTILE MODE               │
-│  • USB locked to charge-only            │
-│  • ADB completely neutralized           │
-│  • Encryption keys evicted              │
-│  • Biometrics disabled                  │
-│  • Airplane mode enabled                │
-└────────────────────┬────────────────────┘
-                     │
-                     │ valid recovery phrase
-                     ▼
-                ┌──────────┐
-                │ RECOVERY │ ──── ► NORMAL
-                └──────────┘
+app/                 Flutter app
+  assets/engine/     app_ctl.sh, the only script the app runs as root
+  assets/guide/      user guide, English and Spanish
+common/              engine
+  usb_defense.sh       USB blocking
+  adb_neutralizer.sh   ADB blocking
+  hostile_mode.sh      panic mode, buttons
+  key_eviction.sh      sign-out, key and memory clean-up, restart on panic
+  recovery_validator.sh, failsafe_timer.sh, state_machine.sh
+  profiles.sh          traveler mode (terminal only)
+service.sh           starts the monitors, SIM checks and the watchdog
+post-fs-data.sh      early start-up checks
+config/triggers.conf default triggers
 ```
 
-### Manual Hostile Mode Activation
+Phrase hash, state, settings and records live in `/data/adb/custos`, readable by root only. Nothing leaves the phone. Build steps are in [app/README.md](app/README.md).
 
-**Panic Trigger (recommended)**: Press Volume Down 5 times within 3 seconds
+## The Magisk module
 
-**Alternative methods**:
-- Remove SIM card
-- Toggle airplane mode 3 times quickly
-- Via terminal (if accessible):
-  ```bash
-  su -c 'sh /data/adb/modules/custos/common/hostile_mode.sh activate'
-  ```
+Custos began as a Magisk module with the same engine. The app replaces it, and **the module is being retired**. New users should install the app only.
 
-### Checking Status
+If you still have the module:
 
-```bash
-su -c 'sh /data/adb/modules/custos/common/hostile_mode.sh status'
-```
+1. Install the app and choose ⋮ > **Use the app engine**. Your phrase and settings stay.
+2. Restart and check that it says **Protected**.
+3. Choose ⋮ > **Delete the Magisk module** and restart.
 
----
+Until you switch, keep two things in mind. The module starts with the public phrase `custos_recovery_2025`, so change it. And it never clears its count of wrong phrases after a successful recovery, so three mistakes made on different days still end in a permanent lock. The app does clear it.
 
-## Recovery
+## Documentation
 
-### Exiting Hostile Mode
+| Document | For |
+|----------|-----|
+| Guide in the app ([English](app/assets/guide/en.md), [Spanish](app/assets/guide/es.md)) | Everyone |
+| [Scenarios](docs/SCENARIOS.md) | Planning for theft, a border or a seizure |
+| [Self-audit](docs/SELF_AUDIT.md) | Checking that it works on your phone |
+| [Panic mode](docs/HOSTILE_CUSTODY_PROFILE.md) | Exact behaviour, step by step |
+| [Traveler mode](docs/TRAVELER_MODE.md) | An extra terminal-only mode |
+| [Whitepaper](docs/WHITEPAPER.md) | Threat model and design |
+| [App](app/README.md), [releases](tools/release/README.md), [upkeep](tools/upkeep/README.md) | Developers |
 
-1. **Via Terminal** (if you have shell access):
-   ```bash
-   su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh interactive'
-   ```
-   Enter your recovery phrase when prompted.
+## Legal
 
-2. **Via Failsafe Timer**: After 72 hours (configurable), hostile mode automatically deactivates.
+Custos is for protecting your own device. Some places punish refusing to unlock a phone, or deleting data, and panic mode deletes sign-in files. Find out what applies to you.
 
-3. **Via Magisk Manager**: If you can access Magisk, disable the module and reboot.
-
-### Recovery Phrase Management
-
-**Change phrase**:
-```bash
-su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh set "new_phrase"'
-```
-
-**Check status**:
-```bash
-su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh status'
-```
-
-### Failsafe Timer
-
-The failsafe timer prevents permanent lockout:
-
-- Default: 72 hours
-- Check remaining time:
-  ```bash
-  su -c 'sh /data/adb/modules/custos/common/failsafe_timer.sh remaining'
-  ```
-
-**WARNING**: Disabling failsafe can lead to permanent lockout:
-```bash
-su -c 'sh /data/adb/modules/custos/common/failsafe_timer.sh disable --confirm-disable'
-```
-
----
-
-## Technical Details
-
-> **Compatibility note (Android 10+ / FBE).** On modern Android the USB gadget is
-> owned by the UsbGadget HAL and disk encryption is File-Based Encryption (FBE),
-> not the old Full-Disk Encryption (FDE). Two mechanisms were updated accordingly:
-> the USB lockdown now drives the framework (`svc usb setFunctions`) in front of the
-> ConfigFS detach, and key eviction is honest about what userspace can do (see below).
-> The legacy `/sys/class/android_usb` path only exists on pre-Android-10 devices.
-
-### USB Defense Mechanism
-
-The module blocks USB data negotiation at multiple levels (preferred first):
-
-1. **Framework USB functions** (Android 10+) — `svc usb setFunctions none`
-   - Asks Android itself to switch to charge-only, so the UsbGadget HAL does not
-     immediately re-attach a data gadget.
-2. **ConfigFS Gadget** (`/config/usb_gadget/*`)
-   - Detaches from the UDC (`echo none > .../UDC`) to drop the data link
-   - Removes function symlinks (adb, mtp, ptp, rndis, ncm, …)
-   - Iterates every gadget, not just `g1`
-3. **Kernel hardening** (hardened/GKI kernels only)
-   - Sets `/proc/sys/kernel/deny_new_usb` when present
-4. **USB Role / Type-C** — forces device/sink role, no data
-5. **Legacy Android USB Gadget** (`/sys/class/android_usb/android0`, pre-Android 10)
-6. **System properties** — best-effort only; `sys.usb.*` is managed by init and is
-   largely ignored on Android 12+, so this is a backup layer, not the primary one.
-
-> A persistent monitor re-applies the lockdown, because on a **stock kernel** the HAL
-> can briefly re-bind the gadget on a port event; the module re-cuts it. A hardened
-> kernel with `deny_new_usb` closes that gap entirely.
-
-### Key Eviction Process
-
-**What is actually possible on Android 10+ (FBE).** All disk-encryption keys are FBE
-keys owned by `vold`. A root shell **cannot** cleanly evict the *currently-unlocked*
-primary user's key — it stays pinned in RAM until the device returns to the
-**Before-First-Unlock (BFU)** state. `keyctl` only clears the caller's keyrings, and
-the old `vdc cryptfs` / dm-crypt commands are FDE-only no-ops since Android 10.
-
-So key eviction is layered honestly:
-
-1. **Best-effort keyring clear** (`keyctl`) and secondary-user lock (`vdc fbe
-   lock_user_key`) — evicts work-profile/secondary keys, not the live primary key.
-2. **Optional native helper** (`FS_IOC_REMOVE_ENCRYPTION_KEY`) if you build one.
-3. **BFU reboot — the decisive step.** A reboot drops the live key from RAM and leaves
-   the device in the state forensic tools struggle with most. Enabled with a flag file
-   (`/data/adb/custos/panic_reboot.enabled`); recommended for real coercion scenarios.
-4. **Session token purge / keystore flush / buffer clear** — complementary hygiene.
-
-### Boot Anomaly Detection
-
-Checked in `post-fs-data.sh` (before Zygote):
-
-- Recovery mode indicators
-- Verified boot state (red/yellow)
-- EDL mode detection
-- Boot partition hash verification
-- Forensic tool file detection
-- Unexpected ADB enabled at boot
-
----
-
-## Architecture
-
-```
-custos/
-├── module.prop                 # Module metadata
-├── customize.sh                # Installation script
-├── service.sh                  # Late-start service (main)
-├── post-fs-data.sh            # Early boot defense
-├── sepolicy.rule              # SELinux policies
-├── uninstall.sh               # Clean uninstallation
-├── common/
-│   ├── functions.sh           # Shared utilities
-│   ├── usb_defense.sh         # USB lockdown
-│   ├── adb_neutralizer.sh     # ADB blocking
-│   ├── key_eviction.sh        # Key management
-│   ├── hostile_mode.sh        # Panic mode logic
-│   ├── state_machine.sh       # State transitions
-│   ├── recovery_validator.sh  # Phrase validation
-│   └── failsafe_timer.sh      # Auto-recovery timer
-└── config/
-    ├── triggers.conf          # Trigger configuration
-    └── boot_hash.txt          # Reference boot hash
-```
-
-### Process Architecture
-
-```
-                    ┌──────────────────┐
-                    │   service.sh     │
-                    │  (main service)  │
-                    └────────┬─────────┘
-                             │
-         ┌───────────────────┼───────────────────┐
-         │                   │                   │
-         ▼                   ▼                   ▼
-┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
-│  usb_defense.sh │ │adb_neutralizer  │ │ hostile_mode.sh │
-│    (monitor)    │ │    (monitor)    │ │    (monitor)    │
-└─────────────────┘ └─────────────────┘ └─────────────────┘
-         │                   │                   │
-         └───────────────────┴───────────────────┘
-                             │
-                             ▼
-                    ┌─────────────────┐
-                    │ state_machine   │
-                    │  (controller)   │
-                    └─────────────────┘
-```
-
----
-
-## SELinux Policies
-
-The module includes comprehensive SELinux policies:
-
-### Permissions Granted
-
-- Module daemon: keyring access, USB gadget control, input monitoring
-- Property modification for USB/ADB settings
-- Signal delivery to adbd process
-
-### Restrictions Applied
-
-- adbd: blocked from content providers, DAC override, devpts
-- untrusted_app: blocked from USB gadget modification
-- shell: blocked from USB gadget modification
-- Forensic protection: blocks access to device identifiers
-
----
-
-## Troubleshooting
-
-### Device Won't Boot
-
-1. Boot to recovery
-2. Access Magisk menu
-3. Disable Custos module
-4. Reboot
-
-### Forgot Recovery Phrase
-
-Wait for failsafe timer (default 72h) or:
-
-1. Boot to recovery
-2. Navigate to Magisk modules
-3. Remove `/data/adb/modules/custos`
-4. Reboot
-
-### USB Not Working After Disabling Module
-
-```bash
-# Restore USB manually
-su -c 'sh /data/adb/modules/custos/common/usb_defense.sh restore --force'
-```
-
-### Module Not Activating on Boot
-
-Check Magisk logs:
-```bash
-su -c 'cat /cache/magisk.log | grep -i custos'
-```
-
----
-
-## FAQ
-
-**Q: Will this brick my phone?**
-A: No. The failsafe timer ensures you can always recover after 72 hours. Additionally, you can always disable the module via Magisk Manager or recovery.
-
-**Q: Does this work against all forensic tools?**
-A: It effectively blocks all USB-based extraction methods. Hardware-level attacks (JTAG, chip-off) are mitigated by a panic reboot to the Before-First-Unlock state (no usable key in RAM) but cannot be completely prevented.
-
-**Q: Can law enforcement still access my data?**
-A: With properly implemented encryption (FBE) and this module, data extraction becomes technically impractical. However, legal compulsion may apply in your jurisdiction.
-
-**Q: Will I lose my data?**
-A: No. The module does not destroy data - it prevents unauthorized access. Your data remains intact and accessible after recovery.
-
-**Q: How do I test if it's working?**
-A: Connect to a computer - it should only appear as a charging device, not show up in ADB or file explorers.
-
-**Q: Can I use ADB while the module is installed?**
-A: Yes, but only in normal mode. Hostile mode completely blocks ADB. Use the recovery phrase to exit hostile mode first.
-
----
-
-## Legal Notice
-
-This software is provided for educational and legitimate security research purposes. The authors are not responsible for any misuse or legal consequences arising from the use of this software.
-
-Always comply with local laws and regulations regarding device security and law enforcement cooperation.
-
----
-
-## Version History
-
-### v1.0.0
-- Initial release
-- USB lockdown (charge-only enforcement)
-- ADB neutralization
-- Key eviction on hostile events
-- Boot anomaly detection
-- Hostile custody mode with configurable triggers
-- Failsafe recovery mechanism
-- SELinux policy integration
-
----
-
-## Credits
-
-- Magisk by topjohnwu
-- Android security research community
-- Mobile forensics defense research
-
----
-
-## License
-
-This project is released under the GNU General Public License v3.0.
-
+Released under the GNU General Public License v3.0. Changes are listed in [CHANGELOG.md](CHANGELOG.md).

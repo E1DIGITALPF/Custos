@@ -30,13 +30,15 @@ Conventional Commits. No version number is bumped by hand.
 | `feat:`                  | `feat: add decoy profile`       | minor |
 | `feat!:` / `BREAKING CHANGE:` footer | breaking change     | major |
 
-`chore:`, `docs:`, `refactor:`, `ci:`, `test:` commits ship in the next release
-but do not, on their own, trigger one.
+`docs:` and `refactor:` commits have a section in the changelog, and a push with only
+those also proposes a patch release (v1.3.2 came from a single `docs:` commit).
+`chore:`, `ci:` and `test:` commits ship in the next release without triggering one.
 
 ## versionCode
 
 `versionCode` is derived as `major*10000 + minor*100 + patch` (e.g. `1.4.0` ->
 `10400`), which stays strictly increasing across releases - Magisk's requirement
-for the in-app updater.
+for the in-app updater. The app uses the same number, and Android also refuses to
+install a lower one over a higher one.
 
 [release-please]: https://github.com/googleapis/release-please

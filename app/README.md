@@ -1,6 +1,6 @@
 # Custos app (prototype)
 
-A Flutter app that installs and controls the Custos engine on a rooted phone, with no Magisk module to flash. It shows the current state, has a hold-to-activate panic button, and sets or uses the recovery phrase.
+A Flutter app that installs and controls the Custos engine on a rooted phone, with no Magisk module to flash. It shows the current state, has a hold-to-activate panic button, and sets or uses the recovery phrase. The Magisk module it replaces is being retired.
 
 Root is required (Magisk; KernelSU and APatch are untested). Android 8.0 or later. The app has no internet permission.
 
@@ -17,6 +17,10 @@ Root is required (Magisk; KernelSU and APatch are untested). Android 8.0 or late
 A short tutorial opens on first launch, before the root prompt, and can be repeated from the menu. Its panic mode rehearsal (`lib/tutorial.dart`) has no access to the engine, so it cannot start the real one.
 
 Remove the engine from the app's menu **before** uninstalling the app. Uninstalling alone leaves the engine running.
+
+## User guide
+
+`lib/guide.dart` shows the guide behind the **?** button. The text is in `assets/guide/en.md` and `assets/guide/es.md`, bundled so that it opens with no connection, no root and during panic mode. Change both files together, and update them with any change to a label or to what the engine does. `test/guide_test.dart` checks that both languages have the same structure and commands, and that the buttons they name exist.
 
 ## Build
 

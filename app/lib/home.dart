@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'guide.dart';
 import 'panic_button.dart';
 import 'phrase_form.dart';
 import 'strings.dart';
@@ -192,7 +193,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ],
           ),
         ),
-        actions: [if (status != null && _error == null) _menu(status)],
+        actions: [
+          IconButton(
+            tooltip: _s.guide,
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const GuidePage()),
+            ),
+          ),
+          if (status != null && _error == null) _menu(status),
+        ],
       ),
       body: SafeArea(
         child: _error != null
