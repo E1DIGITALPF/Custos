@@ -381,6 +381,7 @@ cmd_diagnose() {
         echo "last panic: $(tail -n 1 "${DATA_DIR}/hostile_activations.log" 2>/dev/null), now $(date +%s)"
         echo "state file: $(wc -c < "${DATA_DIR}/state.db" 2>/dev/null) bytes, witness $(age_of "${DATA_DIR}/.panic")"
         echo "last eviction: $(tail -n 2 "${DATA_DIR}/eviction.log" 2>/dev/null | tr '\n' ' ')"
+        echo "usb: controller=[$(cat /config/usb_gadget/g1/UDC 2>/dev/null)] config=$(getprop sys.usb.config) svc applet=$(busybox --list 2>/dev/null | grep -cx svc)"
         echo "-- trace"
         tail -n 40 "${DATA_DIR}/trace.log" 2>/dev/null
         echo "boot reasons: $(getprop persist.sys.boot.reason.history | tr '\n' ' ')"

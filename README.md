@@ -290,7 +290,8 @@ The module blocks USB data negotiation at multiple levels (preferred first):
      immediately re-attach a data gadget.
 2. **ConfigFS Gadget** (`/config/usb_gadget/*`)
    - Detaches from the UDC (`echo none > .../UDC`) to drop the data link
-   - Removes function symlinks (adb, mtp, ptp, rndis, ncm, …)
+   - Never binds the gadget again: that is left to Android, because doing it from the
+     module crashed the kernel of a real phone
    - Iterates every gadget, not just `g1`
 3. **Kernel hardening** (hardened/GKI kernels only)
    - Sets `/proc/sys/kernel/deny_new_usb` when present

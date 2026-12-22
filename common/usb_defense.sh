@@ -92,31 +92,18 @@ enforce_charge_only() {
     # METHOD 2: ConfigFS USB Gadget (Modern)
     # ==========================================
     if [ -d "$USB_CONFIGFS" ]; then
-        # Detach from UDC (USB Device Controller). Writing "none" (or empty)
-        # unbinds the gadget from the controller, dropping the data link.
-        echo "none" > "${USB_CONFIGFS}/UDC" 2>/dev/null
+        # Without a controller there is no data link, whatever functions are linked. See
+        # detach_gadget for why the function links are left alone.
+        detach_gadget "$USB_CONFIGFS"
 
-        # Remove all function symlinks
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.adb" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.mtp" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.ptp" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.accessory" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.audio_source" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ffs.midi" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/rndis.gs4" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/ncm.gs6" 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/function"* 2>/dev/null
-        rm -f "${USB_CONFIGFS}/configs/b.1/f"* 2>/dev/null
+        # Clear device strings to further obscure the device
+        if [ -n "$(cat "${USB_CONFIGFS}/strings/0x409/serialnumber" 2>/dev/null)" ]; then
+            echo "" > "${USB_CONFIGFS}/strings/0x409/serialnumber" 2>/dev/null
+            echo "Unknown" > "${USB_CONFIGFS}/strings/0x409/manufacturer" 2>/dev/null
+            echo "Charging Device" > "${USB_CONFIGFS}/strings/0x409/product" 2>/dev/null
+        fi
         
-        # Clear configuration string
-        echo "" > "${USB_CONFIGFS}/configs/b.1/strings/0x409/configuration" 2>/dev/null
-        
-        # Optionally clear device strings to further obscure device
-        echo "" > "${USB_CONFIGFS}/strings/0x409/serialnumber" 2>/dev/null
-        echo "Unknown" > "${USB_CONFIGFS}/strings/0x409/manufacturer" 2>/dev/null
-        echo "Charging Device" > "${USB_CONFIGFS}/strings/0x409/product" 2>/dev/null
-        
-        log_debug "ConfigFS USB gadget disabled"
+        log_debug "ConfigFS USB gadget detached"
     fi
 
     # ==========================================
@@ -127,7 +114,7 @@ enforce_charge_only() {
     for gadget in /config/usb_gadget/*; do
         [ -d "$gadget" ] || continue
         [ "$gadget" = "$USB_CONFIGFS" ] && continue
-        echo "none" > "${gadget}/UDC" 2>/dev/null
+        detach_gadget "$gadget"
     done
 
     # ==========================================
@@ -223,8 +210,8 @@ monitor_usb_state() {
             current_functions=$(cat "${USB_ANDROID}/functions" 2>/dev/null)
         fi
         
-        # Check configfs path
-        if [ -d "${USB_CONFIGFS}/configs/b.1" ]; then
+        # Check configfs path. Linked functions carry no data until a controller is bound.
+        if [ -n "$(gadget_controller "$USB_CONFIGFS")" ]; then
             configfs_funcs=$(ls -1 "${USB_CONFIGFS}/configs/b.1/" 2>/dev/null | grep -E "^(ffs|f[0-9])" | tr '\n' ',')
             current_functions="${current_functions}${configfs_funcs}"
         fi
@@ -371,34 +358,15 @@ restore_usb_function() {
         echo 0 > /proc/sys/kernel/deny_new_usb 2>/dev/null
     fi
 
-    # Re-enable USB gadget
-    if [ -d "$USB_ANDROID" ]; then
-        echo "mtp,adb" > "${USB_ANDROID}/functions" 2>/dev/null
-        echo "1" > "${USB_ANDROID}/enable" 2>/dev/null
-    fi
-
-    if [ -d "$USB_CONFIGFS" ]; then
-        # Find UDC
-        UDC=$(ls /sys/class/udc/ 2>/dev/null | head -1)
-        if [ -n "$UDC" ]; then
-            echo "$UDC" > "${USB_CONFIGFS}/UDC" 2>/dev/null
-        fi
-    fi
-
-    # Ask the framework to restore the default USB functions (Android 10+)
-    if command -v svc >/dev/null 2>&1; then
-        svc usb setFunctions mtp 2>/dev/null
-    fi
-
-    # Restore properties
+    # Android opens USB again by itself at the next restart. Forcing the gadget open here
+    # crashed the kernel (see detach_gadget).
     safe_resetprop persist.sys.usb.config "mtp,adb"
-    safe_resetprop sys.usb.config "mtp,adb"
     
     # Re-enable ADB
     settings put global adb_enabled 1 2>/dev/null
     settings put global development_settings_enabled 1 2>/dev/null
     
-    log_info "USB functionality restored"
+    log_info "USB functionality restored; it opens after a restart"
     return 0
 }
 

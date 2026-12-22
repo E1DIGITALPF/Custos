@@ -63,13 +63,8 @@ if [ -d "/sys/class/android_usb/android0" ]; then
     echo "1" > /sys/class/android_usb/android0/enable 2>/dev/null
 fi
 
-if [ -d "/config/usb_gadget/g1" ]; then
-    # Re-link functions
-    UDC=$(ls /sys/class/udc/ 2>/dev/null | head -1)
-    if [ -n "$UDC" ]; then
-        echo "$UDC" > /config/usb_gadget/g1/UDC 2>/dev/null
-    fi
-fi
+# The ConfigFS gadget is left to Android, which binds it at the next restart. Binding it
+# from here can crash the kernel.
 
 ##########################################################################################
 # RESTORE ADB FUNCTIONALITY

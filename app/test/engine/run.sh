@@ -331,8 +331,18 @@ ctl recover "$PH" >/dev/null; ctl set panic_reboot off >/dev/null
 # Seen on a phone: Android keeps linking its USB data functions, before and after the
 # recovery. That must not bring the panic back (and with restart on panic, a boot loop).
 rm -f "$R/tmp/slow"
-G=/config/usb_gadget/g1/configs/b.1; mkdir -p "$R$G"
-in_sh "setsid sh -c 'while [ -d $G ]; do : > $G/ffs.mtp; sleep 0.05; done' </dev/null >/dev/null 2>&1 &"
+G=/config/usb_gadget/g1/configs/b.1; mkdir -p "$R$G" "$R/sys/class/udc/musb-hdrc"
+UDC="$R/config/usb_gadget/g1/UDC"; : > "$R$G/ffs.mtp"; echo musb-hdrc > "$UDC"
+ctl panic >/dev/null; sleep 3
+check "a panic detaches USB" none "$(cat "$UDC")"
+check "and leaves the functions linked" ffs.mtp "$(ls "$R$G")"
+check "recover with a USB controller" '"ok":true' "$(ctl recover "$PH")"; sleep 3
+check "the recovery never binds USB: that crashed a phone" none "$(cat "$UDC")"
+in_sh "sh $A/common/usb_defense.sh restore --force"
+check "nor does removing the engine" none "$(cat "$UDC")"
+sleep 5
+check "linked functions without a controller are no attack" NORMAL "$(cut -d: -f1 "$SF")"
+in_sh "setsid sh -c 'while [ -d $G ]; do : > $G/ffs.mtp; echo musb-hdrc > ${G%/configs*}/UDC; sleep 0.05; done' </dev/null >/dev/null 2>&1 &"
 ctl set panic_reboot on >/dev/null; ctl panic >/dev/null; sleep 1; boot; sleep 4
 N="$(reboots)"
 check "still in panic after the restart" HOSTILE "$(cut -d: -f1 "$SF")"

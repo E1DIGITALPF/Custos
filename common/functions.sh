@@ -142,6 +142,28 @@ safe_resetprop_delete() {
 }
 
 # USB state helpers
+
+# The USB controller a ConfigFS gadget is bound to, or nothing when it is detached.
+gadget_controller() {
+    local udc
+    udc=$(cat "$1/UDC" 2>/dev/null)
+    [ "$udc" = none ] || echo "$udc"
+}
+
+# Drop the data link of a gadget, only if it has one.
+#
+# NEVER write a controller name to UDC, and never unlink the functions: binding is
+# Android's job. Binding a gadget whose functions had been removed crashed the kernel of
+# a real phone (inside gadget_dev_desc_UDC_store) on every recovery.
+detach_gadget() {
+    [ -n "$(gadget_controller "$1")" ] || return 0
+    # On disk first: if a kernel cannot take even this, the trace shows it.
+    [ "$(wc -c < /data/adb/custos/trace.log 2>/dev/null || echo 0)" -lt 65536 ] && trace "detaching USB"
+    echo none > "$1/UDC" 2>/dev/null
+    # Kernels without Android's "none" only know the empty name
+    [ -z "$(gadget_controller "$1")" ] || echo "" > "$1/UDC" 2>/dev/null
+}
+
 get_usb_state_path() {
     if [ -d "/sys/class/android_usb/android0" ]; then
         echo "/sys/class/android_usb/android0"

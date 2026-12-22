@@ -214,11 +214,7 @@ activate_early_defense() {
     
     # ConfigFS USB Gadget (modern)
     if [ -d "/config/usb_gadget/g1" ]; then
-        echo "" > /config/usb_gadget/g1/UDC 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/ffs.adb 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/ffs.mtp 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/ffs.ptp 2>/dev/null
-        rm -f /config/usb_gadget/g1/configs/b.1/function* 2>/dev/null
+        detach_gadget /config/usb_gadget/g1
     fi
     
     # Set USB properties to charging only

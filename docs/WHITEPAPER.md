@@ -230,8 +230,8 @@ The framework operates through a formal state machine ensuring consistent, predi
 **Mechanism (Android 10+):**
 - Ask the framework for charge-only via `svc usb setFunctions none`, so the
   UsbGadget HAL does not immediately re-attach a data gadget
-- Detach the USB Device Controller (UDC) and clear gadget functions in ConfigFS
-  (`/config/usb_gadget/*`), covering every gadget, not just `g1`
+- Detach the USB Device Controller (UDC) in ConfigFS (`/config/usb_gadget/*`),
+  covering every gadget, not just `g1`
 - Set the kernel `deny_new_usb` knob on hardened/GKI kernels when present
 - Monitor and re-apply, because on a stock kernel the HAL may briefly re-bind
 - `sys.usb.*` properties are set best-effort only (init-managed, largely ignored
