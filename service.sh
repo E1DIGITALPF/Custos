@@ -62,6 +62,13 @@ if [ "$CURRENT_STATE" = "HOSTILE" ]; then
     run_detached sh "${MODDIR}/common/hostile_mode.sh" enforce
 fi
 
+# ALERT written by post-fs-data.sh, or left over from before the reboot, has no timer
+# behind it and would last forever. Re-enter it properly: that starts the timeout and
+# replaces any old reason, so a stale "SIM removed" cannot turn a charger into HOSTILE.
+if [ "$CURRENT_STATE" = "ALERT" ]; then
+    run_detached sh "${MODDIR}/common/hostile_mode.sh" alert boot
+fi
+
 # Always start USB defense monitor (even in normal mode, we monitor for attempts)
 log_info "Starting USB defense monitor..."
 run_detached sh "${MODDIR}/common/usb_defense.sh" monitor
@@ -91,11 +98,15 @@ fi
 # Monitor for SIM state changes (with compound trigger support)
 log_info "Starting SIM state monitor..."
 (
+    SIM_ABSENT_READS=0
     while true; do
-        # Check for SIM removal via property
+        # Check for SIM removal via property. Only ABSENT means "no card": NOT_READY is
+        # what a present SIM reports while the modem starts or the radio is off. ABSENT
+        # can also flash by during boot, so it must hold for 3 reads (about 6 seconds).
         SIM_STATE=$(getprop gsm.sim.state)
-        if [ "$SIM_STATE" = "ABSENT" ] || [ "$SIM_STATE" = "NOT_READY" ]; then
-            if [ -f "${DATA_DIR}/.sim_was_present" ]; then
+        if [ "$SIM_STATE" = "ABSENT" ]; then
+            SIM_ABSENT_READS=$((SIM_ABSENT_READS + 1))
+            if [ "$SIM_ABSENT_READS" -ge 3 ] && [ -f "${DATA_DIR}/.sim_was_present" ]; then
                 log_warn "SIM removal detected"
                 rm -f "${DATA_DIR}/.sim_was_present"
 
@@ -104,8 +115,11 @@ log_info "Starting SIM state monitor..."
                 sh "${MODDIR}/common/hostile_mode.sh" handle_sim_trigger
             fi
         else
-            # Mark SIM as present
-            touch "${DATA_DIR}/.sim_was_present" 2>/dev/null
+            SIM_ABSENT_READS=0
+            case "$SIM_STATE" in
+                ""|NOT_READY|UNKNOWN) ;; # says nothing about the card
+                *) touch "${DATA_DIR}/.sim_was_present" 2>/dev/null ;;
+            esac
         fi
         sleep 2
     done
