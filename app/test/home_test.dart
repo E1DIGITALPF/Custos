@@ -11,6 +11,7 @@ Future<void> open(WidgetTester tester, FakeEngine engine) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(CustosApp(engine: engine));
   await tester.pump();
+  await tester.pump();
   // Unmount at the end so the refresh timer stops.
   addTearDown(() => tester.pumpWidget(const SizedBox()));
 }

@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'panic_button.dart';
 import 'phrase_form.dart';
 import 'strings.dart';
+import 'tutorial.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.engine});
@@ -137,6 +138,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     done: _s.rebootPending,
   );
 
+  void _repeatTutorial() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (page) => TutorialPage(onDone: () => Navigator.pop(page)),
+    ),
+  );
+
   void _editPhrase() {
     showModalBottomSheet<void>(
       context: context,
@@ -203,6 +211,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final engine = widget.engine;
     final locked = _busy || status.hostile || status.lockdown;
     final items = <(String, VoidCallback)>[
+      (_s.tourMenu, _repeatTutorial),
       (
         _s.copyDiagnostics,
         () => _do(() async {
