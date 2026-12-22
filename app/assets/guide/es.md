@@ -17,7 +17,7 @@ Custos necesita un teléfono con root. Funciona por sí solo: no hace falta inst
 # Primeros pasos
 > Activar Custos por primera vez
 
-1. Abre Custos. Magisk te pedirá permiso de superusuario: concédelo sin límite de tiempo.
+1. Abre Custos. La primera vez muestra un tutorial corto que puedes saltarte. Después Magisk te pedirá permiso de superusuario: concédelo sin límite de tiempo.
 2. Elige una frase de recuperación y escríbela dos veces. Necesita al menos 8 caracteres. Cuanto más larga, mejor.
 3. Toca **Activar Custos**.
 4. Reinicia el teléfono y vuelve a abrir Custos. Debe decir **Protegido**, con los tres vigilantes en **Activo**.
@@ -190,6 +190,7 @@ Si el teléfono está encendido y están a punto de quitártelo, pulsa bajar vol
 # El menú ⋮
 > Qué hace cada opción
 
+- **Repetir el tutorial**: muestra otra vez el tutorial del primer uso. Tiene un ensayo que no toca tu teléfono.
 - **Copiar diagnóstico**: copia un informe técnico que puedes pegar cuando pidas ayuda. No incluye tu frase. Sí incluye tu versión de Android y la actividad reciente de Custos, así que léelo antes de compartirlo.
 - **Probar el modo pánico**: es el modo pánico real. Si no puedes salir con tu frase, termina solo a los 5 minutos. No reinicies durante la prueba, porque entonces se queda activado.
 - **Usar el motor de la app**: aparece si el trabajo lo hace el antiguo módulo de Magisk. Le pasa el trabajo a la app.

@@ -17,7 +17,7 @@ Custos needs a phone with root. It works by itself: you do not need to install t
 # Getting started
 > Turn Custos on for the first time
 
-1. Open Custos. Magisk asks for superuser permission: allow it, with no time limit.
+1. Open Custos. The first time, it shows a short tutorial that you can skip. Then Magisk asks for superuser permission: allow it, with no time limit.
 2. Choose a recovery phrase and type it twice. It needs at least 8 characters. Longer is better.
 3. Tap **Turn on Custos**.
 4. Restart the phone and open Custos again. The screen should say **Protected**, with the three monitors **Active**.
@@ -190,6 +190,7 @@ If the phone is on and they are about to take it, press volume down 5 times.
 # The ⋮ menu
 > What each option does
 
+- **Repeat the tutorial**: shows the first-run tutorial again. It has a rehearsal that does not touch your phone.
 - **Copy diagnostics**: copies a technical report that you can paste when you ask for help. It does not include your phrase. It does include your Android version and recent Custos activity, so read it before you share it.
 - **Test panic mode**: the real panic mode. If you cannot leave with your phrase, it ends by itself after 5 minutes. Do not restart during the test, because then it stays on.
 - **Use the app engine**: appears if the old Magisk module is doing the work. It hands the work over to the app.
