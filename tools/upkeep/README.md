@@ -1,9 +1,8 @@
 # Upkeep watcher
 
 Custos has to keep working as Android, Magisk and the companion app evolve. This
-small automation watches the upstream pieces the module depends on and opens a
-GitHub issue when one of them changes, so the module gets re-checked in time
-instead of silently rotting.
+small automation watches the upstream pieces that the engine depends on and opens a
+GitHub issue when one of them changes, so that Custos gets checked again in time.
 
 It runs entirely inside GitHub Actions with the built-in `GITHUB_TOKEN` - there
 are **no stored secrets** and nothing is tied to a personal account.
@@ -14,7 +13,7 @@ are **no stored secrets** and nothing is tied to a personal account.
 | --- | --- |
 | **Magisk** latest release (`topjohnwu/Magisk`) | New Magisk versions can change the module Action button, the WebUI bridge, Zygisk, and USB/ConfigFS behaviour. |
 | **Android Security Bulletin** (`source.android.com`) | Each monthly bulletin is a prompt to re-confirm FBE key handling, USB gadget paths and `sepolicy.rule` still hold on current Android. |
-| **MMRL** build on IzzyOnDroid (`com.dergoogler.mmrl`) | The pinned companion app that renders the control panel. The watcher reports the new versionCode **and its SHA-256** so the pin in `customize.sh` can be bumped. |
+| **MMRL** build on IzzyOnDroid (`com.dergoogler.mmrl`) | The app that shows the Magisk module's control panel. The watcher downloads a new build, checks its SHA-256 and commits it to `prebuilt/`. Only the module uses it; the Custos app does not. |
 
 ## How it behaves
 
@@ -44,7 +43,5 @@ Needs `curl`, `jq` and `unzip` (all present on GitHub runners).
 
 ## Status
 
-Syntax and the comparison logic are validated; the live upstream fetches run for
-real only inside Actions (the dev sandbox cannot reach IzzyOnDroid or
-`source.android.com`). After merge, hit **Run workflow** once to confirm the
-first live run, then it is hands-off.
+Runs weekly. It only watches: a new version still needs a person
+to check Custos on a phone.

@@ -1,240 +1,91 @@
-# Hostile Custody Profile (HCP)
+# Panic mode reference
 
-## Overview
+The app calls it panic mode. The engine calls the same state `HOSTILE`. This page describes what the code does, in order.
 
-The Hostile Custody Profile (HCP) is the **maximum security posture** activated when a confirmed threat is detected. This profile assumes the device is being actively targeted for forensic extraction and applies all defensive measures at maximum intensity.
+Paths below use the app's engine, `/data/adb/custos-app`. For the old module, use `/data/adb/modules/custos`.
 
----
+## What starts it
 
-## When HCP Activates
+| Source | Name in the record |
+|--------|--------------------|
+| Red button in the app, or its test | `app_button` |
+| Volume down 5 times in 3 seconds | `volume_panic` |
+| SIM removed and USB power present, or arriving during the alert | `sim_removal_plus_usb` |
+| USB data opened three times within a minute | `usb_data` |
+| Strong start-up anomaly | set directly by `post-fs-data.sh`, not recorded there |
 
-### Automatic Triggers
+Strong anomalies are: a recovery binary or boot mode, EDL mode, verified boot `red`, known extraction-tool files in `/data/local/tmp`, properties named after those tools, or a `magisk` binary without a Magisk installation.
 
-| Trigger | Description |
-|---------|-------------|
-| Volume Panic | Volume Down pressed 5 times in 3 seconds |
-| SIM + USB Compound | SIM removed AND USB connected |
-| Strong Boot Anomaly | Recovery mode, forensic files detected |
-| Lockscreen Fail | 5+ failed unlock attempts |
+## What happens
 
-### Manual Activation
+1. The state becomes `HOSTILE` and the activation is recorded.
+2. The screen locks and `adbd` is killed.
+3. Airplane mode goes on. The engine remembers whether it was on before.
+4. Quick eviction: clears the caller's keyrings, asks `vold` to lock secondary users, signals the keystore and switches biometric settings off. If [restart on panic](../README.md#restart-on-panic) is on, the phone restarts here.
+5. USB is forced to charging only, and ADB is shut down. The `adbd` binaries are covered with a bind mount. The fingerprint setting goes off.
+6. Full eviction runs in the background: sign-in files, app caches of a few well-known apps, clipboard, notifications, learned keyboard words, `/cache`, `/data/local/tmp` and file-system caches.
+7. The phone vibrates three times.
 
-```bash
-su -c 'sh /data/adb/modules/custos/common/profiles.sh activate hostile_custody'
+After that, a loop runs about once a second. It repeats the USB and ADB blocking, restores airplane mode, switches the fingerprint setting off again, and locks the screen when it has been open for 120 seconds.
+
+### Files that are deleted
+
+In app caches, files whose name contains `token` or `session`. In Google services, WhatsApp, Messenger, Facebook, Telegram, Instagram, Twitter, Snapchat, Discord and Signal, the whole cache and the `shared_prefs` files with `token`, `session` or `auth` in the name. Apps can lose settings or data kept in those files. Shared storage (photos, videos, documents) is not touched.
+
+The code also means to search the `shared_prefs` and `databases` folders of every app. That search has a bug and finds nothing.
+
+### What is not done
+
+- The encryption key of the unlocked user **stays in memory** unless the phone restarts.
+- Keys are evicted once, when panic mode starts. They are not evicted again on a timer.
+- Bluetooth and NFC are only affected as far as airplane mode affects them.
+
+## Restarting
+
+`HOSTILE` survives a restart. The state is flushed to disk, with the folder `.panic` as a second witness. If the state is lost or cut short, the phone comes back in panic mode, but only if a personal phrase can end it. The early script blocks USB and ADB before Android finishes starting, and the service resumes the loop. It also writes a new start time, so **the 72 hours begin again**. In Android's safe mode Magisk does not run the hooks, so nothing is enforced until the next normal start.
+
+## Leaving
+
+**With the phrase.** In the app. In a terminal:
+
+```sh
+su -c 'sh /data/adb/custos-app/common/recovery_validator.sh interactive'
 ```
 
-Or via panic button (Volume Down x5).
+The accepted phrase is saved to disk first, so a restart from then on only finishes the recovery. The radios are restored, unless airplane mode was on before the panic, and the fingerprint setting is switched on. A full eviction that is still running stops. USB data and ADB stay blocked, as they are at any other time.
 
----
+For a minute after that, automatic triggers (USB, SIM) are ignored, and for ten minutes they cannot restart the phone. The buttons always work.
 
-## What HCP Does
+**By waiting.** A timer looks every 5 minutes and ends panic mode after `failsafe_hours` (72). It does not act in `LOCKDOWN`.
 
-### Immediate Actions (< 1 second)
+**Wrong phrases.** Each one adds to a count. At `recovery_max_attempts` (3) the state becomes `LOCKDOWN`: the phrase hash is erased and the screen locks every 10 seconds until the phone restarts. Three failures within a minute also start a 5-minute wait. The app clears the count after a successful recovery. The module and the terminal command do not.
 
-1. **Screen Lock** — Device locks immediately
-2. **Key Eviction (best-effort)** — Secondary/profile keys and token caches cleared
-3. **USB Lockdown** — Charge-only mode enforced
-4. **ADB Kill** — Debug bridge terminated
+**Resetting `LOCKDOWN`.** Restart, unlock with the PIN and run this in a root terminal. Then restart again and choose a new phrase:
 
-> **Decisive key eviction (optional).** On modern File-Based Encryption the
-> live primary-user key cannot be scrubbed from RAM by userspace; the reliable
-> step is a **reboot to Before-First-Unlock**. When the panic-reboot flag is
-> enabled this follows the actions above, leaving the device in the hardest
-> state for forensic tools to attack. See the whitepaper, §5.
-
-### Sustained Defense
-
-| Component | Action |
-|-----------|--------|
-| USB | Charge-only, monitored every 500ms |
-| ADB | Killed continuously, bind mounts applied |
-| Network | Airplane mode forced |
-| Biometrics | Completely disabled |
-| Screen | Locked, no notifications visible |
-| Keys | Re-evicted every 60 seconds |
-
----
-
-## Defense Layers
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    HOSTILE CUSTODY MODE                      │
-├─────────────────────────────────────────────────────────────┤
-│  Layer 5: SELinux Policy Enforcement                        │
-│  ─────────────────────────────────────────────────────────  │
-│  Layer 4: Bind Mounts (adbd → /dev/null)                    │
-│  ─────────────────────────────────────────────────────────  │
-│  Layer 3: Socket/FunctionFS Blocking                        │
-│  ─────────────────────────────────────────────────────────  │
-│  Layer 2: Service/Process Termination                       │
-│  ─────────────────────────────────────────────────────────  │
-│  Layer 1: Properties & Settings                             │
-└─────────────────────────────────────────────────────────────┘
+```sh
+su -c 'rm -rf /data/adb/custos/state.db /data/adb/custos/.panic /data/adb/custos/.recovery_failures /data/adb/custos/.recovery_lockout'
 ```
 
----
-
-## Recovery Options
-
-### Option 1: Recovery Phrase
-
-```bash
-su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh interactive'
-```
-
-Enter your recovery phrase to exit HCP and restore normal operation.
-
-**Limits:**
-- 3 attempts before lockout
-- 5-minute lockout after failures
-- 3 lockouts triggers permanent lockdown
-
-### Option 2: Failsafe Timer
-
-Default: **72 hours**
-
-If you cannot enter your recovery phrase, HCP automatically deactivates after the failsafe period.
-
-Check remaining time:
-```bash
-su -c 'sh /data/adb/modules/custos/common/failsafe_timer.sh remaining'
-```
-
-### Option 3: Magisk Manager
-
-If accessible, disable the Custos module via Magisk Manager and reboot.
-
----
-
-## Configuration
-
-### Profile File
-
-`/data/adb/modules/custos/config/profiles/hostile_custody.conf`
-
-### Key Settings
-
-```ini
-[key_eviction]
-immediate=true              # Evict keys on activation
-recurring_interval_seconds=60  # Re-evict periodically
-
-[adb]
-use_bind_mounts=true        # Most aggressive ADB blocking
-
-[recovery]
-failsafe_hours=72           # Auto-exit after 72h
-max_attempts=3              # Phrase attempts before lockout
-```
-
----
-
-## Comparison with Traveler Mode
-
-| Aspect | Traveler | Hostile Custody |
-|--------|----------|-----------------|
-| Activation | Manual, preemptive | Auto or panic |
-| Phone use | Normal | Lock screen only |
-| USB | Restricted | Charge-only |
-| ADB | Disabled | Neutralized (bind mount) |
-| Keys | Lock on screen off | Immediate eviction |
-| Network | Restricted | Airplane mode |
-| Recovery | Easy deactivation | Phrase required |
-
----
-
-## Operational Scenarios
-
-### Scenario: Border Crossing
-
-1. Approaching checkpoint, anticipate inspection
-2. Activate HCP manually OR let triggers activate if device seized
-3. Device becomes extraction-resistant
-4. After crossing, enter recovery phrase
-5. Resume normal operation
-
-### Scenario: Device Theft
-
-1. Thief powers on device
-2. Boot anomaly detection may trigger if tampered
-3. Failed unlock attempts trigger HCP
-4. Thief cannot extract data via USB tools
-5. Data remains encrypted and inaccessible
-
-### Scenario: Arrest
-
-1. Device seized by authority
-2. SIM removal + USB connection triggers HCP
-3. Keys evicted before forensic tool connects
-4. Forensic extraction fails
-5. User can recover device after release with phrase
-
----
-
-## Security Guarantees
-
-### What HCP Protects Against
-
-- ✅ Cellebrite UFED (all extraction modes)
-- ✅ Oxygen Forensic Detective (all extraction modes)
-- ✅ MOBILedit Forensic (all extraction modes)
-- ✅ Generic ADB-based extraction
-- ✅ MTP/PTP file browsing
-- ✅ Cloud token theft
-- ✅ Session hijacking
-
-### What HCP Does NOT Protect Against
-
-- ❌ Chip-off (physical memory removal)
-- ❌ JTAG debugging
-- ❌ Court-ordered password disclosure
-- ❌ User voluntarily unlocking
-- ❌ Pre-installed malware with root
-
----
-
-## Logging
-
-HCP activation is logged to:
-```
-/data/adb/custos/hostile_activations.log
-```
-
-Format:
-```
-<timestamp>:<trigger_source>
-```
-
-Example:
-```
-1703347200:volume_panic
-1703348100:sim_usb_compound
-```
-
----
+The same command ends panic mode for anyone who has your PIN and root. The phrase protects against people who have neither.
 
 ## Testing
 
-**WARNING:** Testing HCP will lock your device and require recovery phrase.
+Use ⋮ > **Test panic mode**. It is the real thing, with an exit after 5 minutes that does not survive a restart. Make a backup first, because the files above are deleted.
 
-```bash
-# Confirm you have your recovery phrase ready
-su -c 'sh /data/adb/modules/custos/common/recovery_validator.sh status'
+## Records
 
-# Test activation (will lock device)
-su -c 'sh /data/adb/modules/custos/common/hostile_mode.sh test'
-```
+In `/data/adb/custos`:
 
----
+| File | Content |
+|------|---------|
+| `hostile_activations.log` | `source:timestamp` |
+| `eviction.log` | each eviction and restart on panic |
+| `recovery_attempts.log` | wrong phrases. Emptied after a correct one |
+| `state_transitions.log` | some state changes |
+| `trace.log` | what started and ended each panic, and boot reasons |
+| `failsafe.log` | exits by the timer |
+| `boot_anomaly.log` | the last start-up anomaly |
 
-## Important Notes
+## `hostile_custody.conf`
 
-1. **Memorize your recovery phrase.** It is the primary recovery method.
-
-2. **Failsafe timer is your backup.** Don't disable it unless absolutely necessary.
-
-3. **HCP is not stealth mode.** The device will appear locked and unresponsive. This is intentional—appearing "broken" discourages further attempts.
-
-4. **Data is preserved.** HCP never deletes your data. Everything is recoverable after authentication.
-
+The file `config/profiles/hostile_custody.conf` is only read by `profiles.sh activate hostile_custody`. The app, the buttons and the other triggers do not use it, and most of its keys are not implemented. Do not start panic mode with that command: its loop does not stop when you enter the phrase, and keeps locking the screen until you restart.

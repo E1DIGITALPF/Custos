@@ -323,6 +323,14 @@ T="$(cat "$R/data/adb/custos/trace.log")"
 check "the trace shows it" "phrase accepted, state saved" "$T"
 check "and how it ended" "recovery finished" "$T"
 check "diagnostics include the trace" "phrase accepted" "$(ctl diagnose | python3 -Ic 'import json,sys,base64; print(base64.b64decode(json.load(sys.stdin)["text"]).decode())')"
+# The way out of a permanent lock that the guide gives
+ctl panic >/dev/null; for i in 1 2 3; do ctl recover "$(b64 "mal $i.....")" >/dev/null; done
+stop_all; boot; sleep 1
+check "a permanent lock survives a restart" LOCKDOWN "$(cut -d: -f1 "$SF")"
+in_sh "$(sed -n "s/^ *su -c '\(rm -rf .*state.db.*\)'$/\1/p" "$APP/assets/guide/en.md")"
+check "the command in the guide ends it" "NORMAL" "$(after_boot)"
+check "and a new phrase can be chosen" '"ok":true' "$(ctl setup "$PH")"
+echo 0 > "$R/tmp/airplane" # step 4 of the guide: the person switches it off
 # Automatic panics after a recovery never restart the phone, whatever starts them.
 ctl set panic_reboot on >/dev/null; N="$(reboots)"
 date -d @$(($(date +%s) - 120)) +%s > "$R/data/adb/custos/.recovered_at"

@@ -26,3 +26,4 @@ flutter:
     - assets/engine/app_ctl.sh
     - assets/engine/engine.tar
     - assets/engine/engine.id
+    - assets/guide/
