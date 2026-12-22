@@ -60,6 +60,7 @@ There is nothing to flash.
 |----|---------|
 | Start panic mode | Press volume down 5 times within 3 seconds, or hold the red button in the app |
 | Leave panic mode | Unlock with your PIN, open Custos and enter your recovery phrase |
+| Keep others out of the app | ⋮ > **Settings** > **PIN to open Custos**. Optional. Panic mode and the recovery phrase work without it |
 | Read the full guide | Tap **?** at the top of the app. It works offline, in English and Spanish |
 | Ask for help | ⋮ > **Copy diagnostics**. The report never holds your phrase |
 

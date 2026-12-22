@@ -12,6 +12,7 @@ Root is required (Magisk; KernelSU and APatch are untested). Android 8.0 or late
 - **Phones that still have the module:** while it is enabled, the app controls the module's engine and the boot hooks do nothing, so monitors never run twice. "Use the app engine" disables the module (it is not deleted); "Go back to the module" reverses it. Both need a restart.
 - The module is never needed. After switching and restarting, "Delete the Magisk module" marks it for removal and drops its uninstaller, which would otherwise act on the engine they share.
 - The settings page switches two triggers (volume down, SIM removed) and the restart on panic. `lockscreen_fail` and `screen_off_usb` have no switch because the engine never fires them today.
+- The optional PIN to open the app is a barrier in the app only. `app_ctl.sh` keeps its salted hash and the growing wait after mistakes in `/data/misc_ce/0/custos`, which is encrypted until the first unlock and outlives clearing the app's data. The panic button and the recovery phrase never need it, it resets with the phrase, and its mistakes do not touch the engine's own counter.
 - With no internet permission the app cannot look for updates; the menu opens the Releases page in the browser.
 - The engine runs in Magisk's own root domain and installs no SELinux rules.
 - Commands reach the root shell over stdin. Magisk logs `su -c` arguments, and that would record the phrase.

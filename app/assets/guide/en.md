@@ -119,6 +119,25 @@ Custos does not store the phrase itself, only a fingerprint of it (a SHA-512 has
 
 To change it, tap **Change phrase** on the main screen. You cannot change it during panic mode.
 
+# The PIN of the app
+> So that nobody touches your settings
+
+It is optional and off by default. Switch on **PIN to open Custos** in **Settings**. It needs at least 4 digits. To change it, switch it off and on again.
+
+Custos asks for it when you open the app and every time you come back to it. It stops someone who picks up your unlocked phone and wants to change the settings or remove the engine.
+
+- **It is not in the way in an emergency.** The red button and the volume shortcut work without the PIN. Leaving panic mode only takes your phrase.
+- **Use a different PIN from the one of your screen.** If someone finds it out, it should not unlock the phone.
+- **Mistakes never lock or erase anything.** After the third one you wait 30 seconds, and then longer each time, up to 15 minutes.
+
+## If you forget it
+
+Tap **I forgot the PIN** and enter your recovery phrase. Mistakes here do not count towards the permanent lock. You can then choose another PIN in **Settings**.
+
+## What it does not do
+
+It does not hide that Custos is installed. It does not stop someone who knows how to use root either, because they can undo Custos without opening the app.
+
 # What sets Custos off
 > Buttons, SIM, USB and startup
 
@@ -191,7 +210,7 @@ If the phone is on and they are about to take it, press volume down 5 times.
 > What each option does
 
 - **Repeat the tutorial**: shows the first-run tutorial again. It has a rehearsal that does not touch your phone.
-- **Settings**: switches for **Volume down 5 times**, **SIM removed** and **Restart on panic**. It appears when the app engine is on and up to date.
+- **Settings**: switches for **Volume down 5 times**, **SIM removed**, **Restart on panic** and **PIN to open Custos**. It appears when the app engine is on and up to date.
 - **Look for a new version**: opens the download page in your browser. The visit stays in the browser history.
 - **Copy diagnostics**: copies a technical report that you can paste when you ask for help. It does not include your phrase. It does include your Android version and recent Custos activity, so read it before you share it.
 - **Test panic mode**: the real panic mode. If you cannot leave with your phrase, it ends by itself after 5 minutes. It never restarts the phone. Do not restart it yourself during the test, because then panic mode stays on.
@@ -223,7 +242,7 @@ If Android refuses to install it, the APK is signed with another key. Do not uni
 
 If you only uninstall the app, Custos keeps running and you no longer have a screen to control it. If that happens, install the app again and start at step 1.
 
-Your phrase, settings and activity records stay in a private folder. To delete them too, run this in a terminal with root:
+The PIN of the app is erased when you remove the engine. Your phrase, settings and activity records stay in a private folder. To delete them too, run this in a terminal with root:
 
     su -c 'rm -rf /data/adb/custos'
 
@@ -295,13 +314,14 @@ On the phone, in a folder that only root can read, it stores:
 
 - The hash of your phrase, not the phrase.
 - The current state and your settings.
+- The hash of the app's PIN, if you use one. It is in another folder, encrypted until you first unlock the phone.
 - Records with the date of each panic, each attempt to leave it and each startup problem.
 
 Those records can show that you used panic mode. If you prefer, delete them:
 
     su -c 'rm -f /data/adb/custos/*.log'
 
-Screenshots are blocked while a phrase box is on the screen. Android does not include Custos in its backups.
+Screenshots are blocked while a phrase or PIN box is on the screen. Android does not include Custos in its backups.
 
 # How it works inside
 > For the curious

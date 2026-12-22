@@ -19,6 +19,8 @@ class FakeEngine implements Engine {
     'failures': 0,
     'max_failures': 3,
     'lockout_seconds': 0,
+    'pin_set': false,
+    'pin_wait': 0,
     'app_engine_id': 'v1.2.3-abcd',
     'bundled_engine_id': 'v1.2.3-abcd',
   };
@@ -99,6 +101,27 @@ class FakeEngine implements Engine {
 
   @override
   Future<void> remove() => _call('remove');
+
+  @override
+  Future<void> setPin(String pin) async {
+    await _call('set-pin $pin');
+    json['pin_set'] = true;
+  }
+
+  @override
+  Future<void> clearPin() async {
+    await _call('clear-pin');
+    json['pin_set'] = false;
+  }
+
+  @override
+  Future<void> checkPin(String pin) => _call('check-pin $pin');
+  @override
+  Future<void> resetPin(String phrase) async {
+    await _call('reset-pin $phrase');
+    json['pin_set'] = false;
+  }
+
   @override
   Future<String> diagnose() async => 'report';
   @override
