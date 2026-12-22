@@ -15,6 +15,9 @@ Conventional Commits. No version number is bumped by hand.
    - builds the flashable ZIP with `build.sh`,
    - attaches `custos-vX.Y.Z.zip` (+ `.sha256`) to the Release,
    - writes `update.json` and commits it to `master`.
+5. `.github/workflows/app-apk.yml` then tests and builds the companion app with the
+   same version, signs it and attaches `custos-app-vX.Y.Z.apk` (+ `.sha256`). If that
+   job fails, fix the cause and run it again from **Actions > App APK**.
 
 `update.json` is the channel Magisk / KernelSU poll for in-app update prompts;
 `module.prop`'s `updateJson=` points at the copy on `master`.

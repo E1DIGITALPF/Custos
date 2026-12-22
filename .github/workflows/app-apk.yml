@@ -1,0 +1,119 @@
+name: App APK
+
+# Tests and builds the companion app. On pull requests it stops there. With a tag it also
+# signs the APK and attaches it to that GitHub Release:
+#   - release-please.yml calls it right after publishing the module,
+#   - Actions > App APK > Run workflow repeats it for the current release.
+#
+# The signing key lives only in the APP_SIGNING_KEY secret, and only the publish job sees
+# it, so neither the build nor its dependencies can read it.
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "common/**"
+      - "config/**"
+      - "service.sh"
+      - "post-fs-data.sh"
+      - ".github/workflows/app-apk.yml"
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      APP_SIGNING_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release to attach the APK to (must equal module.prop version on master, e.g. v1.3.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Releases build from master: the synced module.prop lands there after the tag.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && 'master' || '' }}
+          persist-credentials: false
+
+      - name: Check that the tag matches module.prop
+        if: ${{ inputs.tag }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! grep -qxF "version=$TAG" module.prop; then
+            echo "::error::$TAG is not the version in module.prop on master"
+            exit 1
+          fi
+
+      - name: Install Flutter and test tools
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq busybox-static
+
+      - name: Test
+        working-directory: app
+        run: |
+          tool/pack_engine.sh
+          flutter analyze lib test
+          flutter test
+          sudo test/engine/run.sh
+
+      - name: Build
+        run: app/tool/build_apk.sh
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.tag }}
+        with:
+          name: unsigned-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 1
+
+  publish:
+    if: ${{ inputs.tag }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-apk
+          path: dist
+
+      - name: Sign
+        env:
+          APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: app/tool/sign_apk.sh dist/app-release.apk "dist/custos-app-$TAG.apk"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        working-directory: dist
+        run: |
+          sha256sum "custos-app-$TAG.apk" > "custos-app-$TAG.apk.sha256"
+          gh release upload "$TAG" "custos-app-$TAG.apk" "custos-app-$TAG.apk.sha256" \
+            --clobber --repo "$GITHUB_REPOSITORY"

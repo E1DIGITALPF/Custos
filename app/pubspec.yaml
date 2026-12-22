@@ -2,7 +2,8 @@ name: custos_app
 description: "Custos companion app: installs and controls the Custos engine on rooted phones."
 publish_to: 'none'
 
-version: 0.1.4+5
+# Placeholder: tool/build_apk.sh takes the real version from module.prop.
+version: 0.0.0+1
 
 environment:
   sdk: ^3.14.4

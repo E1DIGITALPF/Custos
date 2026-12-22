@@ -14,8 +14,6 @@
     { "type": "chore", "section": "Chores", "hidden": true }
   ],
   "packages": {
-    ".": {
-      "exclude-paths": ["app"]
-    }
+    ".": {}
   }
 }
