@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/E1DIGITALPF/Custos/compare/v1.7.0...v1.8.0) (2026-12-23)
+
+
+### Features
+
+* **website:** add Custos landing page and GitHub Pages deploy ([#35](https://github.com/E1DIGITALPF/Custos/issues/35)) ([a6c2978](https://github.com/E1DIGITALPF/Custos/commit/a6c2978df0fb7b586cd95bfd3bc8bc8d7b564efe))
+
 ## [1.7.0](https://github.com/E1DIGITALPF/Custos/compare/v1.6.0...v1.7.0) (2026-12-22)
 
 
