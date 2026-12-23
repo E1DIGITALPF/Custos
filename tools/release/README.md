@@ -9,7 +9,10 @@ Conventional Commits. No version number is bumped by hand.
 2. release-please reads the `feat:` / `fix:` / `perf:` ... commits since the last
    release and keeps an open **release PR** that bumps the version (semver) and
    updates `CHANGELOG.md`.
-3. Merging that release PR creates the `vX.Y.Z` tag and a **GitHub Release**.
+3. The same workflow squash-merges that release PR. A merge made with
+   `GITHUB_TOKEN` does not start a new `on: push` run, so the workflow runs
+   release-please again immediately. That creates the `vX.Y.Z` tag and a
+   **GitHub Release**.
 4. `tools/release/sync_version.sh` writes the version into `module.prop`, rewrites the
    landing page (`tools/website/sync.sh`) and commits both to `master`.
 5. `.github/workflows/app-apk.yml` tests and builds the app with that version, signs it
@@ -27,6 +30,11 @@ version. See [tools/website/README.md](../website/README.md).
 at v1.6.0, the last version with a module, which hands over to the app. Do not change it,
 and do not delete the module ZIP from that release.
 
+F-Droid and IzzyOnDroid read `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`.
+Add that file for the next `versionCode` in the same change that should appear in the
+store listing. `sync_version.sh` updates `module.prop` only; it does not invent changelog
+text.
+
 ## What decides the next version
 
 | Commit type              | Example                         | Bump  |
@@ -38,6 +46,9 @@ and do not delete the module ZIP from that release.
 `docs:` and `refactor:` commits have a section in the changelog, and a push with only
 those also proposes a patch release (v1.3.2 came from a single `docs:` commit).
 `chore:`, `ci:` and `test:` commits ship in the next release without triggering one.
+
+The squash-merge title of a pull request is the commit release-please reads. Use a
+Conventional Commit title (`feat:` or `fix:`) when the merge should open a release.
 
 ## versionCode
 
