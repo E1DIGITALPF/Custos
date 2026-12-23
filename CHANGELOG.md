@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.1](https://github.com/E1DIGITALPF/Custos/compare/v1.8.0...v1.8.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** publish releases automatically and restore the Release workflow ([#41](https://github.com/E1DIGITALPF/Custos/issues/41)) ([fc2f91c](https://github.com/E1DIGITALPF/Custos/commit/fc2f91ce68bf46d36972c58396d09a234f71f3e8))
+* **website:** sync landing page to v1.8.0 and automate release updates ([#38](https://github.com/E1DIGITALPF/Custos/issues/38)) ([f0d6273](https://github.com/E1DIGITALPF/Custos/commit/f0d6273b6f64e4e7ac11164056c0da8abae342bd))
+
 ## [1.8.0](https://github.com/E1DIGITALPF/Custos/compare/v1.7.0...v1.8.0) (2026-12-23)
 
 
