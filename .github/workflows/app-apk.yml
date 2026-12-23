@@ -74,6 +74,10 @@ jobs:
           flutter test
           sudo test/engine/run.sh
 
+      # Restore Gradle User Home (~/.gradle/caches and ~/.gradle/wrapper) so the
+      # APK build reuses Maven artifacts instead of hitting Maven Central on every runner.
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Build
         run: app/tool/build_apk.sh
 
