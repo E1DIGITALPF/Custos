@@ -74,14 +74,34 @@ tap_field() { # Flutter reports the box together with the button below it, so ai
     [ -n "$2" ] && input tap $(($1 + 200)) $(($2 + 70))
 }
 hold() { local at; at=$(place "$1") && input swipe $at $at 1500; }
-unlock() {
-    input keyevent 224; sleep 1
-    wm dismiss-keyguard; sleep 2
-    [ -e $D/pin ] && { input text $PIN; input keyevent 66; sleep 3; }
-    return 0
+locked() { dumpsys window policy | grep -qE '^ *showing=true'; }
+unlock() { # a slow Android loses what is typed before the PIN box is there
+    local try i
+    for try in 1 2 3; do
+        input keyevent 224; sleep 1
+        locked || return 0
+        wm dismiss-keyguard; sleep 2
+        [ -e $D/pin ] || continue
+        for i in $(seq 10); do screen 2>/dev/null; grep -qF pinEntry $D/ui.xml && break; sleep 1; done
+        input text $PIN; input keyevent 66
+        for i in $(seq 10); do locked || return 0; sleep 1; done
+    done
 }
 open_app() { unlock; am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3; }
-power_menu() { cmd accessibility call-system-action 6; sleep 3; }
+app_shows() { shows "$1" || { open_app; shows "$1"; }; }
+leave_panic() { # on the app's screen; panic mode locks the phone again every 2 minutes
+    state NORMAL && return 0
+    app_shows 'Leave panic mode' && tap_field || return 1
+    sleep 2
+    input keyevent 123; input keyevent $(seq 30 | sed 's/.*/67/') # empties the box
+    input text "$(echo "$PHRASE" | sed 's/ /%s/g')"
+    sleep 2; input keyevent 111; sleep 2 # closes the keyboard, which may cover the button
+    tap 'Leave panic mode' || return 1
+    local i
+    for i in $(seq 30); do state NORMAL && return 0; sleep 1; done
+    return 1
+}
+power_menu() { unlock; cmd accessibility call-system-action 6; sleep 3; }
 
 STAGE=$(cat $D/stage 2>/dev/null)
 [ -n "$STAGE" ] || exit 0
@@ -92,6 +112,7 @@ sleep 10
 case "$STAGE" in
 1)
     say "airplane mode before Custos: $(settings get global airplane_mode_on)"
+    settings put global hide_error_dialogs 1 # "isn't responding", when the machine is slow
     check "root works" reply '"ok":true' status || { say "done"; exit; }
     check "set up the engine" reply '"ok":true' setup "$(b64 "$PHRASE")"
     uid=$(cmd package list packages -U $PKG | sed 's/.*uid://')
@@ -121,12 +142,8 @@ case "$STAGE" in
     within 10 "ADB is off" not pgrep -x adbd
     check "a wrong phrase is refused" reply invalid_phrase recover "$(b64 'no es esta')"
     sleep 5; open_app
-    within 40 "the app shows the panic" shows 'Panic mode is on'
-    within 5 "the phrase box is there" tap_field
-    sleep 2; input text "$(echo "$PHRASE" | sed 's/ /%s/g')"
-    sleep 1; input keyevent 111; sleep 2 # closes the keyboard, which may cover the button
-    within 10 "tap Leave panic mode" tap 'Leave panic mode'
-    within 60 "the phrase ends the panic" state NORMAL
+    within 20 "the app shows the panic" app_shows 'Panic mode is on'
+    within 4 "the phrase, typed in the app, ends the panic" leave_panic
     within 30 "the restrictions are gone" unrestricted
     within 60 "airplane mode is off" airplane 0
     say "shot 2-recovered"
@@ -184,7 +201,7 @@ case "$STAGE" in
     check "the phrase ends it" reply '"ok":true' recover "$(b64 "$PHRASE")"
     within 30 "the restrictions are gone" unrestricted
     open_app
-    within 40 "the app reports the missed start" shows 'without Custos'
+    within 20 "the app reports the missed start" app_shows 'without Custos'
     say "shot 7-missed-start"; sleep 3
     check "remove the engine" reply '"ok":true' remove
     within 10 "nothing keeps running" not running
