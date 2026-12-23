@@ -22,7 +22,7 @@ A phone in daily use is almost always in AFU.
 - Someone who has the PIN, or for whom the owner unlocks the phone.
 - Exploits in the kernel, the USB stack, the bootloader or the chip, including those in commercial tools.
 - Hardware attacks: chip-off, JTAG, ISP.
-- Android's safe mode, where Magisk does not run the start-up hooks and Custos is therefore off.
+- Magisk's safe mode, where the start-up hooks do not run and Custos is therefore off. Panic mode blocks Android's own safe mode.
 - Malware that already has root.
 - Data in the cloud.
 - Hiding that Custos or root is present.

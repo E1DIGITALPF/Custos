@@ -125,6 +125,7 @@ activate_hostile_mode() {
     airplane=$(settings get global airplane_mode_on 2>/dev/null)
     echo "$airplane" > "$AIRPLANE_BEFORE"
     enable_airplane_mode &
+    restrict_android &
     
     # PHASE 3: KEY EVICTION
     log_info "Phase 3: Key eviction"
@@ -181,10 +182,14 @@ restore_connections() {
     # Someone who travels in airplane mode gets it back as it was.
     [ "$(cat "$AIRPLANE_BEFORE" 2>/dev/null)" = "1" ] || disable_airplane_mode
     enable_biometrics
+    unrestrict_android
 }
 
 enforce_hostile_mode() {
     log_info "Enforcing hostile mode"
+    
+    # Again after a restart: Android saves them with a delay a quick restart can beat
+    restrict_android
     
     while is_hostile_mode; do
         # Continuously enforce all defensive measures

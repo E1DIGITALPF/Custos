@@ -21,6 +21,7 @@ class FakeEngine implements Engine {
     'lockout_seconds': 0,
     'pin_set': false,
     'pin_wait': 0,
+    'missed_boots': 0,
     'app_engine_id': 'v1.2.3-abcd',
     'bundled_engine_id': 'v1.2.3-abcd',
   };
@@ -101,6 +102,11 @@ class FakeEngine implements Engine {
 
   @override
   Future<void> remove() => _call('remove');
+  @override
+  Future<void> forgetMissedBoots() async {
+    await _call('seen-missed');
+    json['missed_boots'] = 0;
+  }
 
   @override
   Future<void> setPin(String pin) async {

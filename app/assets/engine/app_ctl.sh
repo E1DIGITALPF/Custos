@@ -20,6 +20,7 @@
 #   set-phrase <b64>   change the recovery phrase
 #   recover <b64>      leave hostile mode
 #   remove             uninstall the app's engine
+#   seen-missed        forget the starts without Custos that status reports
 #   set-pin <b64>      ask for this PIN when the app opens
 #   check-pin <b64>    is this the PIN?
 #   clear-pin          stop asking for it
@@ -164,6 +165,7 @@ cmd_status() {
     printf '"phrase_ready":%s,' "$(bool phrase_ready)"
     printf '"pin_set":%s,' "$(bool pin_set)"
     printf '"pin_wait":%s,' "$(pin_wait)"
+    printf '"missed_boots":%s,' "$(number_in "${DATA_DIR}/.boots_missed")"
     printf '"failures":%s,' "$(number_in "${DATA_DIR}/.recovery_failures")"
     printf '"max_failures":%s,' "$(max_failures)"
     printf '"lockout_seconds":%s}\n' "$(lockout_remaining)"
@@ -383,7 +385,9 @@ cmd_recover() {
 
 cmd_remove() {
     locked_state && fail hostile_active
-    rm -f "$HOOK_POST" "$HOOK_SERVICE"
+    # Before its files go: nothing else would lift what a panic left set in Android.
+    (MODDIR="$ENGINE_DIR"; . "${ENGINE_DIR}/common/functions.sh" && unrestrict_android) 2>/dev/null
+    rm -f "$HOOK_POST" "$HOOK_SERVICE" "${DATA_DIR}/.boots_seen" "${DATA_DIR}/.boots_missed"
     if running_from "$ENGINE_DIR"; then
         pkill -9 -f "${ENGINE_DIR}/" 2>/dev/null
         if ! running_from "$MODULE_DIR"; then
@@ -510,6 +514,7 @@ case "$1" in
     set-pin)    cmd_set_pin "$2" ;;
     check-pin)  cmd_check_pin "$2" ;;
     clear-pin)  cmd_clear_pin ;;
+    seen-missed) rm -f "${DATA_DIR}/.boots_missed"; ok ;;
     reset-pin)  cmd_reset_pin "$2" ;;
     *)          fail unknown_command ;;
 esac

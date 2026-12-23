@@ -42,7 +42,11 @@ The code also means to search the `shared_prefs` and `databases` folders of ever
 
 ## Restarting
 
-`HOSTILE` survives a restart. The state is flushed to disk, with the folder `.panic` as a second witness. If the state is lost or cut short, the phone comes back in panic mode, but only if a personal phrase can end it. The early script blocks USB and ADB before Android finishes starting, and the service resumes the loop. It also writes a new start time, so **the 72 hours begin again**. In Android's safe mode Magisk does not run the hooks, so nothing is enforced until the next normal start.
+`HOSTILE` survives a restart. The state is flushed to disk, with the folder `.panic` as a second witness. If the state is lost or cut short, the phone comes back in panic mode, but only if a personal phrase can end it. The early script blocks USB and ADB before Android finishes starting, and the service resumes the loop. It also writes a new start time, so **the 72 hours begin again**.
+
+Panic mode also sets three Android user restrictions: `no_safe_boot`, `no_debugging_features` and `no_usb_file_transfer`. Android keeps and enforces them itself. The first one closes Android's safe mode, both from the power menu and with the volume key. Android saves them about two seconds after they are set, so an immediate restart can beat it; the service sets them again at the next start. Leaving panic mode, by phrase or by timer, lifts them.
+
+**Magisk's own safe mode cannot be closed.** It skips the hooks when volume down is held early in the start, or after two failed starts in a row. Until the next normal start only the PIN, the encryption and those restrictions hold. The engine compares Android's count of starts with its own, and the app reports the ones it missed.
 
 ## Leaving
 

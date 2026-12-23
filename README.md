@@ -26,6 +26,7 @@ Custos is an Android app for rooted phones. It blocks data over USB and ADB, and
 
 - locks the screen, and locks it again 2 minutes after each unlock;
 - turns airplane mode on and keeps it on. If it was already on, it stays on afterwards;
+- blocks Android's safe mode, and has Android itself refuse USB file transfer and debugging;
 - switches the fingerprint setting off;
 - signs you out of apps by deleting files that look like sign-in data, and clears the clipboard, notifications and learned keyboard words;
 - stays on after a restart.
@@ -36,7 +37,7 @@ Panic mode ends with your recovery phrase, or by itself after 72 hours. Each res
 
 - **It does not remove the encryption key from memory.** On Android 10 and later, a root process cannot evict the key of the user who is unlocked. Only a restart or a shutdown does that. Turning the phone off before a checkpoint is the strongest step you can take. A [restart on panic](#restart-on-panic) can be switched on.
 - **It does not help once the phone is unlocked** for someone, or against someone who knows your PIN. They can use root and undo Custos.
-- **It does not run in Android's safe mode.** Magisk skips the start-up hooks there. The phone still needs its PIN, but nothing blocks USB or enforces panic mode until the next normal start.
+- **It cannot block Magisk's safe mode.** Panic mode blocks Android's own, but Magisk checks the volume key before it starts Custos, and also skips it after two failed starts in a row. The phone still needs its PIN, but Custos is off until the next normal start. The app then reports it.
 - **It has no decoy profile or duress PIN**, and does not hide that it is installed.
 - **It does not stop hardware attacks** (chip-off, JTAG, ISP), or exploits in the kernel, the bootloader or the chip.
 - **It does not make root safe.** An unlocked bootloader makes some attacks easier.

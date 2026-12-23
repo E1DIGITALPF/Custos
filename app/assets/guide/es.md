@@ -60,6 +60,7 @@ El teléfono vibra tres veces cuando termina.
 - Bloquea la pantalla.
 - Bloquea los datos por USB y ADB, y lo comprueba cada segundo.
 - Activa el modo avión, y lo vuelve a activar si alguien lo quita. No es inmediato: en un teléfono tardó entre 4 y 25 segundos.
+- Bloquea el modo seguro de Android, y hace que el propio Android rechace la transferencia de archivos por USB y la depuración.
 - Desactiva el ajuste de la huella. Tu PIN, patrón o contraseña sigue desbloqueando el teléfono.
 - Cierra la sesión de tus apps y borra el portapapeles, las notificaciones y las palabras que ha aprendido tu teclado.
 
@@ -201,7 +202,7 @@ Si el teléfono está encendido y están a punto de quitártelo, pulsa bajar vol
 - **No detiene a quien tenga tu PIN.** Puede desbloquear el teléfono, usar el root y deshacer Custos.
 - **No quita la clave de cifrado de la memoria.** Mientras el teléfono esté encendido y se haya desbloqueado una vez, la clave sigue ahí. Solo se va al apagarlo o reiniciarlo.
 - **No detiene ataques al hardware**, ni fallos desconocidos de Android o del chip.
-- **No funciona en el modo seguro de Android.** Quien arranque así el teléfono sigue necesitando tu PIN, pero Custos ya no bloquea el USB.
+- **No puede bloquear el modo seguro de Magisk.** El modo pánico bloquea el de Android. Pero mantener pulsado bajar volumen al principio del arranque hace que Magisk se salte Custos, y dos arranques fallidos seguidos también pueden hacerlo. Seguirán necesitando tu PIN, pero Custos no vigila el USB durante ese arranque. El modo pánico vuelve en el siguiente arranque normal, y la app te avisa de que el teléfono arrancó sin Custos.
 - **No hace seguro el root.** Un teléfono con root y el bootloader abierto es más fácil de atacar que uno intacto.
 - **No protege lo que está en la nube.** Cerrar la sesión en el teléfono no cierra tu cuenta en otros sitios.
 - **No está demostrado contra ningún producto forense.** Cierra las entradas que suelen usar, pero nadie ha probado Custos contra ellos.
@@ -279,9 +280,9 @@ Eso es lo que hace Custos. Mira **USB y depuración**.
 
 ## El teléfono no arranca bien
 
-Arranca Android en modo seguro. Con Magisk, Custos no arranca ahí. Después reinicia con normalidad. Si el problema vuelve, borra el motor desde una terminal con root y reinicia:
+Cuando aparezca el logo de la marca, mantén pulsado bajar volumen hasta que arranque Android. Ese es el modo seguro de Magisk, y Custos no arranca ahí. También desactiva tus módulos de Magisk, así que vuelve a activarlos en Magisk. Después reinicia con normalidad. Si el problema vuelve, borra el motor desde una terminal con root y reinicia:
 
-    su -c 'rm -rf /data/adb/custos-app'
+    su -c 'for r in no_safe_boot no_debugging_features no_usb_file_transfer; do pm set-user-restriction $r 0; done; rm -rf /data/adb/custos-app'
 
 # Ajustes avanzados
 > Para quien usa una terminal

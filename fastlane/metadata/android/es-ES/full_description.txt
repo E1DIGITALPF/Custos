@@ -25,7 +25,7 @@ Privado por diseño:
 Lo que Custos no puede hacer:
 - No saca de la memoria la clave de cifrado salvo que el móvil se reinicie o se apague.
 - No ayuda si alguien tiene el móvil ya desbloqueado, ni contra quien conoce tu PIN.
-- No funciona en el modo seguro de Android, porque Magisk omite ahí sus hooks de arranque.
+- No puede bloquear el modo seguro de Magisk, donde Custos no funciona. El modo pánico sí bloquea el de Android.
 - No detiene ataques de hardware (chip-off, JTAG, ISP) ni exploits del kernel o del bootloader.
 - El cierre de sesión de apps en modo pánico es incompleto, y el disparador de 5 PIN erróneos no es fiable.
 - El modo pánico borra algunos ajustes y archivos de inicio de sesión de apps. Haz una copia de seguridad.

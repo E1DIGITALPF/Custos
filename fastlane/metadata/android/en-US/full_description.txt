@@ -25,7 +25,7 @@ Private by design:
 What Custos cannot do:
 - It does not remove the encryption key from memory unless the phone restarts or shuts down.
 - It does not help once the phone is unlocked for someone, or against someone who knows your PIN.
-- It does not run in Android safe mode, because Magisk skips its start-up hooks there.
+- It cannot block the safe mode of Magisk, where Custos does not run. Panic mode does block the one of Android.
 - It does not stop hardware attacks (chip-off, JTAG, ISP) or kernel and bootloader exploits.
 - Signing out of apps in panic mode is incomplete, and the 5-wrong-PINs trigger is not reliable.
 - Panic mode deletes some app settings and sign-in files. Keep a backup.

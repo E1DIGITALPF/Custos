@@ -29,7 +29,7 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 - Not tested against any forensic product. Do not treat Custos as a guarantee against forensic tools.
 - Does not remove the encryption key from memory unless the phone restarts or shuts down.
 - Does not help if someone knows the PIN or the owner unlocks the phone.
-- Does not run in Android safe mode.
+- Panic mode blocks Android safe mode, but not the safe mode of Magisk, where Custos does not run.
 - No decoy profile, no duress PIN, and it does not hide that it is installed.
 - Does not stop chip-off, JTAG, ISP, or kernel/bootloader/chip exploits.
 - Signing out of apps is incomplete.

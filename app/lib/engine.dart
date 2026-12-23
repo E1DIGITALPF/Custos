@@ -22,6 +22,7 @@ class EngineStatus {
       lockoutSeconds = json['lockout_seconds'] as int,
       pinSet = json['pin_set'] as bool,
       pinWait = json['pin_wait'] as int,
+      missedBoots = json['missed_boots'] as int,
       appEngineId = json['app_engine_id'] as String,
       bundledEngineId = json['bundled_engine_id'] as String;
 
@@ -42,6 +43,9 @@ class EngineStatus {
 
   /// Seconds until the next try, after several wrong ones.
   final int pinWait;
+
+  /// Starts of the phone without Custos, until [Engine.forgetMissedBoots].
+  final int missedBoots;
   final String appEngineId;
   final String bundledEngineId;
 
@@ -149,6 +153,7 @@ class Engine {
   Future<void> setPhrase(String phrase) => _run('set-phrase', phrase);
   Future<void> recover(String phrase) => _run('recover', phrase);
   Future<void> remove() => _run('remove');
+  Future<void> forgetMissedBoots() => _run('seen-missed');
 
   Future<void> setPin(String pin) => _run('set-pin', pin);
   Future<void> clearPin() => _run('clear-pin');
