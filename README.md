@@ -148,7 +148,7 @@ Until you switch, keep two things in mind. The module starts with the public phr
 | [Panic mode](docs/HOSTILE_CUSTODY_PROFILE.md) | Exact behaviour, step by step |
 | [Traveler mode](docs/TRAVELER_MODE.md) | An extra terminal-only mode |
 | [Whitepaper](docs/WHITEPAPER.md) | Threat model and design |
-| [App](app/README.md), [releases](tools/release/README.md), [upkeep](tools/upkeep/README.md) | Developers |
+| [App](app/README.md), [releases](tools/release/README.md), [landing page](tools/website/README.md), [upkeep](tools/upkeep/README.md) | Developers |
 
 ## Legal
 

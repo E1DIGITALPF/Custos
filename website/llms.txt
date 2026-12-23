@@ -1,14 +1,16 @@
 # Custos
 
-> Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode. Version 1.7.0. License: GNU GPL v3.0.
+> Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode. Version 1.8.0. License: GNU GPL v3.0.
 
 Custos is for people whose phone may be taken from them. It is 100% offline: the app has no internet permission and no accounts. Nothing leaves the phone.
 
 ## What it does
 
 - Always-on USB/ADB lock: USB is charge-only; ADB is killed whenever it starts; developer options are switched off; authorized computers are forgotten.
+- A computer may see the phone for a moment when you connect it. If it stays visible, USB blocking is not working on that phone.
 - Panic mode: press volume down 5 times within 3 seconds, or hold the red button in the app.
 - In panic mode the screen locks and re-locks 2 minutes after each unlock; airplane mode stays on; the fingerprint setting is switched off; files that look like sign-in data are deleted; clipboard, notifications and learned keyboard words are cleared.
+- Signing out of apps is incomplete. Only a few well-known apps and files whose names look like sign-in data are covered. It does not close accounts in the cloud.
 - Panic mode survives a restart. It ends with the recovery phrase, or by itself after 72 hours. Each restart begins the 72 hours again.
 - Optional restart on panic takes the encryption key out of memory. Off by default.
 - SIM removal plus USB power, and strong start-up signs of tampering, also start panic mode.
@@ -17,7 +19,8 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 
 - Android 8.0 or later, ARM64, rooted phone.
 - Tested with Magisk. KernelSU and APatch are untested.
-- Current release: v1.7.0 (`custos-app-v1.7.0.apk`).
+- Current release: v1.8.0 (`custos-app-v1.8.0.apk`).
+- SHA-256 of that APK: `custos-app-v1.8.0.apk.sha256`.
 
 ## Prototype status and non-goals
 
@@ -29,6 +32,7 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 - Does not run in Android safe mode.
 - No decoy profile, no duress PIN, and it does not hide that it is installed.
 - Does not stop chip-off, JTAG, ISP, or kernel/bootloader/chip exploits.
+- Signing out of apps is incomplete.
 
 ## Links
 
@@ -37,7 +41,12 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 - Source: https://github.com/E1DIGITALPF/Custos
 - Releases: https://github.com/E1DIGITALPF/Custos/releases
 - Latest APK: https://github.com/E1DIGITALPF/Custos/releases/latest
+- Current APK: https://github.com/E1DIGITALPF/Custos/releases/download/v1.8.0/custos-app-v1.8.0.apk
+- Current APK SHA-256: https://github.com/E1DIGITALPF/Custos/releases/download/v1.8.0/custos-app-v1.8.0.apk.sha256
 - Issues / testers: https://github.com/E1DIGITALPF/Custos/issues
+- README: https://github.com/E1DIGITALPF/Custos/blob/master/README.md
+- Changelog: https://github.com/E1DIGITALPF/Custos/blob/master/CHANGELOG.md
 - Whitepaper: https://github.com/E1DIGITALPF/Custos/blob/master/docs/WHITEPAPER.md
 - Scenarios: https://github.com/E1DIGITALPF/Custos/blob/master/docs/SCENARIOS.md
+- Self-audit: https://github.com/E1DIGITALPF/Custos/blob/master/docs/SELF_AUDIT.md
 - License: https://www.gnu.org/licenses/gpl-3.0.html

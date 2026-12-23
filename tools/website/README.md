@@ -1,0 +1,21 @@
+# Landing page sync
+
+The public site in `website/` is static HTML. Release-dependent values (version,
+APK filename, SHA-256 filename, download URLs) are written into those files so
+the pages stay readable without JavaScript.
+
+`module.prop` is the source of truth. It is updated by
+`tools/release/sync_version.sh` after each release-please release, and that
+script also runs `tools/website/sync.sh`.
+
+| Script | What it does |
+| ------ | ------------ |
+| `sync.sh` | Rewrites `website/index.html`, `website/es/index.html`, `website/llms.txt` and `website/sitemap.xml` to the version in `module.prop`. |
+| `check.sh` | Fails if those files still name another version, or if the prototype limits on the page have been removed. |
+
+GitHub Pages runs `sync.sh` again at deploy time, so the live site cannot stay
+on an old version even if a commit missed the rewrite. Pull requests that touch
+the site or the version files run `check.sh`.
+
+Do not put a historical Custos version (`v1.6.0`, and so on) on the landing
+page. The sync treats every `vX.Y.Z` there as the current release.

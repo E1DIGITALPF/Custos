@@ -10,12 +10,18 @@ Conventional Commits. No version number is bumped by hand.
    release and keeps an open **release PR** that bumps the version (semver) and
    updates `CHANGELOG.md`.
 3. Merging that release PR creates the `vX.Y.Z` tag and a **GitHub Release**.
-4. `tools/release/sync_version.sh` writes the version into `module.prop` and commits it
-   to `master`.
+4. `tools/release/sync_version.sh` writes the version into `module.prop`, rewrites the
+   landing page (`tools/website/sync.sh`) and commits both to `master`.
 5. `.github/workflows/app-apk.yml` tests and builds the app with that version, signs it
    and attaches `custos-app-vX.Y.Z.apk` (+ `.sha256`).
+6. After those assets are on the release, the APK workflow asks GitHub Pages to deploy
+   again, so the site names an APK that can already be downloaded.
 
 If step 5 fails, fix the cause and re-run the failed jobs of the **Release** run.
+
+The landing page is also rewritten at Pages deploy time from `module.prop`, and
+`tools/website/check.sh` fails a pull request if `website/` still names another
+version. See [tools/website/README.md](../website/README.md).
 
 `update.json` is what installed copies of the old Magisk module ask for updates. It stays
 at v1.6.0, the last version with a module, which hands over to the app. Do not change it,

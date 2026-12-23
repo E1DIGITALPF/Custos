@@ -1,0 +1,36 @@
+name: Website check
+
+# Fails a pull request if the landing page names a version other than the one
+# in module.prop, or if the prototype limits have been removed from the page.
+
+on:
+  pull_request:
+    paths:
+      - "website/**"
+      - "module.prop"
+      - ".release-please-manifest.json"
+      - "tools/website/**"
+      - ".github/workflows/website-check.yml"
+      - ".github/workflows/pages.yml"
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - "website/**"
+      - "module.prop"
+      - ".release-please-manifest.json"
+      - "tools/website/**"
+      - ".github/workflows/website-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the landing page matches the release
+        run: bash tools/website/check.sh
