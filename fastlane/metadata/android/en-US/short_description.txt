@@ -1,0 +1,1 @@
+Keeps USB on charging only and ADB off on rooted phones, with a panic mode
