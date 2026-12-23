@@ -1,0 +1,1 @@
+Adds store listings and phone screenshots for F-Droid and IzzyOnDroid.

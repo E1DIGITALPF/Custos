@@ -1,9 +1,10 @@
 name: Release
 
 # release-please reads the Conventional Commits landed on master and keeps an
-# open "release PR" that bumps the version and the CHANGELOG. Merging that PR
-# cuts the vX.Y.Z tag and a GitHub Release. The follow-up jobs sync module.prop
-# and build, sign and attach the app.
+# open "release PR" that bumps the version and the CHANGELOG. This workflow
+# squash-merges that PR and runs release-please again in the same job, because
+# a merge made with GITHUB_TOKEN does not start a new `on: push` run. The
+# follow-up steps sync module.prop and build, sign and attach the app.
 
 on:
   push:
@@ -14,6 +15,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # The APK publish job asks GitHub Pages to redeploy after the assets land.
+  actions: write
 
 concurrency:
   group: release-please
@@ -23,8 +26,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.outputs.outputs.release_created }}
+      tag_name: ${{ steps.outputs.outputs.tag_name }}
     steps:
       - name: Run release-please
         id: release
@@ -32,24 +35,86 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # Everything below runs only on the push that merges a release PR, i.e.
-      # when release-please has just created the tag and GitHub Release.
-      - name: Checkout
-        if: ${{ steps.release.outputs.release_created }}
+      # A GITHUB_TOKEN merge would not retrigger this workflow, so merge here
+      # and publish in the next step.
+      - name: Checkout the merge helper
+        if: ${{ steps.release.outputs.release_created != 'true' }}
         uses: actions/checkout@v4
 
-      - name: Sync the version
-        if: ${{ steps.release.outputs.release_created }}
+      - name: Merge the release PR
+        id: merge
+        if: ${{ steps.release.outputs.release_created != 'true' }}
         env:
-          TAG: ${{ steps.release.outputs.tag_name }}
-          MAJOR: ${{ steps.release.outputs.major }}
-          MINOR: ${{ steps.release.outputs.minor }}
-          PATCH: ${{ steps.release.outputs.patch }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/merge_release_pr.sh
+
+      - name: Publish the merged release
+        id: publish
+        if: ${{ steps.merge.outputs.merged == 'true' }}
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Collect release outputs
+        id: outputs
+        env:
+          FIRST_CREATED: ${{ steps.release.outputs.release_created }}
+          FIRST_TAG: ${{ steps.release.outputs.tag_name }}
+          FIRST_MAJOR: ${{ steps.release.outputs.major }}
+          FIRST_MINOR: ${{ steps.release.outputs.minor }}
+          FIRST_PATCH: ${{ steps.release.outputs.patch }}
+          MERGED: ${{ steps.merge.outputs.merged }}
+          SECOND_CREATED: ${{ steps.publish.outputs.release_created }}
+          SECOND_TAG: ${{ steps.publish.outputs.tag_name }}
+          SECOND_MAJOR: ${{ steps.publish.outputs.major }}
+          SECOND_MINOR: ${{ steps.publish.outputs.minor }}
+          SECOND_PATCH: ${{ steps.publish.outputs.patch }}
+        run: |
+          set -euo pipefail
+          if [[ "${MERGED}" == "true" ]]; then
+            if [[ "${SECOND_CREATED}" != "true" ]]; then
+              echo "::error::release-please did not create a release after the release PR was merged"
+              exit 1
+            fi
+            {
+              echo "release_created=true"
+              echo "tag_name=${SECOND_TAG}"
+              echo "major=${SECOND_MAJOR}"
+              echo "minor=${SECOND_MINOR}"
+              echo "patch=${SECOND_PATCH}"
+            } >> "$GITHUB_OUTPUT"
+          elif [[ "${FIRST_CREATED}" == "true" ]]; then
+            {
+              echo "release_created=true"
+              echo "tag_name=${FIRST_TAG}"
+              echo "major=${FIRST_MAJOR}"
+              echo "minor=${FIRST_MINOR}"
+              echo "patch=${FIRST_PATCH}"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "release_created=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # master now has the version bump from the release PR. Check that out,
+      # not the SHA that started this run.
+      - name: Checkout
+        if: ${{ steps.outputs.outputs.release_created == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Sync the version
+        if: ${{ steps.outputs.outputs.release_created == 'true' }}
+        env:
+          TAG: ${{ steps.outputs.outputs.tag_name }}
+          MAJOR: ${{ steps.outputs.outputs.major }}
+          MINOR: ${{ steps.outputs.outputs.minor }}
+          PATCH: ${{ steps.outputs.outputs.patch }}
         run: bash tools/release/sync_version.sh
 
   app:
     needs: release
-    if: ${{ needs.release.outputs.release_created }}
+    if: ${{ needs.release.outputs.release_created == 'true' }}
     uses: ./.github/workflows/app-apk.yml
     with:
       tag: ${{ needs.release.outputs.tag_name }}
