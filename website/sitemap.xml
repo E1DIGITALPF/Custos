@@ -14,4 +14,18 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://custos.e1digital.xyz/es/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://custos.e1digital.xyz/" />
   </url>
+  <url>
+    <loc>https://custos.e1digital.xyz/donate/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://custos.e1digital.xyz/donate/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://custos.e1digital.xyz/es/donate/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://custos.e1digital.xyz/donate/" />
+  </url>
+  <url>
+    <loc>https://custos.e1digital.xyz/es/donate/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://custos.e1digital.xyz/donate/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://custos.e1digital.xyz/es/donate/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://custos.e1digital.xyz/donate/" />
+  </url>
 </urlset>

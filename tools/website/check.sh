@@ -45,11 +45,29 @@ need website/llms.txt "$APK"
 need website/llms.txt "$SHA256"
 need website/llms.txt "Version ${SEMVER}"
 
+DONATION_ADDRESS="0xFfFff1ef0d87a5240774B5f5c0f70B4732b08C40"
+need website/donate/index.html "$DONATION_ADDRESS"
+need website/es/donate/index.html "$DONATION_ADDRESS"
+need website/donate/index.html "donate-qr.svg"
+need website/es/donate/index.html "donate-qr.svg"
+need website/llms.txt "https://custos.e1digital.xyz/donate/"
+need website/llms.txt "https://custos.e1digital.xyz/es/donate/"
+need .github/FUNDING.yml "https://custos.e1digital.xyz/donate/"
+need README.md "$DONATION_ADDRESS"
+need README.md "https://custos.e1digital.xyz/donate/"
+[[ -f website/donate-qr.svg ]] || fail "website/donate-qr.svg is missing"
+[[ -f website/donate.js ]] || fail "website/donate.js is missing"
+extra_funding="$(grep -E '^(github|patreon|open_collective|ko_fi|tidelift|community_bridge|liberapay|issuehunt|otechie|lfx_crowdfunding):' .github/FUNDING.yml || true)"
+if [[ -n "$extra_funding" ]]; then
+  echo "$extra_funding" >&2
+  fail "FUNDING.yml must list only the custom donate URL"
+fi
+
 # Any leftover Custos version on the landing must be the current release.
 # Android versions on the page are written without a leading "v".
 stale="$(
   grep -EHo 'v[0-9]+\.[0-9]+\.[0-9]+|custos-app-v[0-9]+\.[0-9]+\.[0-9]+\.apk(\.sha256)?' \
-    website/index.html website/es/index.html website/llms.txt website/sitemap.xml \
+    website/index.html website/es/index.html website/donate/index.html website/es/donate/index.html website/llms.txt website/sitemap.xml \
     | grep -Ev "${TAG}|${APK}|${SHA256}" || true
 )"
 if [[ -n "$stale" ]]; then

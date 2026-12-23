@@ -10,8 +10,8 @@ script also runs `tools/website/sync.sh`.
 
 | Script | What it does |
 | ------ | ------------ |
-| `sync.sh` | Rewrites `website/index.html`, `website/es/index.html`, `website/llms.txt` and `website/sitemap.xml` to the version in `module.prop`. |
-| `check.sh` | Fails if those files still name another version, or if the prototype limits on the page have been removed. |
+| `sync.sh` | Rewrites `website/index.html`, `website/es/index.html`, `website/donate/index.html`, `website/es/donate/index.html`, `website/llms.txt` and `website/sitemap.xml` to the version in `module.prop`. |
+| `check.sh` | Fails if those files still name another version, if the prototype limits on the page have been removed, or if the donation pages or `FUNDING.yml` no longer name the public donate URL and address. |
 
 GitHub Pages runs `sync.sh` again at deploy time, so the live site cannot stay
 on an old version even if a commit missed the rewrite. Pull requests that touch

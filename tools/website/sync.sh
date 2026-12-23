@@ -36,6 +36,8 @@ LASTMOD="$(date -u +%Y-%m-%d)"
 FILES=(
   website/index.html
   website/es/index.html
+  website/donate/index.html
+  website/es/donate/index.html
   website/llms.txt
   website/sitemap.xml
 )

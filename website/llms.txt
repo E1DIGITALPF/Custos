@@ -38,6 +38,8 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 
 - Site (English): https://custos.e1digital.xyz/
 - Site (Spanish): https://custos.e1digital.xyz/es/
+- Donate (English): https://custos.e1digital.xyz/donate/
+- Donate (Spanish): https://custos.e1digital.xyz/es/donate/
 - Source: https://github.com/E1DIGITALPF/Custos
 - Releases: https://github.com/E1DIGITALPF/Custos/releases
 - Latest APK: https://github.com/E1DIGITALPF/Custos/releases/latest
