@@ -1,0 +1,33 @@
+Custos es una app para móviles Android con root. Mantiene el puerto USB solo para carga y apaga ADB todo el tiempo. Además incluye un modo pánico que puedes iniciar con los botones de volumen.
+
+Prototipo. Probado en un solo móvil con Android 13 y Magisk. Android 14 y posteriores, KernelSU y APatch no están probados. Custos no se ha probado contra ningún producto forense.
+
+Requisitos: Android 8.0 o posterior, un móvil ARM64 y root con Magisk. No hay nada que flashear.
+
+Todo el tiempo, mientras Custos está activado:
+- El USB es solo para carga. La transferencia de archivos, el anclaje de red y Android Auto por cable no funcionan.
+- ADB se apaga cada vez que se inicia, las opciones de desarrollador se desactivan y se olvidan los ordenadores autorizados.
+
+Modo pánico (pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el botón rojo de la app):
+- bloquea la pantalla, y la vuelve a bloquear 2 minutos después de cada desbloqueo;
+- activa el modo avión y lo mantiene activado;
+- desactiva el ajuste de huella;
+- borra el portapapeles, las notificaciones y las palabras aprendidas del teclado;
+- sigue activo tras reiniciar, hasta que introduces tu frase de recuperación o pasan 72 horas.
+
+Un ajuste opcional, "Reiniciar en modo pánico", reinicia el móvil, lo que saca de la memoria la clave de cifrado.
+
+Privado por diseño:
+- Sin permiso de internet, sin cuentas, sin telemetría.
+- Código fuente bajo GPLv3.
+- Cada release incluye un archivo SHA-256 para que compruebes el APK.
+
+Lo que Custos no puede hacer:
+- No saca de la memoria la clave de cifrado salvo que el móvil se reinicie o se apague.
+- No ayuda si alguien tiene el móvil ya desbloqueado, ni contra quien conoce tu PIN.
+- No funciona en el modo seguro de Android, porque Magisk omite ahí sus hooks de arranque.
+- No detiene ataques de hardware (chip-off, JTAG, ISP) ni exploits del kernel o del bootloader.
+- El cierre de sesión de apps en modo pánico es incompleto, y el disparador de 5 PIN erróneos no es fiable.
+- El modo pánico borra algunos ajustes y archivos de inicio de sesión de apps. Haz una copia de seguridad.
+
+Elimina el motor desde el menú de la app antes de desinstalarla.

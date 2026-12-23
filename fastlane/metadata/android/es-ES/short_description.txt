@@ -1,0 +1,1 @@
+USB solo carga y ADB apagado en móviles con root, con un modo pánico
