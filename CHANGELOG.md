@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/E1DIGITALPF/Custos/compare/v1.8.1...v1.9.0) (2026-12-23)
+
+
+### Features
+
+* add crypto-only donation page and FUNDING.yml ([#43](https://github.com/E1DIGITALPF/Custos/issues/43)) ([592e14f](https://github.com/E1DIGITALPF/Custos/commit/592e14fd2f1a56c355aa26fb76be28d8fd7aea7f))
+
 ## [1.8.1](https://github.com/E1DIGITALPF/Custos/compare/v1.8.0...v1.8.1) (2026-12-23)
 
 
