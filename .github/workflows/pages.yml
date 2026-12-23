@@ -10,6 +10,9 @@ on:
       - main
     paths:
       - "website/**"
+      - "module.prop"
+      - ".release-please-manifest.json"
+      - "tools/website/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -31,6 +34,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Rewrite versions in the uploaded artifact from module.prop. The committed
+      # files are updated on each release; this step keeps the live site correct
+      # even if a later commit missed that rewrite.
+      - name: Sync landing page to the current release
+        run: bash tools/website/sync.sh
+
+      - name: Check landing page
+        run: bash tools/website/check.sh
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

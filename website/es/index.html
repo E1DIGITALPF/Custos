@@ -68,7 +68,7 @@
             "name": "Custos",
             "applicationCategory": "SecurityApplication",
             "operatingSystem": "Android (rooted)",
-            "softwareVersion": "1.7.0",
+            "softwareVersion": "1.8.0",
             "isAccessibleForFree": true,
             "offers": {
               "@type": "Offer",
@@ -77,7 +77,7 @@
             },
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "codeRepository": "https://github.com/E1DIGITALPF/Custos",
-            "downloadUrl": "https://github.com/E1DIGITALPF/Custos/releases/download/v1.7.0/custos-app-v1.7.0.apk",
+            "downloadUrl": "https://github.com/E1DIGITALPF/Custos/releases/download/v1.8.0/custos-app-v1.8.0.apk",
             "author": { "@id": "https://custos.e1digital.xyz/#organization" },
             "description": "App prototipo para teléfonos Android con root que deja el USB solo para cargar, cierra ADB y añade un modo pánico por gesto físico."
           },
@@ -127,10 +127,10 @@
               },
               {
                 "@type": "Question",
-                "name": "¿Cómo instalo Custos v1.7.0?",
+                "name": "¿Cómo instalo Custos v1.8.0?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Descarga custos-app-v1.7.0.apk de la última release de GitHub, instálalo, permite root, elige una frase de recuperación, reinicia y comprueba que la app dice Protegido."
+                  "text": "Descarga custos-app-v1.8.0.apk y custos-app-v1.8.0.apk.sha256 de la última release de GitHub, comprueba el SHA-256, instala el APK, permite root, elige una frase de recuperación, reinicia y comprueba que la app dice Protegido."
                 }
               },
               {
@@ -187,7 +187,7 @@
       <section class="hero wrap" id="top">
         <div class="hero-layout">
           <div>
-            <p class="kicker kicker-warn">Prototipo · v1.7.0</p>
+            <p class="kicker kicker-warn">Prototipo · v1.8.0</p>
             <h1>Bloqueo USB y modo pánico para Android con root</h1>
             <p class="lede">
               Custos es una app prototipo para teléfonos Android con root. Deja el USB solo para cargar y cierra ADB, todo el tiempo.
@@ -204,20 +204,20 @@
             </ul>
           </div>
           <figure class="device">
-            <div class="device-bar">Custos <span>v1.7.0</span></div>
+            <div class="device-bar">Custos <span>v1.8.0</span></div>
             <svg class="device-shield" viewBox="32 28 44 54" role="img" aria-label="Escudo de Custos, Protegido">
               <path fill="#3FB950" d="M54,30 L74,38 V53 C74,65.5 65.5,75.5 54,79 C42.5,75.5 34,65.5 34,53 V38 Z" />
             </svg>
             <p class="device-status">Protegido</p>
             <p class="device-sub">Custos vigila el USB, ADB y los botones de pánico.</p>
             <div class="device-panic">Mantén pulsado: modo pánico</div>
-            <p class="device-hint">Bloquea la pantalla, corta USB, ADB y redes, desactiva la huella y cierra la sesión de tus apps. Solo tu frase de recuperación lo desactiva.</p>
+            <p class="device-hint">Bloquea la pantalla, corta USB, ADB y redes, desactiva la huella y borra archivos que parecen de inicio de sesión. Solo tu frase de recuperación lo desactiva.</p>
             <dl class="device-rows">
               <div><dt>Botones de pánico</dt><dd>Activo</dd></div>
               <div><dt>Bloqueo de USB</dt><dd>Activo</dd></div>
               <div><dt>Bloqueo de ADB</dt><dd>Activo</dd></div>
               <div><dt>Frase de recuperación</dt><dd>Personal</dd></div>
-              <div><dt>Motor</dt><dd>Esta app · v1.7.0</dd></div>
+              <div><dt>Motor</dt><dd>Esta app · v1.8.0</dd></div>
             </dl>
             <div class="device-outline">Cambiar frase</div>
           </figure>
@@ -276,7 +276,7 @@
               </div>
               <div>
                 <dt>Limpieza</dt>
-                <dd>Borra archivos que parecen de inicio de sesión, y limpia el portapapeles, las notificaciones y las palabras aprendidas del teclado.</dd>
+                <dd>Borra archivos que parecen de inicio de sesión, y limpia el portapapeles, las notificaciones y las palabras aprendidas del teclado. Puede que no cierre la sesión de todas las apps.</dd>
               </div>
               <div>
                 <dt>Reinicio</dt>
@@ -296,7 +296,7 @@ la 3.ª frase incorrecta
 es permanente</pre>
           </div>
           <p class="note">
-            El modo pánico borra algunos archivos de apps. No toca fotos, vídeos ni documentos, pero una app puede perder ajustes o datos guardados en un archivo con “token”, “session” o “auth” en el nombre. Ten una copia.
+            El modo pánico borra algunos archivos de apps. No toca fotos, vídeos ni documentos, pero una app puede perder ajustes o datos guardados en un archivo con “token”, “session” o “auth” en el nombre. El cierre de sesión de las apps es incompleto. Ten una copia.
           </p>
         </div>
       </section>
@@ -325,7 +325,7 @@ es permanente</pre>
                 </tr>
                 <tr>
                   <td>USB / ADB</td>
-                  <td>Bloqueados mientras Custos está activo. Un ordenador no debería ver el almacenamiento ni un dispositivo ADB.</td>
+                  <td>Bloqueados mientras Custos está activo. Un ordenador puede ver el teléfono un momento al conectarlo. Si sigue visible, el bloqueo de USB no funciona en ese teléfono.</td>
                 </tr>
                 <tr>
                   <td>Modo pánico</td>
@@ -351,11 +351,15 @@ es permanente</pre>
                   <td>Productos forenses</td>
                   <td>Sin probar. Custos no se ha probado contra ningún producto forense.</td>
                 </tr>
+                <tr>
+                  <td>Señuelo / oculto</td>
+                  <td>No hay perfil señuelo ni PIN de coacción. Custos no oculta que está instalado.</td>
+                </tr>
               </tbody>
             </table>
           </div>
           <p class="note">
-            También se vigila: sacar la SIM es una alerta; sacar la SIM con corriente USB activa el modo pánico. Las señales fuertes de manipulación al arrancar activan el modo pánico. No cuentes con el disparador de PIN incorrectos.
+            También se vigila: sacar la SIM es una alerta; sacar la SIM con corriente USB activa el modo pánico. Las señales fuertes de manipulación al arrancar activan el modo pánico. No cuentes con el disparador de PIN incorrectos. Cerrar la sesión de una app no cierra la cuenta en la nube.
             <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/SCENARIOS.md">Escenarios</a>
             ·
             <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/WHITEPAPER.md">Whitepaper</a>
@@ -369,7 +373,7 @@ es permanente</pre>
             <p class="kicker kicker-warn">Prototipo y llamada a probadores</p>
             <h2>Probado en un teléfono con Android 13</h2>
             <p class="define">
-              Custos v1.7.0 es un prototipo. Se ha probado en un solo teléfono, con Android 13 y Magisk.
+              Custos v1.8.0 es un prototipo. Se ha probado en un solo teléfono, con Android 13 y Magisk.
               Android 14 y posteriores, KernelSU y APatch no están probados. La app funciona 100 % sin conexión y se publica bajo GPLv3.
             </p>
           </div>
@@ -412,7 +416,7 @@ es permanente</pre>
             <li>
               <div>
                 <h3>Descarga el APK</h3>
-                <p>Obtén custos-app-v1.7.0.apk de la última release de GitHub e instálalo.</p>
+                <p>Obtén custos-app-v1.8.0.apk y custos-app-v1.8.0.apk.sha256 de la última release de GitHub. Comprueba el SHA-256 y luego instala el APK. La app no tiene permiso de internet, así que no puede buscar actualizaciones sola.</p>
               </div>
             </li>
             <li>
@@ -466,8 +470,8 @@ es permanente</pre>
               <p>No sirve si alguien conoce tu PIN o le desbloqueas el teléfono. No saca la clave de cifrado de la memoria salvo que el teléfono se reinicie, y no se ha probado contra productos forenses.</p>
             </article>
             <article>
-              <h3>¿Cómo instalo Custos v1.7.0?</h3>
-              <p>Descarga custos-app-v1.7.0.apk de la última release de GitHub, instálalo, permite root, elige una frase de recuperación, reinicia y comprueba que la app dice Protegido.</p>
+              <h3>¿Cómo instalo Custos v1.8.0?</h3>
+              <p>Descarga custos-app-v1.8.0.apk y custos-app-v1.8.0.apk.sha256 de la última release de GitHub, comprueba el SHA-256, instala el APK, permite root, elige una frase de recuperación, reinicia y comprueba que la app dice Protegido.</p>
             </article>
             <article>
               <h3>¿Cómo pruebo Custos antes de confiar en él?</h3>
@@ -490,6 +494,8 @@ es permanente</pre>
             <a href="https://github.com/E1DIGITALPF/Custos">GitHub</a>
             <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/SCENARIOS.md">Escenarios</a>
             <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/WHITEPAPER.md">Whitepaper</a>
+            <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/SELF_AUDIT.md">Autoauditoría</a>
+            <a href="https://github.com/E1DIGITALPF/Custos/blob/master/CHANGELOG.md">Cambios</a>
             <a href="https://github.com/E1DIGITALPF/Custos/releases/latest">Descargar APK</a>
             <a href="/" hreflang="en">English</a>
           </nav>

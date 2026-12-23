@@ -95,6 +95,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,3 +122,10 @@ jobs:
           sha256sum "custos-app-$TAG.apk" > "custos-app-$TAG.apk.sha256"
           gh release upload "$TAG" "custos-app-$TAG.apk" "custos-app-$TAG.apk.sha256" \
             --clobber --repo "$GITHUB_REPOSITORY"
+
+      # The landing page names this APK and its SHA-256 file. Redeploy Pages
+      # now that those assets exist on the GitHub Release.
+      - name: Redeploy the landing page
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref master --repo "$GITHUB_REPOSITORY"
