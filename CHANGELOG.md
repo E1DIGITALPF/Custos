@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/E1DIGITALPF/Custos/compare/v1.9.0...v1.9.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** keep release PR checks green ([#45](https://github.com/E1DIGITALPF/Custos/issues/45)) ([6763ae7](https://github.com/E1DIGITALPF/Custos/commit/6763ae7d82ff13581557a504de625793514899b5))
+
 ## [1.9.0](https://github.com/E1DIGITALPF/Custos/compare/v1.8.1...v1.9.0) (2026-12-23)
 
 
