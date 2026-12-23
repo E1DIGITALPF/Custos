@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Custos — USB lock and panic mode for rooted Android</title>
+    <meta
+      name="description"
+      content="Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a 5× volume-down panic mode. Offline, with no accounts."
+    />
+    <meta name="theme-color" content="#0D1117" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="https://custos.e1digital.xyz/" />
+    <link rel="alternate" hreflang="en" href="https://custos.e1digital.xyz/" />
+    <link rel="alternate" hreflang="es" href="https://custos.e1digital.xyz/es/" />
+    <link rel="alternate" hreflang="x-default" href="https://custos.e1digital.xyz/" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preload" href="fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Custos" />
+    <meta property="og:url" content="https://custos.e1digital.xyz/" />
+    <meta property="og:title" content="Custos — USB lock and panic mode for rooted Android" />
+    <meta
+      property="og:description"
+      content="Always-on charge-only USB and ADB blocking, plus a physical-gesture panic mode. Prototype. Offline. No accounts."
+    />
+    <meta property="og:image" content="https://custos.e1digital.xyz/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Custos: USB lock and panic mode for rooted Android" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="es_ES" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Custos — USB lock and panic mode for rooted Android" />
+    <meta
+      name="twitter:description"
+      content="Always-on charge-only USB and ADB blocking, plus a physical-gesture panic mode. Prototype. Offline. No accounts."
+    />
+    <meta name="twitter:image" content="https://custos.e1digital.xyz/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://custos.e1digital.xyz/#organization",
+            "name": "E1DIGITAL",
+            "url": "https://github.com/E1DIGITALPF"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://custos.e1digital.xyz/#website",
+            "name": "Custos",
+            "url": "https://custos.e1digital.xyz/",
+            "inLanguage": ["en", "es"],
+            "publisher": { "@id": "https://custos.e1digital.xyz/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://custos.e1digital.xyz/#app",
+            "name": "Custos",
+            "applicationCategory": "SecurityApplication",
+            "operatingSystem": "Android (rooted)",
+            "softwareVersion": "1.7.0",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+            "codeRepository": "https://github.com/E1DIGITALPF/Custos",
+            "downloadUrl": "https://github.com/E1DIGITALPF/Custos/releases/download/v1.7.0/custos-app-v1.7.0.apk",
+            "author": { "@id": "https://custos.e1digital.xyz/#organization" },
+            "description": "Prototype Android app for rooted phones that keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode."
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://custos.e1digital.xyz/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Custos?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Custos require root?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Custos needs a rooted ARM64 phone with Android 8.0 or later. It has been tested with Magisk. KernelSU and APatch are untested."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Panic Mode work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Press volume down 5 times within 3 seconds, or hold the red button in the app. Panic mode locks the screen, turns airplane mode on, disables the fingerprint setting, and stays on after a restart until you enter the recovery phrase or 72 hours pass."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Custos send data off the phone?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. The app has no internet permission and no accounts. Nothing leaves the phone."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What does Custos not protect against?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "It does not help if someone knows your PIN or you unlock the phone for them. It does not remove the encryption key from memory unless the phone restarts, and it has not been tested against forensic products."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I install Custos v1.7.0?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Download custos-app-v1.7.0.apk from the latest GitHub release, install it, allow root, choose a recovery phrase, restart, and check that the app says Protected."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I test Custos before relying on it?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Back up first, then use Test panic mode from the app menu. It is the real panic mode and ends by itself after 5 minutes. Then run the self-audit on your phone."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is Custos a finished product?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Custos is a prototype tested on one phone with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#top" aria-label="Custos home">
+          <svg viewBox="0 0 108 108" aria-hidden="true">
+            <rect width="108" height="108" rx="24" fill="#0D1117" />
+            <path fill="#3FB950" d="M54,30 L74,38 V53 C74,65.5 65.5,75.5 54,79 C42.5,75.5 34,65.5 34,53 V38 Z" />
+          </svg>
+          Custos
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#always">Always-on lock</a>
+          <a href="#panic">Panic mode</a>
+          <a href="#threat">Threat model</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="nav-actions">
+          <nav class="lang" aria-label="Language">
+            <a href="/" aria-current="page" hreflang="en">EN</a>
+            <a href="/es/" hreflang="es">ES</a>
+          </nav>
+          <a class="btn btn-primary" href="https://github.com/E1DIGITALPF/Custos/releases/latest">Download APK</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" id="top">
+        <div class="hero-layout">
+          <div>
+            <p class="kicker kicker-warn">Prototype · v1.7.0</p>
+            <h1>USB lock and panic mode for rooted Android</h1>
+            <p class="lede">
+              Custos is a prototype Android app for rooted phones. It keeps USB on charging only and shuts ADB down, all the time.
+              Press volume down 5 times within 3 seconds to start panic mode. The app has no internet permission and no accounts.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://github.com/E1DIGITALPF/Custos/releases/latest">Download APK</a>
+              <a class="btn btn-ghost" href="https://github.com/E1DIGITALPF/Custos">View on GitHub</a>
+            </div>
+            <ul class="meta">
+              <li>Magisk root · ARM64 · Android 8+</li>
+              <li>100% offline</li>
+              <li>GPLv3</li>
+            </ul>
+          </div>
+          <figure class="device">
+            <div class="device-bar">Custos <span>v1.7.0</span></div>
+            <svg class="device-shield" viewBox="32 28 44 54" role="img" aria-label="Custos shield, Protected">
+              <path fill="#3FB950" d="M54,30 L74,38 V53 C74,65.5 65.5,75.5 54,79 C42.5,75.5 34,65.5 34,53 V38 Z" />
+            </svg>
+            <p class="device-status">Protected</p>
+            <p class="device-sub">Custos is watching USB, ADB and the panic buttons.</p>
+            <div class="device-panic">Hold for panic mode</div>
+            <p class="device-hint">Locks the screen, cuts USB, ADB and radios, turns the fingerprint off and signs you out of apps. Only your recovery phrase undoes it.</p>
+            <dl class="device-rows">
+              <div><dt>Panic buttons</dt><dd>Active</dd></div>
+              <div><dt>USB blocking</dt><dd>Active</dd></div>
+              <div><dt>ADB blocking</dt><dd>Active</dd></div>
+              <div><dt>Recovery phrase</dt><dd>Yours</dd></div>
+              <div><dt>Engine</dt><dd>This app · v1.7.0</dd></div>
+            </dl>
+            <div class="device-outline">Change phrase</div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="always">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker kicker-ok">Always-on USB/ADB lock</p>
+            <h2>USB and ADB stay closed</h2>
+            <p class="define">
+              While Custos is on, USB is for charging only and ADB is shut down in every state, not only in panic mode.
+            </p>
+          </div>
+          <dl class="spec-list">
+            <div>
+              <dt>USB</dt>
+              <dd>Charge only. File transfer, tethering and wired Android Auto do not work. Charging still does.</dd>
+            </div>
+            <div>
+              <dt>ADB</dt>
+              <dd>ADB is killed whenever it starts. Developer options are switched off, and authorized computers are forgotten.</dd>
+            </div>
+            <div>
+              <dt>Watch</dt>
+              <dd>Volume, power, the SIM and the way the phone started are watched for panic and alert triggers.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="section" id="panic">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker kicker-panic">Panic mode</p>
+            <h2>Five presses of volume down</h2>
+            <p class="define">
+              Panic mode starts with volume down 5 times within 3 seconds, or by holding the red button in the app.
+              It closes the phone down until you enter the recovery phrase, or until 72 hours pass.
+            </p>
+          </div>
+          <div class="split">
+            <dl class="fact-list">
+              <div>
+                <dt>Screen</dt>
+                <dd>Locks the screen, and locks it again 2 minutes after each unlock.</dd>
+              </div>
+              <div>
+                <dt>Radios</dt>
+                <dd>Turns airplane mode on and keeps it on. If it was already on, it stays on afterwards.</dd>
+              </div>
+              <div>
+                <dt>Biometrics</dt>
+                <dd>Switches the fingerprint setting off. Your PIN still unlocks the phone.</dd>
+              </div>
+              <div>
+                <dt>Cleanup</dt>
+                <dd>Deletes files that look like sign-in data, and clears the clipboard, notifications and learned keyboard words.</dd>
+              </div>
+              <div>
+                <dt>Restart</dt>
+                <dd>Stays on after a restart. Each restart begins the 72 hours again. Optional restart on panic is off by default.</dd>
+              </div>
+            </dl>
+            <pre class="term"><span class="c"># panic</span>
+<span class="p">vol-</span> × 5  /  3s
+hold red button
+
+<span class="c"># leave</span>
+PIN → Custos → phrase
+or wait 72h
+
+<span class="c"># caution</span>
+3rd wrong phrase
+is permanent</pre>
+          </div>
+          <p class="note">
+            Panic mode deletes some app files. Photos, videos and documents are not touched, but an app can lose settings or data kept in a file with “token”, “session” or “auth” in its name. Keep a backup.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="threat">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Threat model</p>
+            <h2>What Custos does and does not protect against</h2>
+            <p class="define">
+              Custos is for someone who holds the phone and does not know the PIN. It is not a guarantee against forensic tools.
+            </p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>What is true today</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>In scope</td>
+                  <td>Someone who holds the phone for minutes or hours, does not know the PIN, and connects it over USB or ADB.</td>
+                </tr>
+                <tr>
+                  <td>USB / ADB</td>
+                  <td>Blocked while Custos is on. A computer should not see storage or an ADB device.</td>
+                </tr>
+                <tr>
+                  <td>Panic mode</td>
+                  <td>Closes the phone down and survives a restart until the recovery phrase or 72 hours.</td>
+                </tr>
+                <tr>
+                  <td>Encryption key</td>
+                  <td>Stays in memory after first unlock. Only a restart or shutdown removes it. Turning the phone off before a checkpoint is the strongest step.</td>
+                </tr>
+                <tr>
+                  <td>Unlocked phone</td>
+                  <td>Out of scope. Someone who knows the PIN, or for whom you unlock the phone, can use root and undo Custos.</td>
+                </tr>
+                <tr>
+                  <td>Safe mode</td>
+                  <td>Magisk skips the start-up hooks. The phone still needs its PIN, but Custos is off until the next normal start.</td>
+                </tr>
+                <tr>
+                  <td>Hardware / exploits</td>
+                  <td>Does not stop chip-off, JTAG, ISP, or exploits in the kernel, bootloader or chip. Root with an unlocked bootloader makes some attacks easier.</td>
+                </tr>
+                <tr>
+                  <td>Forensic products</td>
+                  <td>Not tested. Custos has not been tested against any forensic product.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            Also watched: SIM removal is an alert; SIM removal plus USB power starts panic mode. Strong start-up signs of tampering start panic mode. Do not count on the wrong-PIN trigger.
+            <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/SCENARIOS.md">Scenarios</a>
+            ·
+            <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/WHITEPAPER.md">Whitepaper</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="prototype">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker kicker-warn">Prototype and testers wanted</p>
+            <h2>Tested on one Android 13 phone</h2>
+            <p class="define">
+              Custos v1.7.0 is a prototype. It has been tested on one phone, with Android 13 and Magisk.
+              Android 14 and later, KernelSU and APatch are untested. The app is 100% offline and released under GPLv3.
+            </p>
+          </div>
+          <div class="callout">
+            <strong>Read this before you rely on it.</strong>
+            <p>
+              Real-device reports are the missing evidence. If you have a rooted phone, install the latest APK, run the self-audit, and report what worked and what did not.
+            </p>
+          </div>
+          <dl class="spec-list stack-gap">
+            <div>
+              <dt>Tested</dt>
+              <dd>One phone, Android 13, Magisk.</dd>
+            </div>
+            <div>
+              <dt>Untested</dt>
+              <dd>Android 14 and later, KernelSU, APatch, and other OEMs.</dd>
+            </div>
+            <div>
+              <dt>Report</dt>
+              <dd>Open a GitHub issue with the phone model, Android version, root method, and Copy diagnostics. The report never holds your phrase.</dd>
+            </div>
+          </dl>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/E1DIGITALPF/Custos/issues">Open an issue</a>
+            <a class="btn btn-ghost" href="https://github.com/E1DIGITALPF/Custos/releases">Releases</a>
+            <a class="btn btn-ghost" href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/SELF_AUDIT.md">Self-audit</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="install">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Install</p>
+            <h2>Nothing to flash</h2>
+            <p class="define">You need Android 8.0 or later, an ARM64 phone and root with Magisk. The app installs the engine itself.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <div>
+                <h3>Download the APK</h3>
+                <p>Get custos-app-v1.7.0.apk from the latest GitHub release and install it.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Allow root and choose a phrase</h3>
+                <p>Open Custos, allow root, choose a recovery phrase of at least 8 characters, and tap Turn on Custos.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Restart and check Protected</h3>
+                <p>Restart, open the app again and check that it says Protected.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Test at home first</h3>
+                <p>Back up what matters, then run Test panic mode from the ⋮ menu. It is the real panic mode, and it ends by itself after 5 minutes.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">FAQ</p>
+            <h2>Direct answers</h2>
+            <p class="define">Short answers first. The sections above hold the rest of the detail.</p>
+          </div>
+          <div class="faq-list">
+            <article>
+              <h3>What is Custos?</h3>
+              <p>Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode.</p>
+            </article>
+            <article>
+              <h3>Does Custos require root?</h3>
+              <p>Yes. Custos needs a rooted ARM64 phone with Android 8.0 or later. It has been tested with Magisk. KernelSU and APatch are untested.</p>
+            </article>
+            <article>
+              <h3>How does Panic Mode work?</h3>
+              <p>Press volume down 5 times within 3 seconds, or hold the red button in the app. Panic mode locks the screen, turns airplane mode on, disables the fingerprint setting, and stays on after a restart until you enter the recovery phrase or 72 hours pass.</p>
+            </article>
+            <article>
+              <h3>Does Custos send data off the phone?</h3>
+              <p>No. The app has no internet permission and no accounts. Nothing leaves the phone.</p>
+            </article>
+            <article>
+              <h3>What does Custos not protect against?</h3>
+              <p>It does not help if someone knows your PIN or you unlock the phone for them. It does not remove the encryption key from memory unless the phone restarts, and it has not been tested against forensic products.</p>
+            </article>
+            <article>
+              <h3>How do I install Custos v1.7.0?</h3>
+              <p>Download custos-app-v1.7.0.apk from the latest GitHub release, install it, allow root, choose a recovery phrase, restart, and check that the app says Protected.</p>
+            </article>
+            <article>
+              <h3>How do I test Custos before relying on it?</h3>
+              <p>Back up first, then use Test panic mode from the app menu. It is the real panic mode and ends by itself after 5 minutes. Then run the self-audit on your phone.</p>
+            </article>
+            <article>
+              <h3>Is Custos a finished product?</h3>
+              <p>No. Custos is a prototype tested on one phone with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-inner">
+          <div>Custos · E1DIGITAL · GPLv3</div>
+          <nav class="footer-links" aria-label="Footer">
+            <a href="https://github.com/E1DIGITALPF/Custos">GitHub</a>
+            <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/SCENARIOS.md">Scenarios</a>
+            <a href="https://github.com/E1DIGITALPF/Custos/blob/master/docs/WHITEPAPER.md">Whitepaper</a>
+            <a href="https://github.com/E1DIGITALPF/Custos/releases/latest">Download APK</a>
+            <a href="/es/" hreflang="es">Español</a>
+          </nav>
+        </div>
+        <p class="legal">
+          Custos is for protecting your own device. Some places punish refusing to unlock a phone, or deleting data, and panic mode deletes sign-in files. Find out what applies to you. This site uses no analytics and no tracking.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://custos.e1digital.xyz/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://custos.e1digital.xyz/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://custos.e1digital.xyz/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://custos.e1digital.xyz/" />
+  </url>
+  <url>
+    <loc>https://custos.e1digital.xyz/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://custos.e1digital.xyz/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://custos.e1digital.xyz/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://custos.e1digital.xyz/" />
+  </url>
+</urlset>
