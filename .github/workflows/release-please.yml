@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -39,7 +39,15 @@ jobs:
       # and publish in the next step.
       - name: Checkout the merge helper
         if: ${{ steps.release.outputs.release_created != 'true' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      # pull_request runs on a GITHUB_TOKEN release PR wait for approval. Merge
+      # only after those runs have been approved and have finished green.
+      - name: Approve and wait for release PR checks
+        if: ${{ steps.release.outputs.release_created != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/approve_release_pr_checks.sh
 
       - name: Merge the release PR
         id: merge
@@ -51,7 +59,7 @@ jobs:
       - name: Publish the merged release
         id: publish
         if: ${{ steps.merge.outputs.merged == 'true' }}
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -99,7 +107,7 @@ jobs:
       # not the SHA that started this run.
       - name: Checkout
         if: ${{ steps.outputs.outputs.release_created == 'true' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: master
 

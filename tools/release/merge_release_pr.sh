@@ -4,7 +4,8 @@
 #
 # GitHub does not start a new `on: push` workflow when this merge uses
 # GITHUB_TOKEN, so the Release workflow runs release-please again in the same
-# job after this script succeeds.
+# job after this script succeeds. Call approve_release_pr_checks.sh first so
+# the release PR's pull_request runs are not left waiting for approval.
 #
 # This repository allows squash merges only.
 set -euo pipefail

@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 30
     steps:
       # Releases build from master: the synced module.prop lands there after the tag.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag && 'master' || '' }}
           persist-credentials: false
@@ -76,12 +76,12 @@ jobs:
 
       # Restore Gradle User Home (~/.gradle/caches and ~/.gradle/wrapper) so the
       # APK build reuses Maven artifacts instead of hitting Maven Central on every runner.
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Build
         run: app/tool/build_apk.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ inputs.tag }}
         with:
           name: unsigned-apk
@@ -97,12 +97,12 @@ jobs:
       contents: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: master
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: unsigned-apk
           path: dist
