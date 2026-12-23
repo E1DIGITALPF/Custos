@@ -8,8 +8,11 @@ Conventional Commits. No version number is bumped by hand.
 1. Every push to `master` runs `.github/workflows/release-please.yml`.
 2. release-please reads the `feat:` / `fix:` / `perf:` ... commits since the last
    release and keeps an open **release PR** that bumps the version (semver) and
-   updates `CHANGELOG.md`.
-3. The same workflow squash-merges that release PR. A merge made with
+   updates `CHANGELOG.md`. The landing page and `module.prop` stay on the
+   previous release until step 4.
+3. The same workflow approves the release PR's `pull_request` checks (GitHub
+   holds those runs for approval because release-please uses `GITHUB_TOKEN`),
+   waits until they finish, then squash-merges the PR. A merge made with
    `GITHUB_TOKEN` does not start a new `on: push` run, so the workflow runs
    release-please again immediately. That creates the `vX.Y.Z` tag and a
    **GitHub Release**.

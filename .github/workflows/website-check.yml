@@ -2,6 +2,8 @@ name: Website check
 
 # Fails a pull request if the landing page names a version other than the one
 # in module.prop, or if the prototype limits have been removed from the page.
+# A release-please PR bumps .release-please-manifest.json first; module.prop
+# and the landing stay on the previous release until after the GitHub Release.
 
 on:
   pull_request:
@@ -32,7 +34,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check that the landing page matches the release
         run: bash tools/website/check.sh

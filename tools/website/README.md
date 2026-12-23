@@ -17,5 +17,10 @@ GitHub Pages runs `sync.sh` again at deploy time, so the live site cannot stay
 on an old version even if a commit missed the rewrite. Pull requests that touch
 the site or the version files run `check.sh`.
 
+A release-please PR updates `.release-please-manifest.json` and `CHANGELOG.md`
+only. `module.prop` and `website/` still name the current release, so
+`check.sh` succeeds against `module.prop`. The landing is rewritten after the
+GitHub Release exists, and Pages deploys only after the APK is attached.
+
 Do not put a historical Custos version (`v1.6.0`, and so on) on the landing
 page. The sync treats every `vX.Y.Z` there as the current release.
