@@ -1,6 +1,6 @@
 # Custos
 
-> Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode. Version 1.8.1. License: GNU GPL v3.0.
+> Custos is a prototype Android app for rooted phones. It keeps USB on charging only, shuts ADB down, and adds a physical-gesture panic mode. Version 1.9.0. License: GNU GPL v3.0.
 
 Custos is for people whose phone may be taken from them. It is 100% offline: the app has no internet permission and no accounts. Nothing leaves the phone.
 
@@ -19,8 +19,8 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 
 - Android 8.0 or later, ARM64, rooted phone.
 - Tested with Magisk. KernelSU and APatch are untested.
-- Current release: v1.8.1 (`custos-app-v1.8.1.apk`).
-- SHA-256 of that APK: `custos-app-v1.8.1.apk.sha256`.
+- Current release: v1.9.0 (`custos-app-v1.9.0.apk`).
+- SHA-256 of that APK: `custos-app-v1.9.0.apk.sha256`.
 
 ## Prototype status and non-goals
 
@@ -43,8 +43,8 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 - Source: https://github.com/E1DIGITALPF/Custos
 - Releases: https://github.com/E1DIGITALPF/Custos/releases
 - Latest APK: https://github.com/E1DIGITALPF/Custos/releases/latest
-- Current APK: https://github.com/E1DIGITALPF/Custos/releases/download/v1.8.1/custos-app-v1.8.1.apk
-- Current APK SHA-256: https://github.com/E1DIGITALPF/Custos/releases/download/v1.8.1/custos-app-v1.8.1.apk.sha256
+- Current APK: https://github.com/E1DIGITALPF/Custos/releases/download/v1.9.0/custos-app-v1.9.0.apk
+- Current APK SHA-256: https://github.com/E1DIGITALPF/Custos/releases/download/v1.9.0/custos-app-v1.9.0.apk.sha256
 - Issues / testers: https://github.com/E1DIGITALPF/Custos/issues
 - README: https://github.com/E1DIGITALPF/Custos/blob/master/README.md
 - Changelog: https://github.com/E1DIGITALPF/Custos/blob/master/CHANGELOG.md
