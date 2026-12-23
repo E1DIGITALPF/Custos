@@ -620,9 +620,77 @@ tr:last-child td {
   line-height: 1.55;
 }
 
+.donate-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.donate-label {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.donate-address {
+  display: block;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--fg);
+  font: 500 15px/1.6 var(--mono);
+  letter-spacing: 0.01em;
+  word-break: break-all;
+  user-select: all;
+}
+
+.donate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 16px;
+}
+
+button.btn {
+  cursor: pointer;
+}
+
+.donate-status {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--green);
+  font: 500 13px/1.4 var(--mono);
+}
+
+.donate-qr {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: var(--bg);
+}
+
+.donate-qr img {
+  width: min(264px, 100%);
+  height: auto;
+  margin-inline: auto;
+}
+
+.donate-qr figcaption {
+  margin: 12px 0 0;
+  color: #3d444d;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
 @media (max-width: 860px) {
   .hero-layout,
-  .split {
+  .split,
+  .donate-layout {
     grid-template-columns: 1fr;
     gap: 36px;
   }

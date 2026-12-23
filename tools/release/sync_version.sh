@@ -38,7 +38,7 @@ bash tools/website/sync.sh
 #    names the same release.
 git config user.name  "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git add module.prop website/index.html website/es/index.html website/llms.txt website/sitemap.xml
+git add module.prop website/index.html website/es/index.html website/donate/index.html website/es/donate/index.html website/llms.txt website/sitemap.xml
 if git diff --cached --quiet; then
   echo "[release] module.prop and website already in sync."
 else

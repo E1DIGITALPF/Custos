@@ -138,6 +138,16 @@ If you still have the module:
 
 Until you switch, keep two things in mind. The module starts with the public phrase `custos_recovery_2025`, so change it. And it never clears its count of wrong phrases after a successful recovery, so three mistakes made on different days still end in a permanent lock. The app does clear it.
 
+## Support / Donate
+
+Custos is free and released under GPLv3. Donations are voluntary and fully optional, and there are no paid features.
+
+If you want to support the project, send ETH or tokens on Ethereum or another EVM-compatible network to:
+
+`0xFfFff1ef0d87a5240774B5f5c0f70B4732b08C40`
+
+Double-check the address and the network before you send. Details: [custos.e1digital.xyz/donate](https://custos.e1digital.xyz/donate/).
+
 ## Documentation
 
 | Document | For |

@@ -10,6 +10,7 @@ on:
       - "module.prop"
       - ".release-please-manifest.json"
       - "tools/website/**"
+      - ".github/FUNDING.yml"
       - ".github/workflows/website-check.yml"
       - ".github/workflows/pages.yml"
   push:
@@ -21,6 +22,7 @@ on:
       - "module.prop"
       - ".release-please-manifest.json"
       - "tools/website/**"
+      - ".github/FUNDING.yml"
       - ".github/workflows/website-check.yml"
 
 permissions:
