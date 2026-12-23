@@ -106,7 +106,7 @@
                 "name": "How does Panic Mode work?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Press volume down 5 times within 3 seconds, or hold the red button in the app. Panic mode locks the screen, turns airplane mode on, disables the fingerprint setting, and stays on after a restart until you enter the recovery phrase or 72 hours pass."
+                  "text": "Press volume down 5 times within 3 seconds, or hold the red button in the app. Panic mode locks the screen, turns airplane mode on, disables the fingerprint setting, blocks Android's safe mode, and stays on after a restart until you enter the recovery phrase or 72 hours pass."
                 }
               },
               {
@@ -146,7 +146,7 @@
                 "name": "Is Custos a finished product?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No. Custos is a prototype tested on one phone with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested."
+                  "text": "No. Custos is a prototype. It has been tested on one real phone with Android 13 and Magisk, and automatically in emulators with Android 13 to 17. KernelSU and APatch are untested."
                 }
               }
             ]
@@ -282,6 +282,10 @@
                 <dt>Restart</dt>
                 <dd>Stays on after a restart. Each restart begins the 72 hours again. Optional restart on panic is off by default.</dd>
               </div>
+              <div>
+                <dt>Safe mode</dt>
+                <dd>Blocks Android's safe mode, a way to start the phone without its apps. The safe mode of Magisk cannot be blocked. If the phone starts without Custos, the app tells you afterwards.</dd>
+              </div>
             </dl>
             <pre class="term"><span class="c"># panic</span>
 <span class="p">vol-</span> × 5  /  3s
@@ -371,10 +375,10 @@ is permanent</pre>
         <div class="wrap">
           <div class="section-head">
             <p class="kicker kicker-warn">Prototype and testers wanted</p>
-            <h2>Tested on one Android 13 phone</h2>
+            <h2>Tested on one phone and in Android 13 to 17 emulators</h2>
             <p class="define">
-              Custos v1.9.1 is a prototype. It has been tested on one phone, with Android 13 and Magisk.
-              Android 14 and later, KernelSU and APatch are untested. The app is 100% offline and released under GPLv3.
+              Custos v1.9.1 is a prototype. It has been tested on one real phone, with Android 13 and Magisk, and automatically in emulators with Android 13 to 17.
+              KernelSU and APatch are untested. The app is 100% offline and released under GPLv3.
             </p>
           </div>
           <div class="callout">
@@ -386,11 +390,11 @@ is permanent</pre>
           <dl class="spec-list stack-gap">
             <div>
               <dt>Tested</dt>
-              <dd>One phone, Android 13, Magisk.</dd>
+              <dd>One real phone with Android 13, and emulators with Android 13 to 17. All with Magisk.</dd>
             </div>
             <div>
               <dt>Untested</dt>
-              <dd>Android 14 and later, KernelSU, APatch, and other OEMs.</dd>
+              <dd>Real phones with Android 14 or later, KernelSU, APatch, and other OEMs.</dd>
             </div>
             <div>
               <dt>Report</dt>
@@ -459,7 +463,7 @@ is permanent</pre>
             </article>
             <article>
               <h3>How does Panic Mode work?</h3>
-              <p>Press volume down 5 times within 3 seconds, or hold the red button in the app. Panic mode locks the screen, turns airplane mode on, disables the fingerprint setting, and stays on after a restart until you enter the recovery phrase or 72 hours pass.</p>
+              <p>Press volume down 5 times within 3 seconds, or hold the red button in the app. Panic mode locks the screen, turns airplane mode on, disables the fingerprint setting, blocks Android's safe mode, and stays on after a restart until you enter the recovery phrase or 72 hours pass.</p>
             </article>
             <article>
               <h3>Does Custos send data off the phone?</h3>
@@ -479,7 +483,7 @@ is permanent</pre>
             </article>
             <article>
               <h3>Is Custos a finished product?</h3>
-              <p>No. Custos is a prototype tested on one phone with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested.</p>
+              <p>No. Custos is a prototype. It has been tested on one real phone with Android 13 and Magisk, and automatically in emulators with Android 13 to 17. KernelSU and APatch are untested.</p>
             </article>
           </div>
         </div>

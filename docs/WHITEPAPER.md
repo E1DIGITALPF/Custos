@@ -113,7 +113,7 @@ Users must find out which rules apply to them.
 |-------|-------|
 | Engine and app work together, including panic, recovery, restart and removal of the module | Automated tests with simulated Android commands (`app/test/engine/run.sh`) |
 | Monitors, volume trigger, panic mode and recovery work on a real phone | One phone, Android 13, Magisk |
-| Android 14 to 17 | Reasoning from the Android documentation. Not tested |
+| Panic mode, restarts, recovery, and both safe modes on Android 13 to 17 | Automated tests in emulators with Magisk, on every change to the app or the engine (`app/test/emulator/`). An emulator has no real USB port, SIM or maker's changes. No real phone with Android 14 or later |
 | KernelSU, APatch | Not tested |
 | Resistance to commercial tools | Not tested. No access to them |
 

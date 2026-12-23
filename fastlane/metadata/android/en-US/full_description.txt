@@ -1,6 +1,6 @@
 Custos is an app for rooted Android phones. It keeps the USB port on charging only and shuts ADB down all the time. It also adds a panic mode you can start with the volume buttons.
 
-Prototype. Tested on one phone with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested. Custos has not been tested against any forensic product.
+Prototype. Tested on one real phone with Android 13 and Magisk, and in emulators with Android 13 to 17. KernelSU and APatch are untested. Custos has not been tested against any forensic product.
 
 Requirements: Android 8.0 or later, an ARM64 phone, and root with Magisk. There is nothing to flash.
 
@@ -12,6 +12,7 @@ Panic mode (press volume down 5 times within 3 seconds, or hold the red button i
 - locks the screen, and locks it again 2 minutes after each unlock;
 - turns airplane mode on and keeps it on;
 - switches the fingerprint setting off;
+- blocks Android's safe mode;
 - clears the clipboard, notifications and learned keyboard words;
 - stays on after a restart, until you enter your recovery phrase or 72 hours pass.
 

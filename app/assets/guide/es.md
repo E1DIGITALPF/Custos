@@ -12,7 +12,7 @@ Cuando activas el modo pánico, además bloquea la pantalla, apaga las redes, de
 
 Custos necesita un teléfono con root. Funciona por sí solo: no hace falta instalar el antiguo módulo de Magisk.
 
-**Importante:** Custos es un prototipo. Se ha probado en un solo teléfono, con Android 13 y Magisk. En otros teléfonos y versiones puede comportarse de otra forma, así que pruébalo en el tuyo antes de confiar en él.
+**Importante:** Custos es un prototipo. Se ha probado en un solo teléfono real, con Android 13 y Magisk, y en teléfonos simulados con Android 13 a 17. En otros teléfonos y versiones puede comportarse de otra forma, así que pruébalo en el tuyo antes de confiar en él.
 
 # Primeros pasos
 > Activar Custos por primera vez

@@ -12,7 +12,7 @@ When you start panic mode, it also locks the screen, turns off the radios, turns
 
 Custos needs a phone with root. It works by itself: you do not need to install the old Magisk module.
 
-**Good to know:** Custos is a prototype. It has been tested on one phone, with Android 13 and Magisk. Other phones and versions may behave differently, so test yours before you rely on it.
+**Good to know:** Custos is a prototype. It has been tested on one real phone, with Android 13 and Magisk, and in simulated phones with Android 13 to 17. Other phones and versions may behave differently, so test yours before you rely on it.
 
 # Getting started
 > Turn Custos on for the first time

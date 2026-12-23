@@ -2,7 +2,7 @@
 
 Custos is an Android app for rooted phones. It blocks data over USB and ADB, and adds a **panic mode** that closes the phone down until you enter a recovery phrase. It is meant for people whose phone may be taken from them: at a border, at a checkpoint or in a robbery.
 
-> **Prototype.** Tested on one phone, with Android 13 and Magisk. Android 14 and later, KernelSU and APatch are untested. Custos has not been tested against any forensic product. Read [what it cannot do](#what-it-cannot-do) before you rely on it.
+> **Prototype.** Tested on one real phone, with Android 13 and Magisk, and automatically in emulators with Android 13 to 17 and Magisk. KernelSU and APatch are untested. Custos has not been tested against any forensic product. Read [what it cannot do](#what-it-cannot-do) before you rely on it.
 
 - [What it does](#what-it-does)
 - [What it cannot do](#what-it-cannot-do)

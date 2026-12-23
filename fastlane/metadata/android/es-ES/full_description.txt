@@ -1,6 +1,6 @@
 Custos es una app para móviles Android con root. Mantiene el puerto USB solo para carga y apaga ADB todo el tiempo. Además incluye un modo pánico que puedes iniciar con los botones de volumen.
 
-Prototipo. Probado en un solo móvil con Android 13 y Magisk. Android 14 y posteriores, KernelSU y APatch no están probados. Custos no se ha probado contra ningún producto forense.
+Prototipo. Probado en un solo móvil real con Android 13 y Magisk, y en emuladores con Android 13 a 17. KernelSU y APatch no están probados. Custos no se ha probado contra ningún producto forense.
 
 Requisitos: Android 8.0 o posterior, un móvil ARM64 y root con Magisk. No hay nada que flashear.
 
@@ -12,6 +12,7 @@ Modo pánico (pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el bo
 - bloquea la pantalla, y la vuelve a bloquear 2 minutos después de cada desbloqueo;
 - activa el modo avión y lo mantiene activado;
 - desactiva el ajuste de huella;
+- bloquea el modo seguro de Android;
 - borra el portapapeles, las notificaciones y las palabras aprendidas del teclado;
 - sigue activo tras reiniciar, hasta que introduces tu frase de recuperación o pasan 72 horas.
 

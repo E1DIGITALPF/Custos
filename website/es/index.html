@@ -106,7 +106,7 @@
                 "name": "¿Cómo funciona el modo pánico?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el botón rojo de la app. El modo pánico bloquea la pantalla, activa el modo avión, desactiva la huella y sigue activo tras un reinicio hasta que escribas la frase de recuperación o pasen 72 horas."
+                  "text": "Pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el botón rojo de la app. El modo pánico bloquea la pantalla, activa el modo avión, desactiva la huella, bloquea el modo seguro de Android y sigue activo tras un reinicio hasta que escribas la frase de recuperación o pasen 72 horas."
                 }
               },
               {
@@ -146,7 +146,7 @@
                 "name": "¿Custos es un producto terminado?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No. Custos es un prototipo probado en un solo teléfono con Android 13 y Magisk. Android 14 y posteriores, KernelSU y APatch no están probados."
+                  "text": "No. Custos es un prototipo. Se ha probado en un solo teléfono real con Android 13 y Magisk, y de forma automática en emuladores con Android 13 a 17. KernelSU y APatch no están probados."
                 }
               }
             ]
@@ -282,6 +282,10 @@
                 <dt>Reinicio</dt>
                 <dd>Sigue activo tras un reinicio. Cada reinicio empieza las 72 horas de nuevo. Reiniciar al entrar en pánico viene apagado.</dd>
               </div>
+              <div>
+                <dt>Modo seguro</dt>
+                <dd>Bloquea el modo seguro de Android, una forma de arrancar el teléfono sin sus apps. El de Magisk no se puede bloquear. Si el teléfono arranca sin Custos, la app te avisa después.</dd>
+              </div>
             </dl>
             <pre class="term"><span class="c"># pánico</span>
 <span class="p">vol-</span> × 5  /  3s
@@ -371,10 +375,10 @@ es permanente</pre>
         <div class="wrap">
           <div class="section-head">
             <p class="kicker kicker-warn">Prototipo y llamada a probadores</p>
-            <h2>Probado en un teléfono con Android 13</h2>
+            <h2>Probado en un teléfono y en emuladores con Android 13 a 17</h2>
             <p class="define">
-              Custos v1.9.1 es un prototipo. Se ha probado en un solo teléfono, con Android 13 y Magisk.
-              Android 14 y posteriores, KernelSU y APatch no están probados. La app funciona 100 % sin conexión y se publica bajo GPLv3.
+              Custos v1.9.1 es un prototipo. Se ha probado en un solo teléfono real, con Android 13 y Magisk, y de forma automática en emuladores con Android 13 a 17.
+              KernelSU y APatch no están probados. La app funciona 100 % sin conexión y se publica bajo GPLv3.
             </p>
           </div>
           <div class="callout">
@@ -386,11 +390,11 @@ es permanente</pre>
           <dl class="spec-list stack-gap">
             <div>
               <dt>Probado</dt>
-              <dd>Un teléfono, Android 13, Magisk.</dd>
+              <dd>Un teléfono real con Android 13, y emuladores con Android 13 a 17. Todos con Magisk.</dd>
             </div>
             <div>
               <dt>Sin probar</dt>
-              <dd>Android 14 y posteriores, KernelSU, APatch y otros fabricantes.</dd>
+              <dd>Teléfonos reales con Android 14 o posterior, KernelSU, APatch y otros fabricantes.</dd>
             </div>
             <div>
               <dt>Informar</dt>
@@ -459,7 +463,7 @@ es permanente</pre>
             </article>
             <article>
               <h3>¿Cómo funciona el modo pánico?</h3>
-              <p>Pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el botón rojo de la app. El modo pánico bloquea la pantalla, activa el modo avión, desactiva la huella y sigue activo tras un reinicio hasta que escribas la frase de recuperación o pasen 72 horas.</p>
+              <p>Pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el botón rojo de la app. El modo pánico bloquea la pantalla, activa el modo avión, desactiva la huella, bloquea el modo seguro de Android y sigue activo tras un reinicio hasta que escribas la frase de recuperación o pasen 72 horas.</p>
             </article>
             <article>
               <h3>¿Custos envía datos fuera del teléfono?</h3>
@@ -479,7 +483,7 @@ es permanente</pre>
             </article>
             <article>
               <h3>¿Custos es un producto terminado?</h3>
-              <p>No. Custos es un prototipo probado en un solo teléfono con Android 13 y Magisk. Android 14 y posteriores, KernelSU y APatch no están probados.</p>
+              <p>No. Custos es un prototipo. Se ha probado en un solo teléfono real con Android 13 y Magisk, y de forma automática en emuladores con Android 13 a 17. KernelSU y APatch no están probados.</p>
             </article>
           </div>
         </div>

@@ -88,7 +88,7 @@ need website/es/index.html "KernelSU y APatch no están probados"
 need website/es/index.html "no se ha probado contra ningún producto forense"
 need website/es/index.html "no tiene permiso de internet"
 need website/es/index.html "GPLv3"
-need website/llms.txt "Tested on one phone, with Android 13 and Magisk"
+need website/llms.txt "Tested on one real phone, with Android 13 and Magisk"
 need website/llms.txt "Not tested against any forensic product"
 
 echo "[website] landing page matches ${TAG}"
