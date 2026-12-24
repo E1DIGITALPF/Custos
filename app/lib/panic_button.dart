@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cards.dart';
+
 /// Fires only after being held, so a stray touch cannot start panic mode.
 class PanicButton extends StatefulWidget {
   const PanicButton({super.key, required this.label, required this.onPanic});
@@ -54,7 +56,7 @@ class _PanicButtonState extends State<PanicButton>
         child: Opacity(
           opacity: enabled ? 1 : 0.4,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(cardRadius),
             child: SizedBox(
               height: 88,
               child: Stack(
@@ -69,15 +71,28 @@ class _PanicButtonState extends State<PanicButton>
                       child: ColoredBox(color: red),
                     ),
                   ),
-                  Center(
-                    child: Text(
-                      widget.label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.gpp_maybe_rounded,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

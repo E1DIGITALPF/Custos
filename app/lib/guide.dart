@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cards.dart';
 import 'strings.dart';
 
 /// One topic of the guide: a title, a one-line summary and its lines of text.
@@ -51,12 +52,12 @@ class _GuidePageState extends State<GuidePage> {
       child: FutureBuilder(
         future: _topics,
         builder: (context, topics) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
           children: [
             for (final topic in topics.data ?? const <GuideTopic>[])
-              ListTile(
-                title: Text(topic.title),
-                subtitle: Text(topic.summary),
-                trailing: const Icon(Icons.chevron_right),
+              OptionCard.page(
+                title: topic.title,
+                body: topic.summary,
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute<void>(
@@ -109,7 +110,7 @@ class _TopicPage extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(cardRadius),
         ),
         child: Text(
           line.trim(),

@@ -41,3 +41,7 @@ Release signing reads `android/key.properties` (`storeFile`, `storePassword`, `k
 The version is in `module.prop`, at the root of the repository. Each release gets `custos-app-vX.Y.Z.apk` from `.github/workflows/app-apk.yml`, signed by `tool/sign_apk.sh` with the `APP_SIGNING_KEY` repository secret (base64 of a `tar.gz` with `release.jks` and `key.properties`). Losing that key means users must uninstall the app before they can update.
 
 `sudo test/engine/run.sh` runs the controller and the real engine scripts in a throwaway root file system with stubbed Android commands (needs `busybox-static`, `pgrep` and `pkill`).
+
+## Look
+
+Every block is a card from `lib/cards.dart`: icon and title on the left, value or switch on the right, explanation below. Colors and shapes are in the theme in `lib/main.dart`. The typeface is IBM Plex Sans, bundled in `assets/fonts` under the SIL Open Font License.
