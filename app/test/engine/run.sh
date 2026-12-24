@@ -438,31 +438,31 @@ stop_all
 cp "$R/stub/pm" "$R/tmp/pm.good"; cp "$R/stub/settings" "$R/tmp/settings.good"
 printf '#!/bin/sh\necho "pm $*" >> /tmp/calls\n[ "$1" = set-user-restriction ] && echo "$3" > "/tmp/restriction.$2"\nexit 0\n' > "$R/stub/pm"
 printf '#!/bin/sh\n[ "$*" = "get global boot_count" ] && cat /tmp/boot_count\nexit 0\n' > "$R/stub/settings"
-set_all() { for r in no_safe_boot no_debugging_features no_usb_file_transfer; do echo "$1" > "$R/tmp/restriction.$r"; done; }
+set_all() { for r in no_safe_boot no_debugging_features no_usb_file_transfer no_uninstall_apps; do echo "$1" > "$R/tmp/restriction.$r"; done; }
 restrictions() { echo $(cat "$R"/tmp/restriction.*); }
 android_boot() { echo $(($(cat "$R/tmp/boot_count") + 1)) > "$R/tmp/boot_count"; }
 missed() { ctl status | grep -o '"missed_boots":[0-9]*'; }
 in_sh "rm -rf $A /data/adb/custos"; echo 40 > "$R/tmp/boot_count"
 ctl setup "$PH" >/dev/null; sleep 1
 set_all 1; android_boot; boot
-check "restrictions of someone else are left alone" "1 1 1" "$(restrictions)"
+check "restrictions of someone else are left alone" "1 1 1 1" "$(restrictions)"
 set_all 0
 ctl panic >/dev/null; sleep 2
-check "a panic sets the restrictions" "1 1 1" "$(restrictions)"
+check "a panic sets the restrictions" "1 1 1 1" "$(restrictions)"
 set_all 0; android_boot; boot; sleep 1
-check "a restart sets them again if Android lost them" "1 1 1" "$(restrictions)"
+check "a restart sets them again if Android lost them" "1 1 1 1" "$(restrictions)"
 check "normal starts are not reported" '"missed_boots":0' "$(missed)"
 ctl recover "$PH" >/dev/null; sleep 3
-check "the phrase lifts them" "0 0 0" "$(restrictions)"
+check "the phrase lifts them" "0 0 0 0" "$(restrictions)"
 check "and forgets them" gone "$([ -e "$C/.restricted" ] || echo gone)"
 ctl panic >/dev/null; sleep 2; stop_all; android_boot; android_boot; android_boot; boot; sleep 1
 check "starts without Custos are counted" '"missed_boots":2' "$(missed)"
 check "the panic is back after them" '"state":"HOSTILE"' "$(ctl status)"
 echo 1 > "$C/.recovery_failures"; ctl recover "$(b64 'mal uno..')" >/dev/null; ctl recover "$(b64 'mal dos..')" >/dev/null; sleep 2
-check "a permanent lock keeps the restrictions" "LOCKDOWN 1 1 1" "$(cut -d: -f1 "$SF") $(restrictions)"
+check "a permanent lock keeps the restrictions" "LOCKDOWN 1 1 1 1" "$(cut -d: -f1 "$SF") $(restrictions)"
 in_sh "$(sed -n "s/^ *su -c '\(rm -rf .*state.db.*\)'$/\1/p" "$APP/assets/guide/en.md")"
 android_boot; boot
-check "the way out in the guide lifts them" "NORMAL 0 0 0" "$(cut -d: -f1 "$SF") $(restrictions)"
+check "the way out in the guide lifts them" "NORMAL 0 0 0 0" "$(cut -d: -f1 "$SF") $(restrictions)"
 check "the count waits to be seen" '"missed_boots":2' "$(missed)"
 check "seen" '"ok":true' "$(ctl seen-missed)"
 check "and gone" '"missed_boots":0' "$(missed)"
@@ -473,10 +473,10 @@ check "what Android did not lift is remembered" kept "$([ -e "$C/.restricted" ] 
 printf '#!/bin/sh\n[ "$1" = set-user-restriction ] && echo "$3" > "/tmp/restriction.$2"\nexit 0\n' > "$R/stub/pm"
 set_all 1
 check "remove the engine" '"ok":true' "$(ctl remove)"
-check "that lifts it too" "0 0 0" "$(restrictions)"
+check "that lifts it too" "0 0 0 0" "$(restrictions)"
 set_all 1
 in_sh "$(sed -n "s/^ *su -c '\(for r in .*custos-app\)'$/\1/p" "$APP/assets/guide/en.md")"
-check "so does the rescue command in the guide" "0 0 0" "$(restrictions)"
+check "so does the rescue command in the guide" "0 0 0 0" "$(restrictions)"
 cp "$R/tmp/pm.good" "$R/stub/pm"; cp "$R/tmp/settings.good" "$R/stub/settings"
 
 # --- boot alerts ---

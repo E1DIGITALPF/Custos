@@ -61,6 +61,7 @@ The phone vibrates three times when it is done.
 - Blocks USB data and ADB, and keeps checking every second.
 - Turns airplane mode on, and turns it on again if someone turns it off. It is not instant: on one phone it took between 4 and 25 seconds.
 - Blocks Android's safe mode, and tells Android itself to refuse USB file transfer and debugging.
+- Stops apps from being uninstalled, so nobody can take away the screen where you enter your phrase. This covers all your apps, not only Custos, until panic mode ends.
 - Turns off the fingerprint setting. Your PIN, pattern or password still unlocks the phone.
 - Signs you out of apps, clears the clipboard, the notifications and the words your keyboard has learned.
 
@@ -241,6 +242,8 @@ If Android refuses to install it, the APK is signed with another key. Do not uni
 2. Restart the phone.
 3. Uninstall the app.
 
+Android refuses to uninstall apps during panic mode, so leave it first.
+
 If you only uninstall the app, Custos keeps running and you no longer have a screen to control it. If that happens, install the app again and start at step 1.
 
 The PIN of the app is erased when you remove the engine. Your phrase, settings and activity records stay in a private folder. To delete them too, run this in a terminal with root:
@@ -282,7 +285,7 @@ That is what Custos does. See **USB and debugging**.
 
 When the logo of the brand appears, hold volume down until Android has started. That is Magisk's safe mode, and Custos does not start there. It also switches off your Magisk modules, so turn them on again in Magisk. Then restart normally. If the problem comes back, delete the engine from a terminal with root and restart:
 
-    su -c 'for r in no_safe_boot no_debugging_features no_usb_file_transfer; do pm set-user-restriction $r 0; done; rm -rf /data/adb/custos-app'
+    su -c 'for r in no_safe_boot no_debugging_features no_usb_file_transfer no_uninstall_apps; do pm set-user-restriction $r 0; done; rm -rf /data/adb/custos-app'
 
 # Advanced settings
 > For people who use a terminal

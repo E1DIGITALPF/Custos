@@ -27,6 +27,7 @@ Custos is an Android app for rooted phones. It blocks data over USB and ADB, and
 - locks the screen, and locks it again 2 minutes after each unlock;
 - turns airplane mode on and keeps it on. If it was already on, it stays on afterwards;
 - blocks Android's safe mode, and has Android itself refuse USB file transfer and debugging;
+- stops any app from being uninstalled, so that nobody removes the screen that takes your phrase. Someone with your PIN who uses root can still undo this;
 - switches the fingerprint setting off;
 - signs you out of apps by deleting files that look like sign-in data, and clears the clipboard, notifications and learned keyboard words;
 - stays on after a restart.
