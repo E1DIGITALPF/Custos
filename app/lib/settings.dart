@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'cards.dart';
 import 'engine.dart';
 import 'phrase_form.dart';
 import 'strings.dart';
@@ -85,15 +86,21 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _switch(String name, String title, String body, bool value) =>
-      SwitchListTile(
-        title: Text(title),
-        subtitle: Text(body),
-        value: value,
-        onChanged: _busy
-            ? null
-            : (on) => _do(() => widget.engine.setSetting(name, on), null),
-      );
+  Widget _switch(
+    String name,
+    IconData icon,
+    String title,
+    String body,
+    bool value,
+  ) => SwitchCard(
+    icon: icon,
+    title: title,
+    body: body,
+    value: value,
+    onChanged: _busy
+        ? null
+        : (on) => _do(() => widget.engine.setSetting(name, on), null),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -107,28 +114,33 @@ class _SettingsPageState extends State<SettingsPage> {
             : settings == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 children: [
                   _switch(
                     'volume_down',
+                    Icons.volume_down_rounded,
                     s.volumeTrigger,
                     s.volumeTriggerBody,
                     settings.volumeDown,
                   ),
                   _switch(
                     'sim_removed',
+                    Icons.sim_card_rounded,
                     s.simTrigger,
                     s.simTriggerBody,
                     settings.simRemoved,
                   ),
                   _switch(
                     'panic_reboot',
+                    Icons.restart_alt_rounded,
                     s.panicReboot,
                     s.panicRebootBody,
                     settings.panicReboot,
                   ),
-                  SwitchListTile(
-                    title: Text(s.pinSwitch),
-                    subtitle: Text(s.pinSwitchBody),
+                  SwitchCard(
+                    icon: Icons.pin_rounded,
+                    title: s.pinSwitch,
+                    body: s.pinSwitchBody,
                     value: _pin,
                     onChanged: _busy ? null : _setPin,
                   ),

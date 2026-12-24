@@ -205,21 +205,26 @@
           </div>
           <figure class="device">
             <div class="device-bar">Custos <span>v1.10.0</span></div>
-            <svg class="device-shield" viewBox="32 28 44 54" role="img" aria-label="Escudo de Custos, Protegido">
-              <path fill="#3FB950" d="M54,30 L74,38 V53 C74,65.5 65.5,75.5 54,79 C42.5,75.5 34,65.5 34,53 V38 Z" />
-            </svg>
-            <p class="device-status">Protegido</p>
-            <p class="device-sub">Custos vigila el USB, ADB y los botones de pánico.</p>
-            <div class="device-panic">Mantén pulsado: modo pánico</div>
-            <p class="device-hint">Bloquea la pantalla, corta USB, ADB y redes, desactiva la huella y borra archivos que parecen de inicio de sesión. Solo tu frase de recuperación lo desactiva.</p>
+            <div class="device-card">
+              <div class="device-head">
+                <svg class="device-shield" viewBox="32 28 44 54" role="img" aria-label="Escudo de Custos, Protegido">
+                  <path fill="#3FB950" d="M54,30 L74,38 V53 C74,65.5 65.5,75.5 54,79 C42.5,75.5 34,65.5 34,53 V38 Z" />
+                </svg>
+                <p class="device-status">Protegido</p>
+              </div>
+              <p class="device-sub">Custos vigila el USB, ADB y los botones de pánico.</p>
+            </div>
+            <div class="device-card">
+              <div class="device-panic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11.3 2.26-6 2.25C4.52 4.81 4 5.55 4 6.39v4.7c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91v-4.7a2 2 0 0 0-1.3-1.87l-6-2.25c-.45-.18-.95-.18-1.4-.01zM12 16c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm0-4c-.55 0-1-.45-1-1V8c0-.55.45-1 1-1s1 .45 1 1v3c0 .55-.45 1-1 1z"/></svg>Mantén pulsado: modo pánico</div>
+              <p class="device-hint">Bloquea la pantalla, corta USB, ADB y redes, desactiva la huella y borra archivos que parecen de inicio de sesión. Solo tu frase de recuperación lo desactiva.</p>
+            </div>
             <dl class="device-rows">
-              <div><dt>Botones de pánico</dt><dd>Activo</dd></div>
-              <div><dt>Bloqueo de USB</dt><dd>Activo</dd></div>
-              <div><dt>Bloqueo de ADB</dt><dd>Activo</dd></div>
-              <div><dt>Frase de recuperación</dt><dd>Personal</dd></div>
-              <div><dt>Motor</dt><dd>Esta app · v1.10.0</dd></div>
+              <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.79 9.24V5.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74 0-2.49-2.01-4.5-4.5-4.5s-4.5 2.01-4.5 4.5c0 1.56.79 2.93 2 3.74zm5.5 2.47c-.28-.14-.58-.21-.89-.21h-.61v-6c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v10.74l-3.44-.72c-.37-.08-.76.04-1.03.31-.43.44-.43 1.14 0 1.58l4.01 4.01c.38.37.89.58 1.42.58h6.1c1 0 1.84-.73 1.98-1.72l.63-4.47c.12-.85-.32-1.69-1.09-2.07l-4.08-2.03z"/></svg>Botones de pánico</dt><dd>Activo</dd></div>
+              <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.6 5.2 2-2.67c.2-.27.6-.27.8 0l2 2.67a.5.5 0 0 1-.4.8h-1v4.17l-2-2V6h-1a.5.5 0 0 1-.4-.8zm5.9 6.8h.5v1.17l1.77 1.77c.14-.28.23-.6.23-.94v-2h.5c.28 0 .5-.22.5-.5v-3c0-.28-.22-.5-.5-.5h-3c-.28 0-.5.22-.5.5v3c0 .28.22.5.5.5zm4.99 9.9a.996.996 0 0 1-1.41 0l-5.9-5.9H13v2.28c.6.34 1 .98 1 1.72 0 1.2-1.07 2.16-2.31 1.98-.88-.13-1.59-.88-1.68-1.77-.08-.83.33-1.55.99-1.93V16H8c-1.1 0-2-.9-2-2v-2.28c-.6-.34-1-.98-1-1.72 0-.59.26-1.13.68-1.5L2.1 4.93a.996.996 0 1 1 1.41-1.41l16.97 16.97c.4.39.4 1.02.01 1.41zM11 13.83l-2.51-2.51c-.14.16-.31.29-.49.4V14h3v-.17z"/></svg>Bloqueo de USB</dt><dd>Activo</dd></div>
+              <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10v1c0 .55.45 1 1 1s1-.45 1-1V3c0-1.1-.9-1.99-2-1.99L7 1c-1.1 0-2 .9-2 2v3c0 .55.45 1 1 1s1-.45 1-1V5zm9.12 10.88 3.17-3.17a.996.996 0 0 0 0-1.41l-3.17-3.17c-.39-.39-1.03-.39-1.42 0a.996.996 0 0 0 0 1.41L17.17 12l-2.47 2.47a.996.996 0 0 0 0 1.41c.39.39 1.03.39 1.42 0zm-6.83-1.42L6.83 12l2.46-2.46a.996.996 0 0 0 0-1.41c-.39-.39-1.03-.39-1.42 0L4.7 11.3a.996.996 0 0 0 0 1.41l3.17 3.17c.39.39 1.03.39 1.42 0 .4-.39.39-1.03 0-1.42zM17 19H7v-1c0-.55-.45-1-1-1s-1 .45-1 1v3c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2v-3c0-.55-.45-1-1-1s-1 .45-1 1v1z"/></svg>Bloqueo de ADB</dt><dd>Activo</dd></div>
+              <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 10h-7.94a6.004 6.004 0 0 0-6.88-3.88c-2.29.46-4.15 2.3-4.63 4.58A6.002 6.002 0 0 0 7 18a5.99 5.99 0 0 0 5.65-4H13l1.29 1.29c.39.39 1.02.39 1.41 0L17 14l1.29 1.29c.39.39 1.03.39 1.42 0l2.59-2.61a.999.999 0 0 0-.01-1.42l-.99-.97c-.2-.19-.45-.29-.71-.29zM7 15c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z"/></svg>Frase de recuperación</dt><dd>Personal</dd><dd class="device-link">Cambiar frase</dd></div>
+              <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h-4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1zm-1 4h-2v-2h2v2zm8-3c0-.55-.45-1-1-1h-1V7c0-1.1-.9-2-2-2h-2V4c0-.55-.45-1-1-1s-1 .45-1 1v1h-2V4c0-.55-.45-1-1-1s-1 .45-1 1v1H7c-1.1 0-2 .9-2 2v2H4c-.55 0-1 .45-1 1s.45 1 1 1h1v2H4c-.55 0-1 .45-1 1s.45 1 1 1h1v2c0 1.1.9 2 2 2h2v1c0 .55.45 1 1 1s1-.45 1-1v-1h2v1c0 .55.45 1 1 1s1-.45 1-1v-1h2c1.1 0 2-.9 2-2v-2h1c.55 0 1-.45 1-1s-.45-1-1-1h-1v-2h1c.55 0 1-.45 1-1zm-5 7H8c-.55 0-1-.45-1-1V8c0-.55.45-1 1-1h8c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1z"/></svg>Motor</dt><dd>Esta app · v1.10.0</dd></div>
             </dl>
-            <div class="device-outline">Cambiar frase</div>
           </figure>
         </div>
       </section>

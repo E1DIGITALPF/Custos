@@ -85,20 +85,24 @@ class _PhraseFormState extends State<PhraseForm> {
   Widget build(BuildContext context) {
     final s = widget.strings;
     final ready = widget.enabled && !_busy;
-    TextField field(TextEditingController text, String label, {Widget? eye}) =>
-        TextField(
-          controller: text,
-          enabled: ready,
-          obscureText: _hidden,
-          keyboardType: widget.pin ? TextInputType.number : null,
-          inputFormatters: [
-            if (widget.pin) FilteringTextInputFormatter.digitsOnly,
-          ],
-          autocorrect: false,
-          enableSuggestions: false,
-          enableIMEPersonalizedLearning: false,
-          decoration: InputDecoration(labelText: label, suffixIcon: eye),
-          onSubmitted: widget.confirm ? null : (_) => _submit(),
+    // Its own container, or screen readers would join it with the text around it.
+    Widget field(TextEditingController text, String label, {Widget? eye}) =>
+        Semantics(
+          container: true,
+          child: TextField(
+            controller: text,
+            enabled: ready,
+            obscureText: _hidden,
+            keyboardType: widget.pin ? TextInputType.number : null,
+            inputFormatters: [
+              if (widget.pin) FilteringTextInputFormatter.digitsOnly,
+            ],
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            decoration: InputDecoration(labelText: label, suffixIcon: eye),
+            onSubmitted: widget.confirm ? null : (_) => _submit(),
+          ),
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

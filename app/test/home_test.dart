@@ -1,3 +1,4 @@
+import 'package:custos_app/cards.dart';
 import 'package:custos_app/main.dart';
 import 'package:custos_app/panic_button.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,8 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_engine.dart';
 
-Future<void> open(WidgetTester tester, FakeEngine engine) async {
-  tester.view.physicalSize = const Size(1080, 2340);
+Future<void> open(
+  WidgetTester tester,
+  FakeEngine engine, {
+  Size size = const Size(1080, 2340),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2.6;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(CustosApp(engine: engine));
@@ -231,9 +236,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    bool on(String title) => tester
-        .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, title))
-        .value;
+    bool on(String title) =>
+        tester.widget<SwitchCard>(find.widgetWithText(SwitchCard, title)).value;
     expect(on('Volume down 5 times'), isTrue);
     expect(on('Restart on panic'), isFalse);
     await tester.tap(find.text('Restart on panic'));
@@ -246,6 +250,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(on('Volume down 5 times'), isTrue);
     expect(find.textContaining('settings_failed'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the cards fit a small screen with large text in Spanish', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await open(
+      tester,
+      FakeEngine({'usb_running': false, 'app_engine_id': 'v1.2.2-old'}),
+      size: const Size(832, 1480),
+    );
+    await tester.scrollUntilVisible(find.text('Motor'), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Esta app · v1.2.2'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the phrase box is its own target for accessibility tools', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester, FakeEngine({'state': 'HOSTILE', 'failures': 1}));
+    final box = tester.getSemantics(find.byType(EditableText));
+    expect(box.label, 'Recovery phrase');
+    expect(box.rect.size, tester.getSize(find.byType(TextField)));
+    expect(find.bySemanticsLabel('2 attempts left'), findsOneWidget);
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the phrase card opens the form', (tester) async {
+    final engine = FakeEngine();
+    await open(tester, engine);
+    await tester.ensureVisible(find.text('Change phrase'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change phrase'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'una frase nueva');
+    await tester.enterText(find.byType(TextField).last, 'una frase nueva');
+    await tester.tap(find.widgetWithText(FilledButton, 'Change phrase'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['set-phrase una frase nueva']);
     await tester.pumpWidget(const SizedBox());
   });
 
