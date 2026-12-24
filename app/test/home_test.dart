@@ -270,6 +270,19 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the phrase box is its own target for accessibility tools', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester, FakeEngine({'state': 'HOSTILE', 'failures': 1}));
+    final box = tester.getSemantics(find.byType(EditableText));
+    expect(box.label, 'Recovery phrase');
+    expect(box.rect.size, tester.getSize(find.byType(TextField)));
+    expect(find.bySemanticsLabel('2 attempts left'), findsOneWidget);
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the phrase card opens the form', (tester) async {
     final engine = FakeEngine();
     await open(tester, engine);
