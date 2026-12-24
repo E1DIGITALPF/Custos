@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.2](https://github.com/E1DIGITALPF/Custos/compare/v1.12.1...v1.12.2) (2026-12-24)
+
+
+### Documentation
+
+* **fastlane:** update screenshots to the redesigned UI ([#55](https://github.com/E1DIGITALPF/Custos/issues/55)) ([131aa04](https://github.com/E1DIGITALPF/Custos/commit/131aa04a389d7dd20dd13e7391e7bfe4a6e5c90f))
+
 ## [1.12.1](https://github.com/E1DIGITALPF/Custos/compare/v1.12.0...v1.12.1) (2026-12-24)
 
 
