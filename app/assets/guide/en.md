@@ -17,7 +17,7 @@ Custos needs a phone with root. It works by itself: you do not need to install t
 # Getting started
 > Turn Custos on for the first time
 
-1. Open Custos. The first time, it shows a short tutorial that you can skip. Then Magisk asks for superuser permission: allow it, with no time limit.
+1. Open Custos. The first time, it shows a short tutorial that you can skip. Then give it root: open Magisk, go to Superuser, tap **+** and turn Custos on. Versions of Magisk before 31.1 ask you instead: allow it, with no time limit.
 2. Choose a recovery phrase and type it twice. It needs at least 8 characters. Longer is better.
 3. Tap **Turn on Custos**.
 4. Restart the phone and open Custos again. The screen should say **Protected**, with the three monitors **Active**.
@@ -255,7 +255,7 @@ The PIN of the app is erased when you remove the engine. Your phrase, settings a
 
 ## "Custos needs root"
 
-Open Magisk, go to Superuser and allow Custos. Then tap **Try again**.
+Open Magisk, go to Superuser and turn Custos on. If it is not in the list, tap **+** to find it. Then tap **Try again**.
 
 ## "Not fully protected"
 
