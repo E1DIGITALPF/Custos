@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/E1DIGITALPF/Custos/compare/v1.11.0...v1.12.0) (2026-12-24)
+
+
+### Features
+
+* stop the app from being uninstalled during a panic ([#50](https://github.com/E1DIGITALPF/Custos/issues/50)) ([a5c5af6](https://github.com/E1DIGITALPF/Custos/commit/a5c5af66c2e66a29d3e2efa92fd41e0658095e0d))
+
 ## [1.11.0](https://github.com/E1DIGITALPF/Custos/compare/v1.10.0...v1.11.0) (2026-12-24)
 
 
