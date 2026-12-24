@@ -68,7 +68,12 @@ unrestricted() {
 airplane() { settings get global airplane_mode_on; [ "$(settings get global airplane_mode_on)" = "$1" ]; }
 
 # --- the screen ---
-screen() { rm -f $D/ui.xml; uiautomator dump $D/ui.xml >&2; [ -s $D/ui.xml ]; }
+screen() { # uiautomator itself crashes now and then
+    local try
+    rm -f $D/ui.xml
+    for try in 1 2 3; do uiautomator dump $D/ui.xml >&2; [ -s $D/ui.xml ] && return 0; sleep 1; done
+    return 1
+}
 texts() { tr '>' '\n' < $D/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|'; echo; }
 shows() { screen 2>/dev/null; grep -qF "$1" $D/ui.xml || { texts; false; }; }
 place() { # centre of the first node with this text
@@ -99,7 +104,7 @@ unlock() { # a slow Android loses what is typed before the PIN box is there
     done
 }
 open_app() { unlock; am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3; }
-app_shows() { shows "$1" || { open_app; shows "$1"; }; }
+app_shows() { shows "$1" || { open_app; tap Skip 2>/dev/null; shows "$1"; }; }
 protected() { shows Protected || { tap Skip; false; }; }
 leave_panic() { # on the app's screen; panic mode locks the phone again every 2 minutes
     state NORMAL && return 0
@@ -124,7 +129,6 @@ sleep 10
 case "$STAGE" in
 1)
     say "airplane mode before Custos: $(settings get global airplane_mode_on)"
-    settings put global hide_error_dialogs 1 # "isn't responding", when the machine is slow
     check "root works" reply '"ok":true' status || { say "done"; exit; }
     check "set up the engine" reply '"ok":true' setup "$(b64 "$PHRASE")"
     uid=$(cmd package list packages -U $PKG | sed 's/.*uid://')

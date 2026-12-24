@@ -86,6 +86,9 @@ adb install -r -g "$WORK/magisk.apk" >/dev/null
 adb install -r -g "$APK" >/dev/null
 
 echo "== Running the driver"
+# On a slow machine "System UI isn't responding" would cover the app
+adb shell settings put global hide_error_dialogs 1
+sleep 3 # Android saves its settings a moment later
 adb shell svc power reboot >/dev/null 2>&1 || true
 PASSED=0 FAILED=0 FINISHED=
 while read -r -t 300 line; do # a stuck Android says nothing
