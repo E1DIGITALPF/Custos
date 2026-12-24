@@ -121,6 +121,9 @@ case "$STAGE" in
     within 40 "the tutorial opens" tap Skip
     within 40 "the app says Protected" shows Protected
     say "shot 1-app"
+    sed -i 's/^volume_down:5:3/volume_down:99:3/' $C/triggers.conf
+    sed -i 's|^    log_debug "Volume down count.*|    echo "count $VOLUME_DOWN_COUNT first $VOLUME_DOWN_FIRST read $now done $(date +%s.%N \| cut -c7-14)" >> /data/local/e2e/h|' /data/adb/custos-app/common/hostile_mode.sh
+    say "lab $(grep -c local/e2e/h /data/adb/custos-app/common/hostile_mode.sh) $(grep ^volume_down $C/triggers.conf)"
     next 2; restart
     ;;
 2)
@@ -135,7 +138,17 @@ case "$STAGE" in
     within 10 "airplane mode starts off" airplane 0
     within 30 "the buttons are watched" buttons_watched
     sleep 3
-    sh $D/volume_key.sh 5
+    DEV=$(getevent -lp 2>/dev/null | awk '/add device/ {d = $4} /KEY_VOLUMEDOWN/ {print d; exit}')
+    getevent -lt $DEV > $D/ev &
+    for r in 1 2 3 4 5 6 7 8; do
+        echo "-- round $r $(date +%s.%N | cut -c7-14) load $(cut -d' ' -f1 /proc/loadavg)" >> $D/h
+        sh $D/volume_key.sh 5
+        echo "sent $(date +%s.%N | cut -c7-14)" >> $D/h
+        sleep 9
+    done
+    while read -r l; do say "lab $l"; done < $D/h
+    grep DOWN $D/ev | while read -r l; do say "lab $l"; done
+    sleep 2; say done; exit
     within 15 "volume down 5 times starts the panic" state HOSTILE
     within 20 "Android's restrictions are on" restricted
     within 60 "airplane mode is on" airplane 1
