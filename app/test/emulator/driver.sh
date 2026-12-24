@@ -41,6 +41,17 @@ running() { pgrep -f 'custos-app/common/hostile_mode.sh monitor'; }
 buttons_watched() { # one getevent for each device; the volume keys are not on the first
     pgrep -f "getevent -l $(getevent -lp 2>/dev/null | awk '/add device/ {d = $4} /KEY_VOLUMEDOWN/ {print d; exit}')\$"
 }
+press_volume() { # on a loaded machine these can take longer than the 3 seconds a panic allows
+    local try start
+    for try in $(seq 10); do
+        start=$(date +%s%3N)
+        sh $D/volume_key.sh 5
+        [ $(($(date +%s%3N) - start)) -lt 3000 ] && return 0
+        sleep 5
+        state HOSTILE && return 0
+    done
+    return 1
+}
 safe_mode() { [ "$(getprop ro.sys.safemode)" = 1 ]; }
 restricted() {
     local r all
@@ -89,6 +100,7 @@ unlock() { # a slow Android loses what is typed before the PIN box is there
 }
 open_app() { unlock; am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3; }
 app_shows() { shows "$1" || { open_app; shows "$1"; }; }
+protected() { shows Protected || { tap Skip; false; }; }
 leave_panic() { # on the app's screen; panic mode locks the phone again every 2 minutes
     state NORMAL && return 0
     app_shows 'Leave panic mode' && tap_field || return 1
@@ -118,8 +130,8 @@ case "$STAGE" in
     uid=$(cmd package list packages -U $PKG | sed 's/.*uid://')
     magisk --sqlite "REPLACE INTO policies (uid,policy,until,logging,notification) VALUES($uid,2,0,1,0)"
     open_app
-    within 40 "the tutorial opens" tap Skip
-    within 40 "the app says Protected" shows Protected
+    within 40 "the tutorial opens" shows Skip
+    within 40 "the app says Protected" protected
     say "shot 1-app"
     next 2; restart
     ;;
@@ -135,7 +147,7 @@ case "$STAGE" in
     within 10 "airplane mode starts off" airplane 0
     within 30 "the buttons are watched" buttons_watched
     sleep 3
-    sh $D/volume_key.sh 5
+    check "press volume down 5 times within 3 seconds" press_volume
     within 15 "volume down 5 times starts the panic" state HOSTILE
     within 20 "Android's restrictions are on" restricted
     within 60 "airplane mode is on" airplane 1
