@@ -12,7 +12,7 @@ When you start panic mode, it also locks the screen, turns off the radios, turns
 
 Custos needs a phone with root. It works by itself: you do not need to install the old Magisk module.
 
-**Good to know:** Custos is a prototype. It has been tested on one phone, with Android 13 and Magisk. Other phones and versions may behave differently, so test yours before you rely on it.
+**Good to know:** Custos is a prototype. It has been tested on one real phone, with Android 13 and Magisk, and in simulated phones with Android 13 to 17. Other phones and versions may behave differently, so test yours before you rely on it.
 
 # Getting started
 > Turn Custos on for the first time
@@ -60,6 +60,7 @@ The phone vibrates three times when it is done.
 - Locks the screen.
 - Blocks USB data and ADB, and keeps checking every second.
 - Turns airplane mode on, and turns it on again if someone turns it off. It is not instant: on one phone it took between 4 and 25 seconds.
+- Blocks Android's safe mode, and tells Android itself to refuse USB file transfer and debugging.
 - Turns off the fingerprint setting. Your PIN, pattern or password still unlocks the phone.
 - Signs you out of apps, clears the clipboard, the notifications and the words your keyboard has learned.
 
@@ -201,7 +202,7 @@ If the phone is on and they are about to take it, press volume down 5 times.
 - **It cannot stop someone who has your PIN.** They can unlock the phone, use root and undo Custos.
 - **It does not remove the encryption key from memory.** While the phone is on and has been unlocked once, the key stays there. Only turning it off or restarting removes it.
 - **It cannot stop attacks on the hardware**, or unknown flaws in Android or in the chip.
-- **It does not run in Android's safe mode.** Someone who starts the phone that way still needs your PIN, but USB is no longer blocked by Custos.
+- **It cannot block Magisk's safe mode.** Panic mode blocks the one of Android. But holding volume down early while the phone starts makes Magisk skip Custos, and so can two failed starts in a row. They still need your PIN, but Custos no longer watches USB during that start. Panic mode comes back with the next normal start, and the app tells you that the phone started without Custos.
 - **It does not make root safe.** A rooted phone with an unlocked bootloader is easier to attack than an untouched one.
 - **It does not protect what is in the cloud.** Signing out of an app on the phone does not close your account elsewhere.
 - **It is not proven against any forensic product.** It closes the ways in that they commonly use, but nobody has tested Custos against them.
@@ -279,9 +280,9 @@ That is what Custos does. See **USB and debugging**.
 
 ## The phone does not start properly
 
-Start Android in safe mode. With Magisk, Custos does not start there. Then restart normally. If the problem comes back, delete the engine from a terminal with root and restart:
+When the logo of the brand appears, hold volume down until Android has started. That is Magisk's safe mode, and Custos does not start there. It also switches off your Magisk modules, so turn them on again in Magisk. Then restart normally. If the problem comes back, delete the engine from a terminal with root and restart:
 
-    su -c 'rm -rf /data/adb/custos-app'
+    su -c 'for r in no_safe_boot no_debugging_features no_usb_file_transfer; do pm set-user-restriction $r 0; done; rm -rf /data/adb/custos-app'
 
 # Advanced settings
 > For people who use a terminal

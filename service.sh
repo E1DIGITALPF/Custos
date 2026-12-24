@@ -56,6 +56,11 @@ fi
 CURRENT_STATE=$(get_current_state)
 log_info "Current state: $CURRENT_STATE"
 
+# The panic may have ended outside the app, such as with the commands in the guide
+in_panic || unrestrict_android
+
+count_missed_boots
+
 # If we were in hostile mode before reboot, re-enforce it
 if [ "$CURRENT_STATE" = "HOSTILE" ]; then
     log_warn "Hostile mode persisted from previous session - enforcing defenses"
@@ -186,6 +191,9 @@ log_info "Starting watchdog..."
 (
     while true; do
         sleep 30
+
+        # Android also counts its own restarts, which Custos lives through
+        note_boot
 
         # Check if USB defense is running
         if ! pgrep -f "usb_defense.sh" >/dev/null 2>&1; then

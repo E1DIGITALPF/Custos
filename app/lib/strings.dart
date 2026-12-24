@@ -132,6 +132,12 @@ class Strings {
     'Demasiados intentos. Espera ${_clock(seconds)}.',
   );
 
+  String missedBoots(int n) => _t(
+    'The phone started ${n == 1 ? 'once' : '$n times'} without Custos. '
+        'That happens in safe mode, or if Magisk switches Custos off. If it was not you, someone may have tried to get around it.',
+    'El teléfono arrancó ${n == 1 ? 'una vez' : '$n veces'} sin Custos. '
+        'Pasa en modo seguro o si Magisk desactiva Custos. Si no fuiste tú, puede que alguien intentara esquivarlo.',
+  );
   String get rebootPending => _t(
     'Restart the phone to finish the engine change.',
     'Reinicia el teléfono para terminar el cambio de motor.',

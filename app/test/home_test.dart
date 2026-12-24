@@ -87,6 +87,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('starts without Custos are reported once', (tester) async {
+    final engine = FakeEngine({'missed_boots': 2});
+    await open(tester, engine);
+    expect(find.textContaining('started 2 times without'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pump();
+    await tester.pump();
+    expect(engine.calls, ['seen-missed']);
+    expect(find.textContaining('without Custos'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a panic shows them too, and keeps them', (tester) async {
+    await open(tester, FakeEngine({'state': 'HOSTILE', 'missed_boots': 1}));
+    expect(find.textContaining('started once without'), findsOneWidget);
+    expect(find.text('Got it'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a lockout blocks the form', (tester) async {
     await open(
       tester,

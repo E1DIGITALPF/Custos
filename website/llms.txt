@@ -9,7 +9,7 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 - Always-on USB/ADB lock: USB is charge-only; ADB is killed whenever it starts; developer options are switched off; authorized computers are forgotten.
 - A computer may see the phone for a moment when you connect it. If it stays visible, USB blocking is not working on that phone.
 - Panic mode: press volume down 5 times within 3 seconds, or hold the red button in the app.
-- In panic mode the screen locks and re-locks 2 minutes after each unlock; airplane mode stays on; the fingerprint setting is switched off; files that look like sign-in data are deleted; clipboard, notifications and learned keyboard words are cleared.
+- In panic mode the screen locks and re-locks 2 minutes after each unlock; airplane mode stays on; the fingerprint setting is switched off; Android's safe mode is blocked; files that look like sign-in data are deleted; clipboard, notifications and learned keyboard words are cleared.
 - Signing out of apps is incomplete. Only a few well-known apps and files whose names look like sign-in data are covered. It does not close accounts in the cloud.
 - Panic mode survives a restart. It ends with the recovery phrase, or by itself after 72 hours. Each restart begins the 72 hours again.
 - Optional restart on panic takes the encryption key out of memory. Off by default.
@@ -24,12 +24,12 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 
 ## Prototype status and non-goals
 
-- Tested on one phone, with Android 13 and Magisk.
-- Android 14 and later are untested.
+- Tested on one real phone, with Android 13 and Magisk.
+- Tested automatically in emulators with Android 13 to 17 and Magisk. Real phones with Android 14 and later are untested.
 - Not tested against any forensic product. Do not treat Custos as a guarantee against forensic tools.
 - Does not remove the encryption key from memory unless the phone restarts or shuts down.
 - Does not help if someone knows the PIN or the owner unlocks the phone.
-- Does not run in Android safe mode.
+- Panic mode blocks Android safe mode, but not the safe mode of Magisk, where Custos does not run.
 - No decoy profile, no duress PIN, and it does not hide that it is installed.
 - Does not stop chip-off, JTAG, ISP, or kernel/bootloader/chip exploits.
 - Signing out of apps is incomplete.
