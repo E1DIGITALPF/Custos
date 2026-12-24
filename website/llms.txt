@@ -18,6 +18,7 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 ## Requirements
 
 - Android 8.0 or later, ARM64, rooted phone.
+- Give it root in Magisk: Superuser, tap +, turn Custos on. Magisk 31.1 and later no longer ask.
 - Tested with Magisk. KernelSU and APatch are untested.
 - Current release: v1.12.0 (`custos-app-v1.12.0.apk`).
 - SHA-256 of that APK: `custos-app-v1.12.0.apk.sha256`.

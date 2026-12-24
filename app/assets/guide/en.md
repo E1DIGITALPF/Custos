@@ -17,7 +17,7 @@ Custos needs a phone with root. It works by itself: you do not need to install t
 # Getting started
 > Turn Custos on for the first time
 
-1. Open Custos. The first time, it shows a short tutorial that you can skip. Then Magisk asks for superuser permission: allow it, with no time limit.
+1. Open Custos. The first time, it shows a short tutorial that you can skip. Then give it root: open Magisk, go to Superuser, tap **+** and turn Custos on. Versions of Magisk before 31.1 ask you instead: allow it, with no time limit.
 2. Choose a recovery phrase and type it twice. It needs at least 8 characters. Longer is better.
 3. Tap **Turn on Custos**.
 4. Restart the phone and open Custos again. The screen should say **Protected**, with the three monitors **Active**.
@@ -192,7 +192,7 @@ If the phone is on and they are about to take it, press volume down 5 times.
 
 ## Think about this first
 
-- Panic mode is visible. Whoever holds the phone sees a locked phone in airplane mode, and the Custos and Magisk icons if they get past the lock.
+- Panic mode is visible. Whoever holds the phone sees a locked phone in airplane mode, and the Custos and Magisk icons if they get past the lock. With Magisk 31.1 or later you can uninstall the Magisk app once Custos has root, and root stays. We have not tested this with Custos: do it at home, restart and check that it says **Protected**. Never use the uninstall option inside Magisk, which removes root.
 - Custos has no fake profile and no decoy PIN. It does not hide that you use it.
 - In some countries, refusing to unlock a phone or deleting data can have legal consequences. Panic mode deletes sign-in files. Custos cannot tell you what is legal where you are. Ask a lawyer.
 
@@ -255,7 +255,7 @@ The PIN of the app is erased when you remove the engine. Your phrase, settings a
 
 ## "Custos needs root"
 
-Open Magisk, go to Superuser and allow Custos. Then tap **Try again**.
+Open Magisk, go to Superuser and turn Custos on. If it is not in the list, tap **+** to find it. Then tap **Try again**.
 
 ## "Not fully protected"
 

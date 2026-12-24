@@ -17,7 +17,7 @@ Custos necesita un teléfono con root. Funciona por sí solo: no hace falta inst
 # Primeros pasos
 > Activar Custos por primera vez
 
-1. Abre Custos. La primera vez muestra un tutorial corto que puedes saltarte. Después Magisk te pedirá permiso de superusuario: concédelo sin límite de tiempo.
+1. Abre Custos. La primera vez muestra un tutorial corto que puedes saltarte. Después dale acceso root: abre Magisk, entra en Superusuario, toca **+** y activa Custos. Las versiones de Magisk anteriores a la 31.1 te lo preguntan: concédelo sin límite de tiempo.
 2. Elige una frase de recuperación y escríbela dos veces. Necesita al menos 8 caracteres. Cuanto más larga, mejor.
 3. Toca **Activar Custos**.
 4. Reinicia el teléfono y vuelve a abrir Custos. Debe decir **Protegido**, con los tres vigilantes en **Activo**.
@@ -192,7 +192,7 @@ Si el teléfono está encendido y están a punto de quitártelo, pulsa bajar vol
 
 ## Piénsalo antes
 
-- El modo pánico se nota. Quien tenga el teléfono verá un teléfono bloqueado en modo avión, y los iconos de Custos y Magisk si pasa del bloqueo.
+- El modo pánico se nota. Quien tenga el teléfono verá un teléfono bloqueado en modo avión, y los iconos de Custos y Magisk si pasa del bloqueo. Con Magisk 31.1 o posterior puedes desinstalar la app de Magisk cuando Custos ya tenga root, y el root se conserva. No lo hemos probado con Custos: hazlo en casa, reinicia y comprueba que dice **Protegido**. No uses nunca la opción de desinstalar que hay dentro de Magisk, porque quita el root.
 - Custos no tiene un perfil falso ni un PIN señuelo. No oculta que lo usas.
 - En algunos países, negarte a desbloquear un teléfono o borrar datos puede tener consecuencias legales. El modo pánico borra archivos de inicio de sesión. Custos no puede decirte qué es legal donde estás. Pregunta a un abogado.
 
@@ -255,7 +255,7 @@ El PIN de la app se borra al quitar el motor. Tu frase, tus ajustes y los regist
 
 ## "Custos necesita root"
 
-Abre Magisk, entra en Superusuario y permite Custos. Después toca **Reintentar**.
+Abre Magisk, entra en Superusuario y activa Custos. Si no está en la lista, toca **+** para buscarlo. Después toca **Reintentar**.
 
 ## "Protección incompleta"
 

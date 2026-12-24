@@ -23,7 +23,13 @@ mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 LOG="$OUT/kernel.log"
 EMU=
-trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$WORK"' EXIT
+cleanup() { # the emulator still writes to its folder while it closes
+    local i
+    kill $(jobs -p) 2>/dev/null || true
+    for i in $(seq 30); do kill -0 "$EMU" 2>/dev/null || break; sleep 1; done
+    rm -rf "$WORK" || true
+}
+trap cleanup EXIT
 
 die() { echo "::error::$*"; tail -n 40 "$OUT"/emulator*.log "$LOG" 2>/dev/null || true; exit 1; }
 

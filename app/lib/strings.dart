@@ -16,8 +16,8 @@ class Strings {
 
   String get noRootTitle => _t('Custos needs root', 'Custos necesita root');
   String get noRootBody => _t(
-    'Open Magisk, go to Superuser and allow Custos. Then try again.',
-    'Abre Magisk, entra en Superusuario y permite Custos. Después, reintenta.',
+    'Open Magisk, go to Superuser and turn Custos on. If it is not in the list, tap + to find it. Then try again.',
+    'Abre Magisk, entra en Superusuario y activa Custos. Si no está en la lista, toca + para buscarlo. Después, reintenta.',
   );
 
   String get protected => _t('Protected', 'Protegido');
@@ -346,8 +346,8 @@ class Strings {
 
   String get tourStart => _t('Getting started', 'Para empezar');
   String get tourStartRoot => _t(
-    'Magisk may ask whether to give Custos root access. Tap Grant.',
-    'Puede que Magisk pregunte si das acceso root a Custos. Toca Conceder.',
+    'Open Magisk, go to Superuser, tap + and turn Custos on. If Magisk asks you first, tap Grant.',
+    'Abre Magisk, entra en Superusuario, toca + y activa Custos. Si Magisk te pregunta antes, toca Conceder.',
   );
   String get tourStartPhrase => _t(
     'If you have no recovery phrase yet, choose it on the next screen and tap "Turn on Custos".',
