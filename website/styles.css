@@ -507,20 +507,21 @@ tr:last-child td {
   color: var(--muted);
 }
 
+/* Drawing of the app: same cards and colors as app/lib/cards.dart and main.dart */
 .device {
+  display: grid;
+  gap: 10px;
   margin: 0;
   border: 1px solid var(--line-strong);
-  background: var(--bg-elev);
-  padding: 22px;
+  border-radius: 22px;
+  background: #0a0f16;
+  padding: 18px 14px;
 }
 
 .device-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 20px;
+  margin-bottom: 4px;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  text-align: center;
 }
 
 .device-bar span {
@@ -528,69 +529,96 @@ tr:last-child td {
   font: 400 12px/1 var(--mono);
 }
 
+.device-card,
+.device-rows div {
+  border-radius: 12px;
+  background: #171c23;
+  padding: 14px;
+}
+
+.device-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .device-shield {
-  width: 44px;
-  height: 52px;
-  margin-bottom: 14px;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 9px;
+  border-radius: 12px;
+  background: rgba(63, 185, 80, 0.14);
 }
 
 .device-status {
   margin: 0;
-  font-size: 1.55rem;
+  font-size: 1.35rem;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .device-sub,
 .device-hint {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
 }
 
 .device-panic {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 64px;
-  margin-top: 20px;
+  gap: 8px;
+  min-height: 60px;
+  border-radius: 12px;
   background: var(--panic-fill);
   color: #fff;
   font-weight: 600;
   text-align: center;
-  padding: 0 16px;
+  padding: 0 14px;
+}
+
+.device-panic svg,
+.device-rows svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }
 
 .device-rows {
-  margin: 20px 0 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
 }
 
 .device-rows div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
+  gap: 6px 12px;
+  padding: 11px 14px;
   font-size: 0.95rem;
 }
 
 .device-rows dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--fg);
+  font-weight: 500;
 }
 
 .device-rows dd {
   margin: 0;
-  color: var(--green);
+  color: var(--muted);
 }
 
-.device-outline {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  margin-top: 14px;
-  border: 1px solid var(--line-strong);
-  color: var(--green);
+.device-rows .device-link {
+  flex-basis: 100%;
+  color: #5b8def;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 

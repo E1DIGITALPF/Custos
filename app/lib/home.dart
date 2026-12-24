@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cards.dart';
 import 'engine.dart';
 import 'guide.dart';
 import 'panic_button.dart';
@@ -226,7 +227,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         actions: [
           IconButton(
             tooltip: _s.guide,
-            icon: const Icon(Icons.help_outline),
+            icon: const Icon(Icons.help_outline_rounded),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute<void>(builder: (_) => const GuidePage()),
@@ -241,7 +242,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             : status == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 children: _content(status),
               ),
       ),
@@ -251,14 +252,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _menu(EngineStatus status) {
     final engine = widget.engine;
     final diagnostics = (
+      Icons.content_copy_rounded,
       _s.copyDiagnostics,
       () => _do(() async {
         await Clipboard.setData(ClipboardData(text: await engine.diagnose()));
       }, done: _s.diagnosticsCopied),
     );
-    final items = <(String, VoidCallback)>[
+    final items = <(IconData, String, VoidCallback)>[
       if (status.owner == EngineOwner.app && !status.updateAvailable)
         (
+          Icons.settings_rounded,
           _s.settings,
           () => Navigator.push(
             context,
@@ -267,8 +270,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ),
         ),
-      (_s.tourMenu, _repeatTutorial),
+      (Icons.school_rounded, _s.tourMenu, _repeatTutorial),
       (
+        Icons.system_update_rounded,
         _s.newVersions,
         () => _confirm(_s.newVersions, _s.newVersionsBody, () async {
           if (!await engine.openReleases() && mounted) _say(_s.noBrowser);
@@ -277,13 +281,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       diagnostics,
       if (status.owner == EngineOwner.app && status.phraseReady)
         (
+          Icons.science_rounded,
           _s.panicTest,
           () => _confirm(_s.panicTest, _s.panicTestBody, engine.panicTest),
         ),
-      if (status.owner == EngineOwner.module) (_s.useAppEngine, _useAppEngine),
+      if (status.owner == EngineOwner.module)
+        (Icons.swap_horiz_rounded, _s.useAppEngine, _useAppEngine),
       if (status.owner == EngineOwner.app) ...[
         if (status.moduleInstalled && !status.moduleRunning)
           (
+            Icons.delete_rounded,
             _s.removeModule,
             () => _confirm(
               _s.removeModule,
@@ -294,6 +301,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         if (status.moduleInstalled)
           (
+            Icons.undo_rounded,
             _s.useModule,
             () => _confirm(
               _s.useModule,
@@ -303,6 +311,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ),
         (
+          Icons.power_settings_new_rounded,
           _s.removeEngine,
           () => _confirm(
             _s.removeEngine,
@@ -318,9 +327,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         // In a panic only the report: it is when something may need explaining.
-        for (final (label, action)
+        for (final (icon, label, action)
             in status.hostile || status.lockdown ? [diagnostics] : items)
-          PopupMenuItem(value: action, child: Text(label)),
+          PopupMenuItem(
+            value: action,
+            child: Row(
+              children: [
+                Icon(icon, size: 20),
+                const SizedBox(width: 14),
+                Expanded(child: Text(label)),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -359,85 +377,92 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   List<Widget> _content(EngineStatus status) {
     final s = _s;
     final colors = Theme.of(context).colorScheme;
-    const amber = Color(0xFFD29922);
 
     if (status.lockdown) {
-      return [_headline(Icons.lock, s.lockdown, s.lockdownBody, colors.error)];
+      return [
+        _headline(Icons.lock_rounded, s.lockdown, s.lockdownBody, colors.error),
+      ];
     }
     if (status.hostile) {
       return [
-        _headline(Icons.gpp_maybe, s.hostile, s.hostileBody, colors.error),
         // Dismissed later, once out of the panic
         if (status.missedBoots > 0) _notice(s.missedBoots(status.missedBoots)),
-        const SizedBox(height: 24),
-        Text(
-          status.lockoutSeconds > 0
-              ? s.lockedOut(status.lockoutSeconds)
-              : s.attemptsLeft(status.attemptsLeft),
-          style: TextStyle(
-            color: status.attemptsLeft <= 1 || status.lockoutSeconds > 0
-                ? colors.error
-                : colors.onSurfaceVariant,
+        _headline(
+          Icons.gpp_maybe_rounded,
+          s.hostile,
+          s.hostileBody,
+          colors.error,
+        ),
+        _form([
+          Text(
+            status.lockoutSeconds > 0
+                ? s.lockedOut(status.lockoutSeconds)
+                : s.attemptsLeft(status.attemptsLeft),
+            style: TextStyle(
+              color: status.attemptsLeft <= 1 || status.lockoutSeconds > 0
+                  ? colors.error
+                  : colors.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        PhraseForm(
-          key: const ValueKey('recover'),
-          strings: s,
-          action: s.recover,
-          confirm: false,
-          enabled: status.lockoutSeconds == 0,
-          onSubmit: (phrase) =>
-              _unlock(() => widget.engine.recover(phrase), done: s.recovered),
-        ),
+          const SizedBox(height: 12),
+          PhraseForm(
+            key: const ValueKey('recover'),
+            strings: s,
+            action: s.recover,
+            confirm: false,
+            enabled: status.lockoutSeconds == 0,
+            onSubmit: (phrase) =>
+                _unlock(() => widget.engine.recover(phrase), done: s.recovered),
+          ),
+        ]),
       ];
     }
     if (_locked) {
       return [
         _headline(
-          Icons.lock_outline,
+          Icons.lock_rounded,
           _forgotPin ? s.pinForgot : s.locked,
           _forgotPin ? s.pinForgotBody : s.lockedBody,
           colors.primary,
         ),
-        const SizedBox(height: 24),
-        if (status.pinWait > 0) ...[
-          Text(s.lockedOut(status.pinWait)),
-          const SizedBox(height: 12),
-        ],
-        PhraseForm(
-          key: ValueKey(_forgotPin ? 'forgot' : 'pin'),
-          strings: s,
-          action: _forgotPin ? s.pinRemove : s.open,
-          confirm: false,
-          pin: !_forgotPin,
-          enabled: status.pinWait == 0,
-          onSubmit: (secret) => _forgotPin
-              ? _unlock(
-                  () => widget.engine.resetPin(secret),
-                  done: s.pinRemoved,
-                )
-              : _unlock(() => widget.engine.checkPin(secret)),
-        ),
-        TextButton(
-          onPressed: _busy
-              ? null
-              : () => setState(() => _forgotPin = !_forgotPin),
-          child: Text(_forgotPin ? s.pinBack : s.pinForgot),
-        ),
-        const SizedBox(height: 28),
-        ..._panic(status),
+        _form([
+          if (status.pinWait > 0) ...[
+            Text(s.lockedOut(status.pinWait)),
+            const SizedBox(height: 12),
+          ],
+          PhraseForm(
+            key: ValueKey(_forgotPin ? 'forgot' : 'pin'),
+            strings: s,
+            action: _forgotPin ? s.pinRemove : s.open,
+            confirm: false,
+            pin: !_forgotPin,
+            enabled: status.pinWait == 0,
+            onSubmit: (secret) => _forgotPin
+                ? _unlock(
+                    () => widget.engine.resetPin(secret),
+                    done: s.pinRemoved,
+                  )
+                : _unlock(() => widget.engine.checkPin(secret)),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() => _forgotPin = !_forgotPin),
+            child: Text(_forgotPin ? s.pinBack : s.pinForgot),
+          ),
+        ]),
+        _panic(status),
       ];
     }
     if (status.owner == EngineOwner.none) {
       return [
         _headline(
-          Icons.shield_outlined,
+          Icons.gpp_bad_rounded,
           s.notInstalled,
           status.phraseReady ? s.notInstalledReadyBody : s.notInstalledBody,
           amber,
         ),
-        const SizedBox(height: 24),
         if (status.phraseReady)
           FilledButton(
             onPressed: _busy
@@ -446,24 +471,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Text(s.activate),
           )
         else
-          PhraseForm(
-            key: const ValueKey('setup'),
-            strings: s,
-            action: s.activate,
-            onSubmit: (phrase) =>
-                _do(() => widget.engine.setup(phrase), done: s.activated),
-          ),
+          _form([
+            PhraseForm(
+              key: const ValueKey('setup'),
+              strings: s,
+              action: s.activate,
+              onSubmit: (phrase) =>
+                  _do(() => widget.engine.setup(phrase), done: s.activated),
+            ),
+          ]),
       ];
     }
     return [
       if (status.stateUnreadable)
-        _headline(Icons.gpp_maybe, s.partial, s.unreadableBody, amber)
+        _headline(Icons.gpp_maybe_rounded, s.partial, s.unreadableBody, amber)
       else if (!status.allRunning)
-        _headline(Icons.gpp_maybe, s.partial, s.partialBody, amber)
+        _headline(Icons.gpp_maybe_rounded, s.partial, s.partialBody, amber)
       else if (status.state == 'ALERT')
-        _headline(Icons.shield, s.alert, s.alertBody, amber)
+        _headline(Icons.shield_rounded, s.alert, s.alertBody, amber)
       else
-        _headline(Icons.shield, s.protected, s.protectedBody, colors.primary),
+        _headline(
+          Icons.shield_rounded,
+          s.protected,
+          s.protectedBody,
+          colors.primary,
+        ),
       if (!status.allRunning && status.owner == EngineOwner.module)
         _notice(s.moduleFault, action: s.useAppEngine, onAction: _useAppEngine),
       if (status.missedBoots > 0)
@@ -479,86 +511,76 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           action: s.update,
           onAction: () => _do(widget.engine.setup, done: s.updated),
         ),
-      const SizedBox(height: 28),
-      ..._panic(status),
-      const SizedBox(height: 28),
-      _row(
-        s.triggers,
-        status.triggersRunning ? s.running : s.stopped,
-        status.triggersRunning,
+      _panic(status),
+      _monitor(Icons.touch_app_rounded, s.triggers, status.triggersRunning),
+      _monitor(Icons.usb_off_rounded, s.usb, status.usbRunning),
+      _monitor(Icons.developer_mode_rounded, s.adb, status.adbRunning),
+      OptionCard(
+        icon: Icons.key_rounded,
+        title: s.phraseRow,
+        value: status.phraseReady ? s.phraseOk : s.phraseMissing,
+        bad: !status.phraseReady,
+        link: status.phraseReady ? s.changePhrase : s.choosePhrase,
+        onTap: _busy ? null : _editPhrase,
       ),
-      _row(s.usb, status.usbRunning ? s.running : s.stopped, status.usbRunning),
-      _row(s.adb, status.adbRunning ? s.running : s.stopped, status.adbRunning),
-      _row(
-        s.phraseRow,
-        status.phraseReady ? s.phraseOk : s.phraseMissing,
-        status.phraseReady,
-      ),
-      _row(
-        s.engineRow,
-        status.owner == EngineOwner.module
+      OptionCard(
+        icon: Icons.memory_rounded,
+        title: s.engineRow,
+        value: status.owner == EngineOwner.module
             ? s.engineModule
             : '${s.engineApp} · ${status.appEngineVersion}',
-        true,
-      ),
-      const SizedBox(height: 20),
-      OutlinedButton(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-        onPressed: _busy ? null : _editPhrase,
-        child: Text(status.phraseReady ? s.changePhrase : s.choosePhrase),
       ),
     ];
   }
 
-  List<Widget> _panic(EngineStatus status) => [
-    PanicButton(
-      label: _s.panic,
-      onPanic: status.phraseReady && !_busy
-          ? () => _do(widget.engine.panic)
-          : null,
+  Widget _form(List<Widget> children) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     ),
-    const SizedBox(height: 10),
-    Text(
-      status.phraseReady ? _s.panicBody : _s.panicNeedsPhrase,
-      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  );
+
+  Widget _monitor(IconData icon, String title, bool running) => OptionCard(
+    icon: icon,
+    title: title,
+    value: running ? _s.running : _s.stopped,
+    bad: !running,
+  );
+
+  Widget _panic(EngineStatus status) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanicButton(
+          label: _s.panic,
+          onPanic: status.phraseReady && !_busy
+              ? () => _do(widget.engine.panic)
+              : null,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          status.phraseReady ? _s.panicBody : _s.panicNeedsPhrase,
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.35,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     ),
-  ];
+  );
 
   Widget _headline(IconData icon, String title, String body, Color color) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 12),
-          Icon(icon, size: 56, color: color),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: TextStyle(
-              fontSize: 16,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      );
+      HeadlineCard(icon: icon, title: title, body: body, color: color);
 
   Widget _notice(String text, {String? action, VoidCallback? onAction}) =>
-      Container(
-        margin: const EdgeInsets.only(top: 20),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      Panel(
+        border: amber,
+        padding: EdgeInsets.fromLTRB(16, 16, 16, action == null ? 16 : 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(text),
+            Text(text, style: const TextStyle(fontSize: 15, height: 1.35)),
             if (action != null)
               TextButton(
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
@@ -568,22 +590,4 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ],
         ),
       );
-
-  Widget _row(String label, String value, bool good) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: const TextStyle(fontSize: 16))),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 16,
-            color: good
-                ? Theme.of(context).colorScheme.onSurfaceVariant
-                : Theme.of(context).colorScheme.error,
-          ),
-        ),
-      ],
-    ),
-  );
 }

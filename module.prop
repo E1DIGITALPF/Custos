@@ -1,7 +1,7 @@
 id=custos
 name=Custos Anti-Forensic Defense
-version=v1.10.0
-versionCode=11000
+version=v1.11.0
+versionCode=11100
 author=E1DIGITAL
 description=Version of the Custos app and its engine. The Magisk module ended with v1.6.0.
 

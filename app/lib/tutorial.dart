@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'cards.dart';
 import 'panic_button.dart';
 import 'phrase_form.dart';
 import 'strings.dart';
@@ -22,7 +23,6 @@ enum _Practice { ready, panic, done }
 
 class _TutorialPageState extends State<TutorialPage> {
   static const _slide = Duration(milliseconds: 250);
-  static const _amber = Color(0xFFD29922);
 
   final _pages = PageController();
   int _page = 0;
@@ -47,26 +47,26 @@ class _TutorialPageState extends State<TutorialPage> {
     final s = _s;
     final colors = Theme.of(context).colorScheme;
     final pages = [
-      _info(Icons.shield, colors.primary, s.tourWelcome, [
-        (Icons.usb_off, s.tourWelcomeUsb),
-        (Icons.battery_charging_full, s.tourWelcomeCharge),
-        (Icons.touch_app, s.tourWelcomePanic),
+      _info(Icons.shield_rounded, colors.primary, s.tourWelcome, [
+        (Icons.usb_off_rounded, s.tourWelcomeUsb),
+        (Icons.battery_charging_full_rounded, s.tourWelcomeCharge),
+        (Icons.touch_app_rounded, s.tourWelcomePanic),
       ]),
-      _info(Icons.gpp_maybe, colors.error, s.tourPanic, [
-        (Icons.touch_app, s.tourPanicButton),
-        (Icons.volume_down, s.tourPanicVolume),
-        (Icons.lock, s.tourPanicEffect),
+      _info(Icons.gpp_maybe_rounded, colors.error, s.tourPanic, [
+        (Icons.touch_app_rounded, s.tourPanicButton),
+        (Icons.volume_down_rounded, s.tourPanicVolume),
+        (Icons.lock_rounded, s.tourPanicEffect),
       ], warning: s.tourPanicWarning),
-      _info(Icons.key, _amber, s.tourPhrase, [
-        (Icons.psychology, s.tourPhraseMemorize),
-        (Icons.visibility_off, s.tourPhraseSecret),
-        (Icons.hourglass_bottom, s.tourPhraseForgot),
+      _info(Icons.key_rounded, amber, s.tourPhrase, [
+        (Icons.psychology_rounded, s.tourPhraseMemorize),
+        (Icons.visibility_off_rounded, s.tourPhraseSecret),
+        (Icons.hourglass_bottom_rounded, s.tourPhraseForgot),
       ], warning: s.tourPhraseWarning),
       _rehearsal(s, colors),
-      _info(Icons.flag, colors.primary, s.tourStart, [
-        (Icons.admin_panel_settings, s.tourStartRoot),
-        (Icons.key, s.tourStartPhrase),
-        (Icons.verified_user, s.tourStartCheck),
+      _info(Icons.flag_rounded, colors.primary, s.tourStart, [
+        (Icons.admin_panel_settings_rounded, s.tourStartRoot),
+        (Icons.key_rounded, s.tourStartPhrase),
+        (Icons.verified_user_rounded, s.tourStartCheck),
         (Icons.more_vert, s.tourStartMenu),
       ]),
     ];
@@ -104,7 +104,7 @@ class _TutorialPageState extends State<TutorialPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Row(
                   children: [
                     if (_page > 0) ...[
@@ -137,16 +137,20 @@ class _TutorialPageState extends State<TutorialPage> {
     List<(IconData, String)> points, {
     String? warning,
   }) => _scroll([
-    ..._heading(icon, color, title),
+    _heading(icon, color, title),
     for (final (icon, text) in points)
-      Padding(
-        padding: const EdgeInsets.only(top: 20),
+      Panel(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            const SizedBox(width: 16),
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 16))),
+            Icon(icon, size: 22),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(fontSize: 16, height: 1.35),
+              ),
+            ),
           ],
         ),
       ),
@@ -156,9 +160,8 @@ class _TutorialPageState extends State<TutorialPage> {
   Widget _rehearsal(Strings s, ColorScheme colors) => _scroll([
     ...switch (_practice) {
       _Practice.ready => [
-        ..._heading(Icons.school, colors.primary, s.tourTry),
+        _heading(Icons.school_rounded, colors.primary, s.tourTry),
         _box(s.tourTrySafe, colors.primary),
-        const SizedBox(height: 24),
         PanicButton(
           label: s.tourTryButton,
           onPanic: () => setState(() => _practice = _Practice.panic),
@@ -167,37 +170,45 @@ class _TutorialPageState extends State<TutorialPage> {
         Text(s.tourTryHint, style: TextStyle(color: colors.onSurfaceVariant)),
       ],
       _Practice.panic => [
-        ..._heading(Icons.gpp_maybe, colors.error, s.tourTryPanic),
+        _heading(Icons.gpp_maybe_rounded, colors.error, s.tourTryPanic),
         _box(s.tourTryPanicBody, colors.primary),
-        const SizedBox(height: 24),
-        Text(
-          s.tourTryPhrase(Strings.practicePhrase),
-          style: const TextStyle(fontSize: 16),
-        ),
-        const SizedBox(height: 16),
-        PhraseForm(
-          strings: s,
-          action: s.recover,
-          confirm: false,
-          onSubmit: (phrase) async {
-            final right = phrase.toLowerCase() == Strings.practicePhrase;
-            setState(() {
-              _wrong = !right;
-              if (right) _practice = _Practice.done;
-            });
-            if (right) FocusScope.of(context).unfocus();
-            return right;
-          },
-        ),
-        if (_wrong)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(s.tourTryWrong, style: TextStyle(color: colors.error)),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                s.tourTryPhrase(Strings.practicePhrase),
+                style: const TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 16),
+              PhraseForm(
+                strings: s,
+                action: s.recover,
+                confirm: false,
+                onSubmit: (phrase) async {
+                  final right = phrase.toLowerCase() == Strings.practicePhrase;
+                  setState(() {
+                    _wrong = !right;
+                    if (right) _practice = _Practice.done;
+                  });
+                  if (right) FocusScope.of(context).unfocus();
+                  return right;
+                },
+              ),
+              if (_wrong)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    s.tourTryWrong,
+                    style: TextStyle(color: colors.error),
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
       _Practice.done => [
-        ..._heading(Icons.check_circle, colors.primary, s.tourTryDone),
-        const SizedBox(height: 16),
+        _heading(Icons.check_circle_rounded, colors.primary, s.tourTryDone),
         Text(s.tourTryDoneBody, style: const TextStyle(fontSize: 16)),
         const SizedBox(height: 16),
         OutlinedButton(
@@ -209,34 +220,18 @@ class _TutorialPageState extends State<TutorialPage> {
   ]);
 
   Widget _scroll(List<Widget> children) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     ),
   );
 
-  List<Widget> _heading(IconData icon, Color color, String title) => [
-    Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Icon(icon, size: 56, color: color),
-    ),
-    const SizedBox(height: 12),
-    Text(
-      title,
-      style: Theme.of(context).textTheme.headlineMedium
-          ?.copyWith(fontWeight: FontWeight.w700),
-    ),
-  ];
+  Widget _heading(IconData icon, Color color, String title) =>
+      HeadlineCard(icon: icon, color: color, title: title);
 
-  Widget _box(String text, Color color) => Container(
-    margin: const EdgeInsets.only(top: 24),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color),
-    ),
-    child: Text(text, style: const TextStyle(fontSize: 16)),
+  Widget _box(String text, Color color) => Panel(
+    border: color,
+    child: Text(text, style: const TextStyle(fontSize: 16, height: 1.35)),
   );
 }

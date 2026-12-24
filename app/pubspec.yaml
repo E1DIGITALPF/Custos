@@ -27,3 +27,12 @@ flutter:
     - assets/engine/engine.tar
     - assets/engine/engine.id
     - assets/guide/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: IBM Plex Sans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
