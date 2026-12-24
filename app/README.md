@@ -42,6 +42,8 @@ The version is in `module.prop`, at the root of the repository. Each release get
 
 `sudo test/engine/run.sh` runs the controller and the real engine scripts in a throwaway root file system with stubbed Android commands (needs `busybox-static`, `pgrep` and `pkill`).
 
+`test/emulator/run.sh <x64 APK> <system image>` is the closest to a real phone. It roots an Android emulator with Magisk, installs the app, and goes through panic mode, several restarts, recovery and both safe modes, with the real volume key and the app's own screen. It needs KVM and `ANDROID_HOME`; build its APK with `tool/build_apk.sh android-x64`. `.github/workflows/android-emulator.yml` runs it on Android 13 to 17 for every pull request that touches the app or the engine. An emulator has no real USB port, no SIM tray and none of a maker's changes to Android, so those still need a phone.
+
 ## Look
 
 Every block is a card from `lib/cards.dart`: icon and title on the left, value or switch on the right, explanation below. Colors and shapes are in the theme in `lib/main.dart`. The typeface is IBM Plex Sans, bundled in `assets/fonts` under the SIL Open Font License.

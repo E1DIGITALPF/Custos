@@ -1,0 +1,82 @@
+name: Android emulator
+
+# Plays the app and its engine in real Android systems, rooted with Magisk, before a change
+# to them can be merged. Logs and screenshots stay in the run for a week.
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "common/**"
+      - "config/**"
+      - "service.sh"
+      - "post-fs-data.sh"
+      - ".github/workflows/android-emulator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  apk:
+    name: Build for the emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: app/tool/build_apk.sh android-x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: emulator-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
+
+  test:
+    name: Android ${{ matrix.android }}
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: "13", image: "system-images;android-33;default;x86_64" }
+          - { android: "14", image: "system-images;android-34;default;x86_64" }
+          - { android: "15", image: "system-images;android-35;google_apis;x86_64" }
+          - { android: "16", image: "system-images;android-36;google_apis;x86_64" }
+          - { android: "17", image: "system-images;android-37.0;google_apis;x86_64" }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: emulator-apk
+          path: dist
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test
+        run: app/test/emulator/run.sh dist/app-release.apk "${{ matrix.image }}"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: emulator-android-${{ matrix.android }}
+          path: emulator-out
+          retention-days: 7

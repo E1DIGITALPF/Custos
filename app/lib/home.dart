@@ -385,6 +385,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     if (status.hostile) {
       return [
+        // Dismissed later, once out of the panic
+        if (status.missedBoots > 0) _notice(s.missedBoots(status.missedBoots)),
         _headline(
           Icons.gpp_maybe_rounded,
           s.hostile,
@@ -496,6 +498,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       if (!status.allRunning && status.owner == EngineOwner.module)
         _notice(s.moduleFault, action: s.useAppEngine, onAction: _useAppEngine),
+      if (status.missedBoots > 0)
+        _notice(
+          s.missedBoots(status.missedBoots),
+          action: s.tourFinish,
+          onAction: () => _do(widget.engine.forgetMissedBoots),
+        ),
       if (status.rebootPending) _notice(s.rebootPending),
       if (status.updateAvailable && !status.rebootPending)
         _notice(

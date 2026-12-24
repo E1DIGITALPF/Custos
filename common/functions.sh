@@ -338,6 +338,68 @@ disable_airplane_mode() {
     log_info "Airplane mode disabled"
 }
 
+# Android's own locks
+#
+# User restrictions are kept and enforced by Android itself, so unlike the rest of the
+# panic they also hold in a start where Magisk skips Custos. no_safe_boot closes Android's
+# safe mode, both the power menu and the volume key. Set the restriction, never only the
+# safe_boot_disallowed setting behind it: the power menu ignores that one, and the leftover
+# persist.sys.safemode would make Magisk skip Custos at every start.
+# Magisk's own safe mode (volume down early in the start) cannot be closed from here.
+RESTRICTIONS="no_safe_boot no_debugging_features no_usb_file_transfer"
+RESTRICTED="${DATA_DIR}/.restricted"
+
+in_panic() {
+    case "$(get_current_state)" in HOSTILE|RECOVERY|LOCKDOWN) return 0 ;; *) return 1 ;; esac
+}
+
+set_restrictions() {
+    local name result=0
+    for name in $RESTRICTIONS; do
+        pm set-user-restriction "$name" "$1" </dev/null >/dev/null 2>&1 || result=1
+    done
+    return $result
+}
+
+restrict_android() {
+    # The marker goes first: whatever interrupts this, the restrictions get lifted later.
+    touch "$RESTRICTED"
+    set_restrictions 1 || log_warn "Android refused a restriction"
+    # The panic may have ended meanwhile
+    in_panic || set_restrictions 0
+}
+
+# Only what a panic of ours has set. The marker stays if Android did not take the change.
+unrestrict_android() {
+    [ -e "$RESTRICTED" ] || return 0
+    set_restrictions 0 && rm -f "$RESTRICTED"
+}
+
+# Starts of the phone without Custos (safe mode, or Magisk switched it off). Android counts
+# its starts; the engine notes the number while it runs, so a gap is a start it missed.
+BOOTS_SEEN="${DATA_DIR}/.boots_seen"
+BOOTS_MISSED="${DATA_DIR}/.boots_missed"
+
+note_boot() {
+    local now
+    now=$(settings get global boot_count 2>/dev/null)
+    case "$now" in ''|*[!0-9]*) return ;; esac
+    [ "$now" = "$(cat "$BOOTS_SEEN" 2>/dev/null)" ] || echo "$now" > "$BOOTS_SEEN"
+}
+
+# Once, when the engine starts
+count_missed_boots() {
+    local seen now missed
+    seen=$(cat "$BOOTS_SEEN" 2>/dev/null)
+    note_boot
+    now=$(cat "$BOOTS_SEEN" 2>/dev/null)
+    [ -n "$seen" ] && [ -n "$now" ] || return 0
+    missed=$((now - seen - 1))
+    [ "$missed" -gt 0 ] || return 0
+    trace "the phone started $missed times without Custos"
+    echo $(($(cat "$BOOTS_MISSED" 2>/dev/null || echo 0) + missed)) > "$BOOTS_MISSED"
+}
+
 # Biometric control
 disable_biometrics() {
     # Cancel any ongoing fingerprint authentication

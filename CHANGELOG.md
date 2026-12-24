@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/E1DIGITALPF/Custos/compare/v1.9.1...v1.10.0) (2026-12-24)
+
+
+### Features
+
+* block Android's safe mode during a panic ([#47](https://github.com/E1DIGITALPF/Custos/issues/47)) ([52b57ef](https://github.com/E1DIGITALPF/Custos/commit/52b57efc9410925787f024537c7e850024f9f5c1))
+
 ## [1.9.1](https://github.com/E1DIGITALPF/Custos/compare/v1.9.0...v1.9.1) (2026-12-23)
 
 
