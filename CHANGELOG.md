@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/E1DIGITALPF/Custos/compare/v1.10.0...v1.11.0) (2026-12-24)
+
+
+### Features
+
+* redesign the app with cards and icons ([#48](https://github.com/E1DIGITALPF/Custos/issues/48)) ([b8175b4](https://github.com/E1DIGITALPF/Custos/commit/b8175b4ee76f14607fa437f3dccd711d890d16e8))
+
 ## [1.10.0](https://github.com/E1DIGITALPF/Custos/compare/v1.9.1...v1.10.0) (2026-12-24)
 
 
