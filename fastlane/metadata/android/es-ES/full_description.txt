@@ -13,6 +13,7 @@ Modo pánico (pulsa bajar volumen 5 veces en 3 segundos, o mantén pulsado el bo
 - activa el modo avión y lo mantiene activado;
 - desactiva el ajuste de huella;
 - bloquea el modo seguro de Android;
+- impide desinstalar apps, incluido Custos;
 - borra el portapapeles, las notificaciones y las palabras aprendidas del teclado;
 - sigue activo tras reiniciar, hasta que introduces tu frase de recuperación o pasan 72 horas.
 

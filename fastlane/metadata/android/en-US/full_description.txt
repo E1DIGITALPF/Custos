@@ -13,6 +13,7 @@ Panic mode (press volume down 5 times within 3 seconds, or hold the red button i
 - turns airplane mode on and keeps it on;
 - switches the fingerprint setting off;
 - blocks Android's safe mode;
+- stops apps from being uninstalled, Custos included;
 - clears the clipboard, notifications and learned keyboard words;
 - stays on after a restart, until you enter your recovery phrase or 72 hours pass.
 

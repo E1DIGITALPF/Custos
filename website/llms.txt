@@ -9,7 +9,7 @@ Custos is for people whose phone may be taken from them. It is 100% offline: the
 - Always-on USB/ADB lock: USB is charge-only; ADB is killed whenever it starts; developer options are switched off; authorized computers are forgotten.
 - A computer may see the phone for a moment when you connect it. If it stays visible, USB blocking is not working on that phone.
 - Panic mode: press volume down 5 times within 3 seconds, or hold the red button in the app.
-- In panic mode the screen locks and re-locks 2 minutes after each unlock; airplane mode stays on; the fingerprint setting is switched off; Android's safe mode is blocked; files that look like sign-in data are deleted; clipboard, notifications and learned keyboard words are cleared.
+- In panic mode the screen locks and re-locks 2 minutes after each unlock; airplane mode stays on; the fingerprint setting is switched off; Android's safe mode is blocked; apps cannot be uninstalled; files that look like sign-in data are deleted; clipboard, notifications and learned keyboard words are cleared.
 - Signing out of apps is incomplete. Only a few well-known apps and files whose names look like sign-in data are covered. It does not close accounts in the cloud.
 - Panic mode survives a restart. It ends with the recovery phrase, or by itself after 72 hours. Each restart begins the 72 hours again.
 - Optional restart on panic takes the encryption key out of memory. Off by default.

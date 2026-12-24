@@ -345,8 +345,10 @@ disable_airplane_mode() {
 # safe mode, both the power menu and the volume key. Set the restriction, never only the
 # safe_boot_disallowed setting behind it: the power menu ignores that one, and the leftover
 # persist.sys.safemode would make Magisk skip Custos at every start.
+# no_uninstall_apps keeps the app, the only screen that takes the recovery phrase. Android
+# has no command to protect a single app, so it holds for all of them; updates still install.
 # Magisk's own safe mode (volume down early in the start) cannot be closed from here.
-RESTRICTIONS="no_safe_boot no_debugging_features no_usb_file_transfer"
+RESTRICTIONS="no_safe_boot no_debugging_features no_usb_file_transfer no_uninstall_apps"
 RESTRICTED="${DATA_DIR}/.restricted"
 
 in_panic() {

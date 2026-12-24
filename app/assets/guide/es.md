@@ -61,6 +61,7 @@ El teléfono vibra tres veces cuando termina.
 - Bloquea los datos por USB y ADB, y lo comprueba cada segundo.
 - Activa el modo avión, y lo vuelve a activar si alguien lo quita. No es inmediato: en un teléfono tardó entre 4 y 25 segundos.
 - Bloquea el modo seguro de Android, y hace que el propio Android rechace la transferencia de archivos por USB y la depuración.
+- Impide desinstalar apps, para que nadie te quite la pantalla donde escribes tu frase. Vale para todas tus apps, no solo Custos, hasta que termine el modo pánico.
 - Desactiva el ajuste de la huella. Tu PIN, patrón o contraseña sigue desbloqueando el teléfono.
 - Cierra la sesión de tus apps y borra el portapapeles, las notificaciones y las palabras que ha aprendido tu teclado.
 
@@ -241,6 +242,8 @@ Si Android se niega a instalarlo, el APK está firmado con otra clave. No desins
 2. Reinicia el teléfono.
 3. Desinstala la app.
 
+Android no deja desinstalar apps durante el modo pánico, así que sal de él primero.
+
 Si solo desinstalas la app, Custos sigue funcionando y te quedas sin pantalla para controlarlo. Si te pasa, instala la app otra vez y empieza por el paso 1.
 
 El PIN de la app se borra al quitar el motor. Tu frase, tus ajustes y los registros de actividad se quedan en una carpeta privada. Para borrarlos también, ejecuta esto en una terminal con root:
@@ -282,7 +285,7 @@ Eso es lo que hace Custos. Mira **USB y depuración**.
 
 Cuando aparezca el logo de la marca, mantén pulsado bajar volumen hasta que arranque Android. Ese es el modo seguro de Magisk, y Custos no arranca ahí. También desactiva tus módulos de Magisk, así que vuelve a activarlos en Magisk. Después reinicia con normalidad. Si el problema vuelve, borra el motor desde una terminal con root y reinicia:
 
-    su -c 'for r in no_safe_boot no_debugging_features no_usb_file_transfer; do pm set-user-restriction $r 0; done; rm -rf /data/adb/custos-app'
+    su -c 'for r in no_safe_boot no_debugging_features no_usb_file_transfer no_uninstall_apps; do pm set-user-restriction $r 0; done; rm -rf /data/adb/custos-app'
 
 # Ajustes avanzados
 > Para quien usa una terminal

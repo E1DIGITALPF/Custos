@@ -56,15 +56,18 @@ safe_mode() { [ "$(getprop ro.sys.safemode)" = 1 ]; }
 restricted() {
     local r all
     all=$(dumpsys user)
-    for r in no_safe_boot no_debugging_features no_usb_file_transfer; do
+    for r in no_safe_boot no_debugging_features no_usb_file_transfer no_uninstall_apps; do
         case "$all" in *"$r"*) ;; *) return 1 ;; esac
     done
     [ "$(settings get global safe_boot_disallowed)" = 1 ]
 }
 unrestricted() {
-    case "$(dumpsys user)" in *no_safe_boot*|*no_debugging_features*|*no_usb_file_transfer*) return 1 ;; esac
+    case "$(dumpsys user)" in *no_safe_boot*|*no_debugging_features*|*no_usb_file_transfer*|*no_uninstall_apps*) return 1 ;; esac
     [ "$(settings get global safe_boot_disallowed)" != 1 ]
 }
+installed() { pm path $PKG; }
+uninstall() { pm uninstall $PKG </dev/null 2>&1; }
+uninstall_refused() { uninstall | tee $D/uninstall; grep -q RESTRICTED $D/uninstall && installed; }
 airplane() { settings get global airplane_mode_on; [ "$(settings get global airplane_mode_on)" = "$1" ]; }
 
 # --- the screen ---
@@ -154,6 +157,7 @@ case "$STAGE" in
     check "press volume down 5 times within 3 seconds" press_volume
     within 15 "volume down 5 times starts the panic" state HOSTILE
     within 20 "Android's restrictions are on" restricted
+    check "Android refuses to uninstall the app" uninstall_refused
     within 60 "airplane mode is on" airplane 1
     within 10 "ADB is off" not pgrep -x adbd
     check "a wrong phrase is refused" reply invalid_phrase recover "$(b64 'no es esta')"
@@ -207,6 +211,7 @@ case "$STAGE" in
     check "CONTROL: Magisk's safe mode skips Custos" not running
     check "Android's safe mode stays closed" not safe_mode
     check "Android keeps the restrictions without Custos" restricted
+    check "and still refuses to uninstall the app" uninstall_refused
     check "the panic is not forgotten" state HOSTILE
     next 7; restart
     ;;
@@ -222,6 +227,8 @@ case "$STAGE" in
     check "remove the engine" reply '"ok":true' remove
     within 10 "nothing keeps running" not running
     check "nothing is left restricted" unrestricted
+    check "CONTROL: without a panic the app can be uninstalled" uninstall
+    check "and it is gone" not installed
     next ''; say "done"
     ;;
 esac
