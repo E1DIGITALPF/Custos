@@ -39,7 +39,7 @@ Panic mode ends with your recovery phrase, or by itself after 72 hours. Each res
 - **It does not remove the encryption key from memory.** On Android 10 and later, a root process cannot evict the key of the user who is unlocked. Only a restart or a shutdown does that. Turning the phone off before a checkpoint is the strongest step you can take. A [restart on panic](#restart-on-panic) can be switched on.
 - **It does not help once the phone is unlocked** for someone, or against someone who knows your PIN. They can use root and undo Custos.
 - **It cannot block Magisk's safe mode.** Panic mode blocks Android's own, but Magisk checks the volume key before it starts Custos, and also skips it after two failed starts in a row. The phone still needs its PIN, but Custos is off until the next normal start. The app then reports it.
-- **It has no decoy profile or duress PIN**, and does not hide that it is installed.
+- **It has no decoy profile or duress PIN**, and does not hide that it is installed: its name shows in the launcher and in the Android settings, and so does Magisk's. See [the Magisk app](docs/SCENARIOS.md#the-magisk-app).
 - **It does not stop hardware attacks** (chip-off, JTAG, ISP), or exploits in the kernel, the bootloader or the chip.
 - **It does not make root safe.** An unlocked bootloader makes some attacks easier.
 - **Panic mode deletes some app files.** Photos, videos and documents are not touched, but an app can lose settings, or data that it keeps in a file with "token", "session", "auth" or a similar word in its name. Keep a backup.
@@ -49,7 +49,7 @@ Panic mode ends with your recovery phrase, or by itself after 72 hours. Each res
 You need Android 8.0 or later, an ARM64 phone and root with Magisk.
 
 1. Download `custos-app-vX.Y.Z.apk` from the [latest release](https://github.com/E1DIGITALPF/Custos/releases/latest) and install it.
-2. Open Custos and allow root.
+2. Open Custos and give it root. In Magisk 31.1 or later, open Magisk, go to **Superuser**, tap **+** and turn Custos on: that version no longer asks. Older versions ask when Custos opens.
 3. Choose a recovery phrase of at least 8 characters and tap **Turn on Custos**.
 4. Restart, open the app again and check that it says **Protected**.
 5. Back up what matters, then run **Test panic mode** from the ⋮ menu. It is the real panic mode, but it ends by itself after 5 minutes.

@@ -192,7 +192,7 @@ If the phone is on and they are about to take it, press volume down 5 times.
 
 ## Think about this first
 
-- Panic mode is visible. Whoever holds the phone sees a locked phone in airplane mode, and the Custos and Magisk icons if they get past the lock.
+- Panic mode is visible. Whoever holds the phone sees a locked phone in airplane mode, and the Custos and Magisk icons if they get past the lock. With Magisk 31.1 or later you can uninstall the Magisk app once Custos has root, and root stays. We have not tested this with Custos: do it at home, restart and check that it says **Protected**. Never use the uninstall option inside Magisk, which removes root.
 - Custos has no fake profile and no decoy PIN. It does not hide that you use it.
 - In some countries, refusing to unlock a phone or deleting data can have legal consequences. Panic mode deletes sign-in files. Custos cannot tell you what is legal where you are. Ask a lawyer.
 

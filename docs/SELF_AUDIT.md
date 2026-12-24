@@ -62,6 +62,7 @@ su -c 'cat /data/adb/custos/boot_anomaly.log'
 
 | Problem | What to do |
 |---------|------------|
+| **Custos needs root** | In Magisk, go to **Superuser** and turn Custos on. If it is not in the list, tap **+**. Magisk 31.1 and later never ask |
 | A monitor is **Stopped** | Restart. The watchdog also retries every 30 seconds |
 | Volume buttons do nothing | Run `su -c getevent -l`, press volume down, and look for `KEY_VOLUMEDOWN`. If another name appears, Custos does not recognise that button |
 | Alert after an update | Expected once. Custos saves the new boot image hash |

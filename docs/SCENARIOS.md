@@ -25,9 +25,21 @@ This is not legal advice. Whether you can be made to unlock a phone, and whether
 
 **If it is on and about to be taken.** Press volume down 5 times. If you have set up [restart on panic](../README.md#restart-on-panic), the phone also returns to the state above.
 
-**Think about this.** Panic mode is easy to notice: a locked phone in airplane mode. Custos and Magisk are visible to anyone who gets past the lock. There is no decoy profile. If you unlock the phone for them, Custos does not protect you.
+**Think about this.** Panic mode is easy to notice: a locked phone in airplane mode. Custos and Magisk are visible to anyone who gets past the lock (see [the Magisk app](#the-magisk-app)). There is no decoy profile. If you unlock the phone for them, Custos does not protect you.
 
 **Afterwards.** If the phone was out of your sight, treat it with suspicion. Custos looks for some signs of tampering at start-up, and will miss many others.
+
+### The Magisk app
+
+The Magisk app is easier to recognise than Custos. Since version 31.1 it can no longer hide under another name, and [its author suggests](https://github.com/topjohnwu/Magisk/releases/tag/v31.1) uninstalling it once every app has its permission. Root and the permissions stay, because they are not kept in the app. This has not been tested with Custos, so try it at home:
+
+1. Check that Custos says **Protected**.
+2. Uninstall the Magisk app. Never use its own **Uninstall** option, which removes root.
+3. Restart and check that Custos still says **Protected**.
+
+Without that app you cannot give root to other apps or update Magisk. Install the same version again when you need it. Versions before 31.1 may put the app back by themselves.
+
+This only helps against a quick look. The name Custos stays visible, and a person who searches the phone with the right tools will still find root.
 
 ## Seizure for hours or days
 
