@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/E1DIGITALPF/Custos/compare/v1.12.0...v1.12.1) (2026-12-24)
+
+
+### Documentation
+
+* explain how to give root in Magisk 31.1 ([#53](https://github.com/E1DIGITALPF/Custos/issues/53)) ([3698ef0](https://github.com/E1DIGITALPF/Custos/commit/3698ef020c8da8f2ee99c6b5bd513f46b66a2b52))
+
 ## [1.12.0](https://github.com/E1DIGITALPF/Custos/compare/v1.11.0...v1.12.0) (2026-12-24)
 
 
