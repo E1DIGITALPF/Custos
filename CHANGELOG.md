@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.3](https://github.com/E1DIGITALPF/Custos/compare/v1.12.2...v1.12.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* tag each release with the version it publishes ([#58](https://github.com/E1DIGITALPF/Custos/issues/58)) ([dcfad56](https://github.com/E1DIGITALPF/Custos/commit/dcfad563718e35034c31351b4cfcb8d2d3c13063))
+
 ## [1.12.2](https://github.com/E1DIGITALPF/Custos/compare/v1.12.1...v1.12.2) (2026-12-24)
 
 
