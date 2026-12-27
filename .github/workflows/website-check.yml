@@ -2,8 +2,8 @@ name: Website check
 
 # Fails a pull request if the landing page names a version other than the one
 # in module.prop, or if the prototype limits have been removed from the page.
-# A release-please PR bumps .release-please-manifest.json first; module.prop
-# and the landing stay on the previous release until after the GitHub Release.
+# A release-please PR bumps .release-please-manifest.json first; the Release
+# workflow then adds module.prop and the landing to the same PR before merging it.
 
 on:
   pull_request:

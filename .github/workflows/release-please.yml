@@ -1,10 +1,11 @@
 name: Release
 
 # release-please reads the Conventional Commits landed on master and keeps an
-# open "release PR" that bumps the version and the CHANGELOG. This workflow
-# squash-merges that PR and runs release-please again in the same job, because
-# a merge made with GITHUB_TOKEN does not start a new `on: push` run. The
-# follow-up steps sync module.prop and build, sign and attach the app.
+# open "release PR" that bumps the version and the CHANGELOG. This workflow adds
+# module.prop and the landing page to that PR, squash-merges it and runs
+# release-please again in the same job, because a merge made with GITHUB_TOKEN
+# does not start a new `on: push` run. The tag then already holds the released
+# version, and the app is built, signed and attached from that tag.
 
 on:
   push:
@@ -37,7 +38,7 @@ jobs:
 
       # A GITHUB_TOKEN merge would not retrigger this workflow, so merge here
       # and publish in the next step.
-      - name: Checkout the merge helper
+      - name: Checkout the release helpers
         if: ${{ steps.release.outputs.release_created != 'true' }}
         uses: actions/checkout@v7
 
@@ -49,11 +50,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tools/release/approve_release_pr_checks.sh
 
+      # The tag points at the merge of this PR, so module.prop has to be right
+      # before the merge.
+      - name: Sync the version in the release PR
+        id: sync
+        if: ${{ steps.release.outputs.release_created != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/sync_version.sh
+
+      # The sync commit starts the checks again. The first ones had to finish
+      # before it: GitHub marks runs still waiting for approval as failed.
+      - name: Approve and wait for the synced release PR checks
+        if: ${{ steps.sync.outputs.head_sha }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/release/approve_release_pr_checks.sh
+
       - name: Merge the release PR
         id: merge
         if: ${{ steps.release.outputs.release_created != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ steps.sync.outputs.head_sha }}
         run: bash tools/release/merge_release_pr.sh
 
       - name: Publish the merged release
@@ -68,15 +87,9 @@ jobs:
         env:
           FIRST_CREATED: ${{ steps.release.outputs.release_created }}
           FIRST_TAG: ${{ steps.release.outputs.tag_name }}
-          FIRST_MAJOR: ${{ steps.release.outputs.major }}
-          FIRST_MINOR: ${{ steps.release.outputs.minor }}
-          FIRST_PATCH: ${{ steps.release.outputs.patch }}
           MERGED: ${{ steps.merge.outputs.merged }}
           SECOND_CREATED: ${{ steps.publish.outputs.release_created }}
           SECOND_TAG: ${{ steps.publish.outputs.tag_name }}
-          SECOND_MAJOR: ${{ steps.publish.outputs.major }}
-          SECOND_MINOR: ${{ steps.publish.outputs.minor }}
-          SECOND_PATCH: ${{ steps.publish.outputs.patch }}
         run: |
           set -euo pipefail
           if [[ "${MERGED}" == "true" ]]; then
@@ -87,38 +100,15 @@ jobs:
             {
               echo "release_created=true"
               echo "tag_name=${SECOND_TAG}"
-              echo "major=${SECOND_MAJOR}"
-              echo "minor=${SECOND_MINOR}"
-              echo "patch=${SECOND_PATCH}"
             } >> "$GITHUB_OUTPUT"
           elif [[ "${FIRST_CREATED}" == "true" ]]; then
             {
               echo "release_created=true"
               echo "tag_name=${FIRST_TAG}"
-              echo "major=${FIRST_MAJOR}"
-              echo "minor=${FIRST_MINOR}"
-              echo "patch=${FIRST_PATCH}"
             } >> "$GITHUB_OUTPUT"
           else
             echo "release_created=false" >> "$GITHUB_OUTPUT"
           fi
-
-      # master now has the version bump from the release PR. Check that out,
-      # not the SHA that started this run.
-      - name: Checkout
-        if: ${{ steps.outputs.outputs.release_created == 'true' }}
-        uses: actions/checkout@v7
-        with:
-          ref: master
-
-      - name: Sync the version
-        if: ${{ steps.outputs.outputs.release_created == 'true' }}
-        env:
-          TAG: ${{ steps.outputs.outputs.tag_name }}
-          MAJOR: ${{ steps.outputs.outputs.major }}
-          MINOR: ${{ steps.outputs.outputs.minor }}
-          PATCH: ${{ steps.outputs.outputs.patch }}
-        run: bash tools/release/sync_version.sh
 
   app:
     needs: release

@@ -21,8 +21,8 @@ fail() {
 
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "module.prop version is missing or not vX.Y.Z: '${TAG}'"
 if [[ -n "$MANIFEST_VERSION" && "v${MANIFEST_VERSION}" != "$TAG" ]]; then
-  # Expected on a release-please PR: the manifest names the next version,
-  # while module.prop and the landing still name the current release.
+  # Expected on the first commit of a release-please PR: the manifest names the
+  # next version, and sync_version.sh has not updated module.prop and the landing yet.
   echo "[website] warning: module.prop (${TAG}) and .release-please-manifest.json (${MANIFEST_VERSION}) disagree; checking against module.prop." >&2
 fi
 

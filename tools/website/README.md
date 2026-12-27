@@ -5,8 +5,8 @@ APK filename, SHA-256 filename, download URLs) are written into those files so
 the pages stay readable without JavaScript.
 
 `module.prop` is the source of truth. It is updated by
-`tools/release/sync_version.sh` after each release-please release, and that
-script also runs `tools/website/sync.sh`.
+`tools/release/sync_version.sh` in each release-please PR, before it is merged,
+and that script also runs `tools/website/sync.sh`.
 
 | Script | What it does |
 | ------ | ------------ |
@@ -17,10 +17,11 @@ GitHub Pages runs `sync.sh` again at deploy time, so the live site cannot stay
 on an old version even if a commit missed the rewrite. Pull requests that touch
 the site or the version files run `check.sh`.
 
-A release-please PR updates `.release-please-manifest.json` and `CHANGELOG.md`
-only. `module.prop` and `website/` still name the current release, so
-`check.sh` succeeds against `module.prop`. The landing is rewritten after the
-GitHub Release exists, and Pages deploys only after the APK is attached.
+release-please itself updates only `.release-please-manifest.json` and
+`CHANGELOG.md`. The Release workflow then commits `module.prop` and `website/`
+to the same PR, so all of them land on `master` together. `check.sh` compares
+the site with `module.prop`, so it passes before and after that commit. The
+workflow asks Pages to deploy only after the APK is attached.
 
 Do not put a historical Custos version (`v1.6.0`, and so on) on the landing
 page. The sync treats every `vX.Y.Z` there as the current release.

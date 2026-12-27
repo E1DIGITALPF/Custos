@@ -8,22 +8,37 @@ Conventional Commits. No version number is bumped by hand.
 1. Every push to `master` runs `.github/workflows/release-please.yml`.
 2. release-please reads the `feat:` / `fix:` / `perf:` ... commits since the last
    release and keeps an open **release PR** that bumps the version (semver) and
-   updates `CHANGELOG.md`. The landing page and `module.prop` stay on the
-   previous release until step 4.
+   updates `CHANGELOG.md`.
 3. The same workflow approves the release PR's `pull_request` checks (GitHub
-   holds those runs for approval because release-please uses `GITHUB_TOKEN`),
-   waits until they finish, then squash-merges the PR. A merge made with
-   `GITHUB_TOKEN` does not start a new `on: push` run, so the workflow runs
-   release-please again immediately. That creates the `vX.Y.Z` tag and a
-   **GitHub Release**.
-4. `tools/release/sync_version.sh` writes the version into `module.prop`, rewrites the
-   landing page (`tools/website/sync.sh`) and commits both to `master`.
-5. `.github/workflows/app-apk.yml` tests and builds the app with that version, signs it
-   and attaches `custos-app-vX.Y.Z.apk` (+ `.sha256`).
+   holds those runs for approval because release-please uses `GITHUB_TOKEN`) and
+   waits until they finish. `tools/release/sync_version.sh` then writes the version
+   into `module.prop`, rewrites the landing page (`tools/website/sync.sh`) and
+   commits both to the release PR, whose checks run once more.
+4. The workflow squash-merges the PR, only if it is still at that synced commit. A
+   merge made with `GITHUB_TOKEN` does not start a new `on: push` run, so the
+   workflow runs release-please again immediately. That creates the `vX.Y.Z` tag on
+   the merge commit and a **GitHub Release**.
+5. `.github/workflows/app-apk.yml` checks out the tag, tests and builds the app, signs
+   it and attaches `custos-app-vX.Y.Z.apk` (+ `.sha256`).
 6. After those assets are on the release, the APK workflow asks GitHub Pages to deploy
    again, so the site names an APK that can already be downloaded.
 
-If step 5 fails, fix the cause and re-run the failed jobs of the **Release** run.
+If step 5 fails for a passing reason, re-run the failed jobs of the **Release** run. If
+the cause is in the code, fix it with a new release: the APK of a tag is only ever built
+from that tag.
+
+Leave the merge of the release PR to the workflow. Merged by hand before the sync commit
+of step 3, its tag would hold the previous version, and step 5 refuses to build that.
+
+## Building from a tag
+
+From v1.12.3 on, `module.prop` in the tag names the same `version` and `versionCode` as
+the published APK, so `app/tool/build_apk.sh` run on a checkout of `vX.Y.Z` gives that
+version and the same `engine.id`. The files inside come out identical with the Flutter
+version named in `app-apk.yml`, and `apksigcopier compare PUBLISHED.apk --unsigned
+BUILT.apk`, the check F-Droid makes, passes. Up to v1.12.2 the version was committed right after the
+tag: to build one of those, use the commit titled
+`chore(release): sync module.prop and website for vX.Y.Z`.
 
 The landing page is also rewritten at Pages deploy time from `module.prop`, and
 `tools/website/check.sh` fails a pull request if `website/` still names another
@@ -35,8 +50,7 @@ and do not delete the module ZIP from that release.
 
 F-Droid and IzzyOnDroid read `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`.
 Add that file for the next `versionCode` in the same change that should appear in the
-store listing. `sync_version.sh` updates `module.prop` only; it does not invent changelog
-text.
+store listing. `sync_version.sh` does not write it.
 
 ## What decides the next version
 
