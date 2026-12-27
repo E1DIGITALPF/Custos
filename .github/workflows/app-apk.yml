@@ -28,7 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release to attach the APK to (must equal module.prop version on master, e.g. v1.3.3)"
+        description: "Existing release to attach the APK to (v1.12.3 or later: older tags hold the previous version in module.prop)"
         required: true
         type: string
 
@@ -43,10 +43,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # Releases build from master: the synced module.prop lands there after the tag.
+      # Releases build from the tag itself, so that anyone can repeat the build from it.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag && 'master' || '' }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
           persist-credentials: false
 
       - name: Check that the tag matches module.prop
@@ -54,8 +54,10 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          if ! grep -qxF "version=$TAG" module.prop; then
-            echo "::error::$TAG is not the version in module.prop on master"
+          IFS=. read -r major minor patch <<<"${TAG#v}"
+          code=$(( major * 10000 + minor * 100 + patch ))
+          if ! grep -qxF "version=$TAG" module.prop || ! grep -qxF "versionCode=$code" module.prop; then
+            echo "::error::module.prop in $TAG does not say version=$TAG and versionCode=$code"
             exit 1
           fi
 
@@ -97,6 +99,7 @@ jobs:
       contents: write
       actions: write
     steps:
+      # Only for sign_apk.sh, which does not change what is inside the APK.
       - uses: actions/checkout@v7
         with:
           ref: master

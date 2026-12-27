@@ -7,6 +7,9 @@
 # job after this script succeeds. Call approve_release_pr_checks.sh first so
 # the release PR's pull_request runs are not left waiting for approval.
 #
+# HEAD_SHA is the commit sync_version.sh left on the PR. The merge is refused if the PR
+# is at any other commit, so the release is never tagged without the synced module.prop.
+#
 # This repository allows squash merges only.
 set -euo pipefail
 
@@ -31,11 +34,12 @@ if [[ -z "$pr_number" ]]; then
   exit 0
 fi
 
-echo "[release] merging release PR #${pr_number}"
+: "${HEAD_SHA:?missing HEAD_SHA}"
+echo "[release] merging release PR #${pr_number} at ${HEAD_SHA}"
 
 merged=false
 for attempt in 1 2 3 4 5 6; do
-  if gh pr merge "$pr_number" --repo "$GITHUB_REPOSITORY" --squash --delete-branch; then
+  if gh pr merge "$pr_number" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD_SHA"; then
     merged=true
     break
   fi

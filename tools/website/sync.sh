@@ -20,8 +20,8 @@ if [[ ! "$MODULE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# After a release PR is merged, the manifest already names the new version and
-# module.prop still names the previous one until sync_version.sh runs. The APK
+# On a new release PR the manifest already names the new version and module.prop
+# still names the previous one until sync_version.sh commits to that PR. The APK
 # is built from module.prop, so the landing page follows that file.
 if [[ -n "$MANIFEST_VERSION" && "v${MANIFEST_VERSION}" != "$MODULE_VERSION" ]]; then
   echo "[website] warning: module.prop (${MODULE_VERSION}) and .release-please-manifest.json (${MANIFEST_VERSION}) disagree; using module.prop." >&2
