@@ -34,7 +34,9 @@ of step 3, its tag would hold the previous version, and step 5 refuses to build 
 
 From v1.12.3 on, `module.prop` in the tag names the same `version` and `versionCode` as
 the published APK, so `app/tool/build_apk.sh` run on a checkout of `vX.Y.Z` gives that
-version and the same `engine.id`. Up to v1.12.2 the version was committed right after the
+version and the same `engine.id`. The files inside come out identical with the Flutter
+version named in `app-apk.yml`, and `apksigcopier compare PUBLISHED.apk --unsigned
+BUILT.apk`, the check F-Droid makes, passes. Up to v1.12.2 the version was committed right after the
 tag: to build one of those, use the commit titled
 `chore(release): sync module.prop and website for vX.Y.Z`.
 
