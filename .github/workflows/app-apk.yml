@@ -98,6 +98,9 @@ jobs:
     permissions:
       contents: write
       actions: write
+      # Sign the provenance of the APK.
+      id-token: write
+      attestations: write
     steps:
       # Only for sign_apk.sh, which does not change what is inside the APK.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,14 +119,24 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: app/tool/sign_apk.sh dist/app-release.apk "dist/custos-app-$TAG.apk"
 
+      - id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/custos-app-*.apk
+
+      # The provenance goes with the release, so that anyone can check the origin of
+      # the APK without asking GitHub.
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         working-directory: dist
         run: |
           sha256sum "custos-app-$TAG.apk" > "custos-app-$TAG.apk.sha256"
+          cp "$BUNDLE" "custos-app-$TAG.apk.intoto.jsonl"
           gh release upload "$TAG" "custos-app-$TAG.apk" "custos-app-$TAG.apk.sha256" \
+            "custos-app-$TAG.apk.intoto.jsonl" \
             --clobber --repo "$GITHUB_REPOSITORY"
 
       # The landing page names this APK and its SHA-256 file. Redeploy Pages

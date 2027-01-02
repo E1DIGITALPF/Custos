@@ -12,8 +12,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write   # commit the refreshed state file
-  issues: write     # open / comment on the tracking issue
+  contents: read
 
 concurrency:
   group: upkeep
@@ -22,6 +21,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # commit the refreshed state file
+      issues: write     # open / comment on the tracking issue
     timeout-minutes: 15
     steps:
       - name: Checkout
