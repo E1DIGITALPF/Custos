@@ -14,10 +14,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write
-  pull-requests: write
-  # The APK publish job asks GitHub Pages to redeploy after the assets land.
-  actions: write
+  contents: read
 
 concurrency:
   group: release-please
@@ -26,13 +23,18 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      # Approves the runs that wait on the release PR.
+      actions: write
     outputs:
       release_created: ${{ steps.outputs.outputs.release_created }}
       tag_name: ${{ steps.outputs.outputs.tag_name }}
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@v5
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -40,7 +42,7 @@ jobs:
       # and publish in the next step.
       - name: Checkout the release helpers
         if: ${{ steps.release.outputs.release_created != 'true' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # pull_request runs on a GITHUB_TOKEN release PR wait for approval. Merge
       # only after those runs have been approved and have finished green.
@@ -78,7 +80,7 @@ jobs:
       - name: Publish the merged release
         id: publish
         if: ${{ steps.merge.outputs.merged == 'true' }}
-        uses: googleapis/release-please-action@v5
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -113,6 +115,10 @@ jobs:
   app:
     needs: release
     if: ${{ needs.release.outputs.release_created == 'true' }}
+    permissions:
+      contents: write
+      # The APK publish job asks GitHub Pages to redeploy after the assets land.
+      actions: write
     uses: ./.github/workflows/app-apk.yml
     with:
       tag: ${{ needs.release.outputs.tag_name }}
