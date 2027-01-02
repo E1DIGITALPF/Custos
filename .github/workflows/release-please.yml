@@ -119,6 +119,9 @@ jobs:
       contents: write
       # The APK publish job asks GitHub Pages to redeploy after the assets land.
       actions: write
+      # And signs the provenance of the APK.
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/app-apk.yml
     with:
       tag: ${{ needs.release.outputs.tag_name }}

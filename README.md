@@ -56,6 +56,8 @@ You need Android 8.0 or later, an ARM64 phone and root with Magisk.
 
 There is nothing to flash.
 
+From the release after v1.12.3, the APK is also signed with its origin. Check a download with the [GitHub CLI](https://cli.github.com): `gh attestation verify custos-app-vX.Y.Z.apk --repo E1DIGITALPF/Custos`.
+
 ## Use
 
 | To | Do this |
@@ -160,6 +162,7 @@ Double-check the address and the network before you send. Details: [custos.e1dig
 | [Panic mode](docs/HOSTILE_CUSTODY_PROFILE.md) | Exact behaviour, step by step |
 | [Traveler mode](docs/TRAVELER_MODE.md) | An extra terminal-only mode |
 | [Whitepaper](docs/WHITEPAPER.md) | Threat model and design |
+| [Security policy](SECURITY.md) | Reporting a vulnerability |
 | [App](app/README.md), [releases](tools/release/README.md), [landing page](tools/website/README.md), [upkeep](tools/upkeep/README.md) | Developers |
 
 ## Legal
